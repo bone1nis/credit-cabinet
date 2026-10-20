@@ -23,7 +23,7 @@
 
 ## Как проверять
 
-- Frontend: `cd frontend && nvm use && pnpm lint && pnpm typecheck && pnpm test && pnpm test:e2e && pnpm build`. Node 22.22.0, pnpm 10.12.4 (закреплено, `engine-strict`).
+- Frontend: `cd frontend && nvm use && pnpm lint && pnpm typecheck && pnpm test && pnpm test:e2e && pnpm build`. Node 22.22.1, pnpm 10.12.4 (закреплено, `engine-strict`).
 - Backend: `cd backend && ./dotnet.sh test`. Локального .NET нет — скрипт запускает SDK в Docker (образ `mcr.microsoft.com/dotnet/sdk:10.0`, том `credit-cabinet-nuget`). Монтируется весь репозиторий: тесты читают `docs/ml-examples`.
 - Всё вместе: backend в Docker + frontend с `VITE_API_MODE=http VITE_API_BASE_URL=http://localhost:<порт>/api`; адрес Vite должен быть в `Cors__Origins__0`. Порт 5173 бывает занят чужим процессом — берите другой.
 - Тестовые учётные записи: `client@demo.local` / `client-demo`, `analyst@demo.local` / `analyst-demo`.

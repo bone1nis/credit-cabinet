@@ -7,7 +7,7 @@
 - Сохранять дизайн handoff, использовать настоящие Core DS. Системный шрифт, доступные лейблы, ошибки и клавиатурный фокус обязательны.
 - `../kreditnyi-kabinet-handoff` — исходный материал только для чтения.
 - Данные и операции — в предметном API; общий HTTP-транспорт — в shared/api. Компоненты не обращаются к localStorage. Mock и HTTP переключаются окружением, ошибки HTTP не заменять mock-ответами.
-- Запуск и проверки: `cd frontend`, `pnpm dev`, `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build`, `pnpm test:e2e`. Проверенное окружение: Node 22.22.0 (`.nvmrc`), pnpm 10.12.4 (`packageManager`).
+- Запуск и проверки: `cd frontend`, `pnpm dev`, `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build`, `pnpm test:e2e`. Проверенное окружение: Node 22.22.1 (`.nvmrc`), pnpm 10.12.4 (`packageManager`).
 - Backend: правила — в `backend/AGENTS.md`; запуск и тесты — `cd backend`, `dotnet test` (нет локального .NET — `./dotnet.sh test`, Docker). Контракт с frontend — `frontend/docs/api-draft.md`, с ML — `docs/ml-contract.md`: меняя одну сторону, меняйте документ, примеры и тесты.
 - Всё одной командой: `docker compose up --build` (frontend :8081, API :8080). Основной сценарий проходит без LLM. Три фиктивных ML-приложения удалены из compose. Документы подключаются независимо через DocumentExtraction (Disabled/Http). Обработчик ML ещё не реализован.
 - Данные демонстрации синтетические. Проверяемая версия не должна зависеть от платных API/подписок; платный VPS для демо допустим. Ориентир проверки — ПК с 8–16 ГБ ОЗУ без обязательной GPU; модель может работать вне Docker. Модель и ресурсы выбирать после замеров, «128 млрд» из заметок не считать установленным требованием. Любую зависимость, модель или датасет — в `THIRD_PARTY_NOTICES.md`.

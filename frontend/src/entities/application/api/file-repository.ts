@@ -1,3 +1,4 @@
+import { uuid } from '@/shared/lib'
 import { request } from '@/shared/api'
 import type { Attachment } from '../model/types'
 import type { FileRepository } from './repository'
@@ -49,7 +50,7 @@ export const mockFileRepository: FileRepository & { clear(): Promise<void> } = {
     const problem = checkFile(file)
     if (problem) throw new Error(problem)
     const attachment: Attachment = {
-      id: crypto.randomUUID(),
+      id: uuid(),
       name: file.name,
       size: file.size,
       mimeType: file.type,

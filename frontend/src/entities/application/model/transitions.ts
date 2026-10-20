@@ -17,7 +17,7 @@ import type {
   ProductId,
 } from './types'
 import { validateDecision, validateSubmission } from './validation'
-import { months, rub } from '@/shared/lib'
+import { months, rub, uuid } from '@/shared/lib'
 
 export const CLIENT_ACTOR = 'Клиент'
 export const SYSTEM_ACTOR = 'Система'
@@ -58,7 +58,7 @@ export function createDraft(
   product: ProductId,
   now: Date = new Date(),
   prefill?: Pick<ApplicationForm, 'inn' | 'company' | 'contactName' | 'position' | 'phone'>,
-  id: string = crypto.randomUUID(),
+  id: string = uuid(),
 ): Application {
   const at = now.toISOString()
   return {

@@ -32,7 +32,7 @@
 |---|---|
 | PostgreSQL 16 (образ `postgres:16-alpine`) | PostgreSQL License |
 | nginx (образ `nginx:1.27-alpine`) | BSD-2-Clause |
-| Образы `mcr.microsoft.com/dotnet/sdk` и `aspnet`, `node:22-alpine` | MIT и лицензии базовых дистрибутивов |
+| Образы `mcr.microsoft.com/dotnet/sdk` и `aspnet`, `node:22.22.1-alpine` | MIT и лицензии базовых дистрибутивов |
 | Docker Compose | Apache-2.0 |
 
 ## Модели и датасеты

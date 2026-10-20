@@ -18,8 +18,10 @@ async function submitDemoApplication(page: Page) {
 }
 
 async function openInBank(page: Page) {
+  const applicationId = new URL(page.url()).pathname.split('/')[3]
   await page.getByRole('link', { name: 'Сотрудник банка' }).or(page.getByRole('tab', { name: 'Сотрудник банка' })).first().click()
-  await page.getByRole('link', { name: /Открыть заявку КЗ-2026-\d+, ООО «Пекарня Восход»/ }).click()
+  await expect(page).toHaveURL(new RegExp(`/bank/applications/${applicationId}$`))
+  await expect(page.getByRole('button', { name: 'Предложить другие условия' })).toBeVisible()
 }
 
 test('основной путь: черновик → отправка → решение банка → ответ клиента, данные переживают перезагрузку', async ({ page }) => {
@@ -36,7 +38,6 @@ test('основной путь: черновик → отправка → ре�
   await expect(page.getByRole('heading', { name: 'Ожидаем ответа клиента' })).toBeVisible()
 
   await page.getByRole('tab', { name: 'Клиент' }).click()
-  await page.getByRole('link', { name: /Посмотреть предложение/ }).first().click()
   await expect(page.getByRole('heading', { name: 'Банк предлагает другие условия' })).toBeVisible()
   await page.getByRole('button', { name: 'Принять предложение' }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'Принять', exact: true }).click()
@@ -52,7 +53,6 @@ test('дозапрос документов продолжает ту же за�
   await expect(page.getByRole('heading', { name: 'Ожидаем документы от клиента' })).toBeVisible()
 
   await page.getByRole('tab', { name: 'Клиент' }).click()
-  await page.getByRole('link', { name: /Загрузить документы/ }).first().click()
   await page.getByRole('button', { name: 'Отправить в банк' }).click()
   await expect(page.getByText('Загрузите документ, чтобы отправить его в банк')).toBeVisible()
   await page.getByTestId('file-input-lease').setInputFiles(pdf('lease.pdf'))
@@ -68,7 +68,6 @@ test('отказ банка виден клиенту с причинами', as
   await page.getByLabel('Комментарий для клиента').fill('Нагрузка выше допустимой, попробуйте меньшую сумму')
   await page.getByRole('dialog').getByRole('button', { name: 'Отказать' }).click()
   await page.getByRole('tab', { name: 'Клиент' }).click()
-  await page.getByRole('link', { name: /Открыть: заявка/ }).first().click()
   await expect(page.getByRole('heading', { name: 'Банк отказал в кредите' })).toBeVisible()
   await expect(page.getByRole('listitem').filter({ hasText: /^Высокая долговая нагрузка$/ })).toBeVisible()
 })

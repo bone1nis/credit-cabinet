@@ -1,3 +1,4 @@
+import { uuid } from '@/shared/lib'
 import { blankForm, createDraft } from '../model/transitions'
 import type { Application, ApplicationForm, ApplicationStatus, Attachment, DocumentKey, ProductId } from '../model/types'
 
@@ -130,7 +131,7 @@ const demoFiles: Record<DocumentKey, { name: string; size: number }> = {
 /** Демонстрационное имя документа без содержимого — для кнопки «Заполнить тестовыми данными». */
 export function demoAttachment(key: DocumentKey, origin: Attachment['origin'] = 'application'): Attachment {
   return {
-    id: crypto.randomUUID(),
+    id: uuid(),
     name: demoFiles[key].name,
     size: demoFiles[key].size,
     mimeType: 'application/pdf',

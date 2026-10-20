@@ -1,0 +1,70 @@
+name: alpha-hack
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    mem_limit: 512m
+    logging: *logging
+    environment:
+      POSTGRES_DB: credit_cabinet
+      POSTGRES_USER: credit_cabinet
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env.vps}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: [CMD-SHELL, "pg_isready -U credit_cabinet -d credit_cabinet"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  backend:
+    build: ../backend
+    restart: unless-stopped
+    mem_limit: 768m
+    logging: *logging
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      Database__Provider: Postgres
+      Database__ConnectionString: Host=db;Database=credit_cabinet;Username=credit_cabinet;Password=${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env.vps}
+      Auth__JwtKey: ${JWT_KEY:?Set JWT_KEY in .env.vps}
+      Integrations__Mode: Stub
+      Integrations__Assistant__Mode: Disabled
+      DocumentExtraction__Mode: Disabled
+      Simulator__Enabled: "false"
+      Demo__SeedDemoData: "true"
+      Demo__AllowReset: "false"
+    volumes:
+      - files:/data
+
+  frontend:
+    build:
+      context: ../frontend
+      args:
+        VITE_API_MODE: http
+        VITE_API_BASE_URL: /api
+    restart: unless-stopped
+    mem_limit: 128m
+    logging: *logging
+    depends_on:
+      - backend
+    ports:
+      - "${HTTP_PORT:-80}:80"
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, "http://127.0.0.1/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+
+volumes:
+  pgdata:
+  files:

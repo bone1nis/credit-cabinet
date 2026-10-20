@@ -74,6 +74,8 @@ test('HTTP: модель выключена — нет демо-подмены; 
   expect(state.saved().form.revenue).toBe(2000000)
   expect(state.saved().form.fromStatement).toEqual({})
   expect(state.saved().documents.statement?.id).toBe(attachment.id)
+  // Ответ сохранения приходит до обновления URL. Не перезагружаем ещё шаг 3.
+  await expect(page).toHaveURL(/[?&]step=4(?:&|$)/)
   await page.reload()
   await expect(page.getByText(attachment.name)).toBeVisible()
 })

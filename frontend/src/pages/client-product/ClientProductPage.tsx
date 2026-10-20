@@ -14,7 +14,7 @@ import {
   useApplication,
   type ProductId,
 } from '@/entities/application'
-import { useOperation } from '@/shared/lib'
+import { useOperation, uuid } from '@/shared/lib'
 import { Card, FieldError, Hint, Page, PageHead, SubTitle, useLinkProps } from '@/shared/ui'
 import './client-product.css'
 
@@ -48,7 +48,7 @@ export function ClientProductPage() {
       return
     }
     if (draftId) void change.run(selected)
-    else void navigate(`/client/applications/${crypto.randomUUID()}/edit?product=${selected}`)
+    else void navigate(`/client/applications/${uuid()}/edit?product=${selected}`)
   }
 
   return (

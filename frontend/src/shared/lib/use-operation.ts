@@ -1,3 +1,4 @@
+import { uuid } from './uuid'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 export interface Operation<A extends unknown[], R> {
@@ -28,7 +29,7 @@ export function useOperation<A extends unknown[], R>(
   const run = useCallback(async (...args: A) => {
     if (inFlight.current) return undefined
     inFlight.current = true
-    operationId.current ??= crypto.randomUUID()
+    operationId.current ??= uuid()
     setPending(true)
     setError(null)
     try {

@@ -2,6 +2,8 @@
 
 Умный кредитный кабинет предпринимателя — хакатон. Сквозной демо-сценарий: заявка клиента → решение сотрудника банка → ответ клиента.
 
+Тестовый стенд: http://95.163.19.9. Конфигурация VPS, обновление и логи — [deploy/README.md](deploy/README.md).
+
 В репозитории: **frontend** (React, настоящие Core Components) и **backend** (C# / ASP.NET Core, PostgreSQL). Демонстрационные скоринг и моки ЕГРЮЛ/БКИ работают внутри C#. ML-команде подготовлены задание и подключение необязательного автозаполнения из документов; сам обработчик PDF/LLM ещё не реализован. Основной сценарий проходит без него.
 
 ## Структура
@@ -46,14 +48,14 @@ docker compose up --build
 
 ## Frontend отдельно (mock-режим)
 
-Проверенное окружение: **Node.js 22.22.0** и **pnpm 10.12.4**. Node закреплён в `.nvmrc`, pnpm — в `frontend/package.json` (`packageManager`). Команды приложения выполняются из `frontend`, в корне `package.json` нет.
+Проверенное окружение: **Node.js 22.22.1** и **pnpm 10.12.4**. Node закреплён в `.nvmrc`, pnpm — в `frontend/package.json` (`packageManager`). Команды приложения выполняются из `frontend`, в корне `package.json` нет.
 
 Если используете nvm, из корня репозитория:
 
 ```bash
 nvm install
 nvm use
-node -v                         # v22.22.0
+node -v                         # v22.22.1
 cd frontend
 corepack enable
 corepack pnpm --version         # 10.12.4
@@ -61,7 +63,7 @@ pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-Если nvm нет, установите Node.js 22.22.0 своим менеджером версий или установщиком Node.js. Если Corepack недоступен, установите pnpm командой `npm install --global pnpm@10.12.4` (npm здесь нужен только для установки pnpm).
+Если nvm нет, установите Node.js 22.22.1 своим менеджером версий или установщиком Node.js. Если Corepack недоступен, установите pnpm командой `npm install --global pnpm@10.12.4` (npm здесь нужен только для установки pnpm).
 
 Для production-сборки:
 
