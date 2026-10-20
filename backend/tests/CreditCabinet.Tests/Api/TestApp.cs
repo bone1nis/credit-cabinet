@@ -16,7 +16,10 @@ namespace CreditCabinet.Tests.Api;
 
 public sealed class MutableClock : TimeProvider
 {
-    private DateTimeOffset _now = new(2026, 10, 20, 10, 0, 0, TimeSpan.Zero);
+    // JWT middleware проверяет срок по системным часам: фиксированная дата
+    // делает все HTTP-тесты невалидными после истечения выданных JWT.
+    // Дальше бизнес-время можно сдвигать независимо через Advance.
+    private DateTimeOffset _now = DateTimeOffset.UtcNow;
     public override DateTimeOffset GetUtcNow() => _now;
     public void Advance(TimeSpan span) => _now += span;
 }

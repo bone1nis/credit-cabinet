@@ -1,5 +1,11 @@
 **/bin
 **/obj
-**/data
+# Исключаем runtime-данные, сохраняя исходники src/CreditCabinet.Api/Data/.
+/data
+**/*.db
+**/*.db-*
+**/*.sqlite
+**/*.sqlite-*
+src/CreditCabinet.Api/Data/files
 .vs
 *.user

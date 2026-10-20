@@ -1,6 +1,13 @@
 bin/
 obj/
-data/
+# Runtime-данные только в корне backend. Не использовать data/ без привязки:
+# при core.ignorecase=true оно также исключает исходники src/.../Data/.
+/data/
+*.db
+*.db-*
+*.sqlite
+*.sqlite-*
+/src/CreditCabinet.Api/Data/files/
 TestResults/
 .vs/
 *.user
