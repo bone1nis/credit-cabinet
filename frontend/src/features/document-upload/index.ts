@@ -1,0 +1,1 @@
+export { DocumentSlot } from './DocumentSlot'

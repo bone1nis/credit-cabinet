@@ -1,0 +1,3 @@
+.history { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 16px; }
+.history li { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+.history li > :last-child { margin-top: 4px; }

@@ -1,0 +1,239 @@
+import { useState, type ReactNode } from 'react'
+import { Button } from '@alfalab/core-components-button'
+import { Typography } from '@alfalab/core-components-typography'
+import {
+  annuityPayment,
+  applicationCommands,
+  debtLoad,
+  declineReasons,
+  offerReasons,
+  products,
+  requestedPayment,
+  type Application,
+  type Attachment,
+  type DocumentKey,
+} from '@/entities/application'
+import { DocumentSlot } from '@/features/document-upload'
+import { OfferResponse } from '@/features/offer-response'
+import { dateLong, dateTime, months, percent, rub, useOperation } from '@/shared/lib'
+import { Caption, Card, DefList, Eyebrow, FieldError, Money, Note, SectionTitle, SubTitle, useLinkProps, useToast } from '@/shared/ui'
+
+function Block({ eyebrow, title, children }: { eyebrow: string; title: string; children: ReactNode }) {
+  return (
+    <Card style={{ gap: 20 }}>
+      <div>
+        <Eyebrow>{eyebrow}</Eyebrow>
+        <SectionTitle>{title}</SectionTitle>
+      </div>
+      {children}
+    </Card>
+  )
+}
+
+export function ReviewBlock() {
+  return (
+    <Block eyebrow="Что сейчас происходит" title="Заявку рассматривает специалист банка">
+      <Typography.Text view="primary-large" tag="p">
+        Заявка передана специалисту: автоматические проверки и скоринг в демо не выполняются. Обычно решение занимает до одного рабочего дня (срок условный).
+      </Typography.Text>
+      <Note title="Что делать дальше">
+        <Typography.Text view="primary-large" tag="p">Ничего делать не нужно. Решение появится на этой странице и в списке заявок.</Typography.Text>
+      </Note>
+    </Block>
+  )
+}
+
+export function NeedDocsBlock({ application }: { application: Application }) {
+  const toast = useToast()
+  const request = application.documentRequest
+  const [files, setFiles] = useState<Partial<Record<DocumentKey, Attachment>>>({})
+  const [missing, setMissing] = useState(false)
+
+  const send = useOperation(async (operationId) => {
+    if (!request) return
+    if (request.documents.some((k) => !files[k])) {
+      setMissing(true)
+      return
+    }
+    await applicationCommands.provideDocuments(application.id, files, { expectedVersion: application.version, operationId })
+    toast.show('Документы отправлены в банк')
+  })
+
+  if (!request) return null
+  return (
+    <Block eyebrow="Нужно ваше действие" title="Банк запросил документы">
+      <Typography.Text view="primary-large" tag="p">
+        Без них специалист не сможет закончить рассмотрение. Остальные данные заявки сохранены — заполнять заново ничего не нужно.
+      </Typography.Text>
+      <Note title="Зачем это нужно — комментарий специалиста">
+        <Typography.Text view="primary-large" tag="p">«{request.comment}»</Typography.Text>
+      </Note>
+      <div className="docs">
+        {request.documents.map((key) => (
+          <DocumentSlot
+            key={key}
+            documentKey={key}
+            attachment={files[key]}
+            error={missing && !files[key] ? 'Загрузите документ, чтобы отправить его в банк' : undefined}
+            onChange={(a) => {
+              setFiles((f) => ({ ...f, [key]: a }))
+              setMissing(false)
+            }}
+          />
+        ))}
+      </div>
+      <FieldError>{send.error ?? undefined}</FieldError>
+      <div className="footbar">
+        <Caption>Запрос от {dateTime(request.requestedAt)}</Caption>
+        <span className="spacer" />
+        <Button view="accent" size={56} loading={send.pending} onClick={() => void send.run()}>
+          Отправить в банк
+        </Button>
+      </div>
+    </Block>
+  )
+}
+
+/** Условия банка: «другие условия» или одобрение запрошенных. */
+export function OfferBlock({ application, onAccepted }: { application: Application; onAccepted: () => void }) {
+  const offer = application.offer
+  if (!offer) return null
+  const product = products[application.product]
+  const form = application.form
+  const approved = application.status === 'approved'
+  const requestedPay = requestedPayment(form, application.product)
+  const offerPay = annuityPayment(offer.amount, offer.term, product.rate)
+  const requestedLoad = debtLoad(requestedPay, form)
+  const offerLoad = debtLoad(offerPay, form)
+  const diffPay = requestedPay - offerPay
+  const diffTerm = offer.term - (form.term ?? 0)
+  const diffAmount = (form.amount ?? 0) - offer.amount
+
+  return (
+    <Card style={{ gap: 20 }}>
+      <div>
+        <Eyebrow>Нужно ваше решение до {dateLong(offer.validUntil)}</Eyebrow>
+        <SectionTitle>{approved ? 'Банк одобрил заявку' : 'Банк предлагает другие условия'}</SectionTitle>
+      </div>
+      <Typography.Text view="primary-large" tag="p">
+        {approved
+          ? 'Банк готов выдать кредит на запрошенных условиях. Примите их, чтобы перейти к договору.'
+          : 'Выдать запрошенную сумму банк не может, но готов выдать кредит на изменённых условиях.'}
+      </Typography.Text>
+
+      {!approved && (
+        <div className="compare">
+          <div className="compare__card">
+            <Eyebrow>Вы запросили</Eyebrow>
+            <div className="compare__big nowrap">{rub(form.amount ?? 0)}</div>
+            <DefList variant="rows" items={[{ label: 'Срок', value: months(form.term ?? 0) }, { label: 'Платёж в месяц', value: <Money>≈ {rub(requestedPay)}</Money> }]} />
+          </div>
+          <div className="compare__card compare__card--new">
+            <Eyebrow>Предложение банка</Eyebrow>
+            <div className="compare__big nowrap">{rub(offer.amount)}</div>
+            <DefList variant="rows" items={[{ label: 'Срок', value: months(offer.term) }, { label: 'Платёж в месяц', value: <Money>≈ {rub(offerPay)}</Money> }]} />
+          </div>
+        </div>
+      )}
+      {approved && (
+        <div className="compare__card compare__card--new">
+          <div className="compare__big nowrap">{rub(offer.amount)}</div>
+          <DefList variant="rows" items={[{ label: 'Срок', value: months(offer.term) }, { label: 'Платёж в месяц', value: <Money>≈ {rub(offerPay)}</Money> }]} />
+        </div>
+      )}
+
+      {!approved && offer.reason && (
+        <div>
+          <SubTitle>Почему так</SubTitle>
+          <Typography.Text view="primary-large" tag="p" className="mt8">
+            <b>{offerReasons[offer.reason]}.</b>{' '}
+            {offer.reason === 'history'
+              ? 'У компании пока немного погашенных кредитов, поэтому банк начинает с меньшей суммы.'
+              : `Платежи по запрошенной сумме вместе с действующим кредитом заняли бы ${percent(requestedLoad)} денег, которые остаются у компании после расходов. По предложенным условиям — ${percent(offerLoad)}. Банк ориентируется на нагрузку до 35% (ориентир демонстрационный).`}
+          </Typography.Text>
+        </div>
+      )}
+
+      <Note title="Комментарий специалиста · Котова Мария, кредитный аналитик">
+        <Typography.Text view="primary-large" tag="p">«{offer.comment}»</Typography.Text>
+      </Note>
+
+      {!approved && (
+        <div>
+          <SubTitle>Что это значит для вас</SubTitle>
+          <ul className="ul mt8">
+            <li>
+              {diffPay > 0 ? `Платёж ниже на ${rub(diffPay)} в месяц` : `Платёж выше на ${rub(-diffPay)} в месяц`}
+              {diffTerm > 0 ? `, срок длиннее на ${months(diffTerm)}.` : '.'}
+            </li>
+            <li>Сумма меньше на {rub(diffAmount)} — эту часть нужно будет оплатить из собственных средств.</li>
+            <li>Ставка в расчёте та же — {Math.round(product.rate * 100)}% годовых (демонстрационная).</li>
+          </ul>
+        </div>
+      )}
+      <OfferResponse application={application} onAccepted={onAccepted} />
+    </Card>
+  )
+}
+
+export function SigningBlock({ application }: { application: Application }) {
+  const offer = application.offer
+  return (
+    <Block eyebrow="Что сейчас происходит" title="Вы приняли предложение банка">
+      {offer && <Typography.Text view="primary-large" tag="p">Готовим договор на {rub(offer.amount)} на {months(offer.term)}.</Typography.Text>}
+      <Note title="Что делать дальше">
+        <Typography.Text view="primary-large" tag="p">Подписать договор в кабинете — кнопка появится на этой странице, когда договор будет готов.</Typography.Text>
+      </Note>
+      <Caption>Подписание и выдача в демо не показаны.</Caption>
+    </Block>
+  )
+}
+
+export function ClosedBlock() {
+  const link = useLinkProps()
+  return (
+    <Block eyebrow="Что сейчас происходит" title="Заявка закрыта">
+      <Typography.Text view="primary-large" tag="p">
+        Вы отказались от предложения банка. Можно подать новую заявку с другой суммой или сроком — данные компании подставятся снова.
+      </Typography.Text>
+      <div>
+        <Button view="accent" size={56} {...link('/client/new')}>Подать новую заявку</Button>
+      </div>
+    </Block>
+  )
+}
+
+export function DeclinedBlock({ application }: { application: Application }) {
+  const link = useLinkProps()
+  const decline = application.decline
+  return (
+    <Block eyebrow="Решение банка" title="Банк отказал в кредите">
+      <Typography.Text view="primary-large" tag="p">
+        По этой заявке банк не может выдать кредит. Решение принял специалист; подробности — ниже.
+      </Typography.Text>
+      {decline && (
+        <>
+          <div>
+            <SubTitle>Причины</SubTitle>
+            <ul className="ul mt8">
+              {decline.reasons.map((r) => (
+                <li key={r}>{declineReasons[r]}</li>
+              ))}
+            </ul>
+          </div>
+          <Note title="Комментарий специалиста · Котова Мария, кредитный аналитик">
+            <Typography.Text view="primary-large" tag="p">«{decline.comment}»</Typography.Text>
+          </Note>
+        </>
+      )}
+      <Note title="Что можно улучшить">
+        <Typography.Text view="primary-large" tag="p">
+          Попробуйте подать новую заявку с меньшей суммой или более длинным сроком — данные компании подставятся снова.
+        </Typography.Text>
+      </Note>
+      <div>
+        <Button view="accent" size={56} {...link('/client/new')}>Подать новую заявку</Button>
+      </div>
+    </Block>
+  )
+}

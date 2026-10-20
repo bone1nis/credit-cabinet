@@ -1,0 +1,2 @@
+.decision__pair { display: flex; gap: 8px; }
+.decision__pair > * { flex: 1 1 0; }

@@ -1,0 +1,4 @@
+.company-lookup__inn { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-start; }
+.company-lookup__field { flex: 1 1 280px; }
+.company-lookup__skeleton { height: 88px; border-radius: 8px; }
+.company-card { display: flex; flex-direction: column; gap: 16px; padding: 20px; border-radius: 12px; background: var(--color-light-base-bg-secondary); }

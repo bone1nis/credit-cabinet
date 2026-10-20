@@ -1,0 +1,269 @@
+import { useEffect, useRef, useState } from 'react'
+import { useNavigate } from 'react-router'
+import { Button } from '@alfalab/core-components-button'
+import { Steps } from '@alfalab/core-components-steps'
+import { Typography } from '@alfalab/core-components-typography'
+import { ChevronLeftMIcon } from '@alfalab/icons-glyph/ChevronLeftMIcon'
+import {
+  applicationCommands,
+  demoAttachment,
+  demoClientForm,
+  formSteps,
+  products,
+  validateStep,
+  type Application,
+  type ApplicationForm,
+  type Attachment,
+  type DocumentKey,
+  type DraftPayload,
+} from '@/entities/application'
+import { time, useOperation } from '@/shared/lib'
+import { Card, Columns, FieldError, Hint, Page, PageHead, useLinkProps, useToast } from '@/shared/ui'
+import { CompanyStep } from './steps/CompanyStep'
+import { DocumentsStep } from './steps/DocumentsStep'
+import { FinanceStep } from './steps/FinanceStep'
+import { ParametersStep } from './steps/ParametersStep'
+import { ReviewStep } from './steps/ReviewStep'
+import { SummaryAside } from './SummaryAside'
+import './client-form.css'
+
+const payloadOf = (s: Pick<DraftPayload, 'product' | 'form' | 'documents' | 'step' | 'maxStep'>): DraftPayload => ({
+  product: s.product,
+  form: s.form,
+  documents: s.documents,
+  step: s.step,
+  maxStep: s.maxStep,
+})
+
+export function DraftEditor({ initial }: { initial: Application }) {
+  const navigate = useNavigate()
+  const link = useLinkProps()
+  const toast = useToast()
+  const formRef = useRef<HTMLDivElement>(null)
+
+  const [draft, setDraft] = useState(() => payloadOf(initial))
+  const [errors, setErrors] = useState<Record<string, string>>({})
+  const [attempted, setAttempted] = useState(false)
+  const [focusTick, setFocusTick] = useState(0)
+  /** Что сохранено на сервере: версия и время. */
+  const savedVersion = useRef(initial.version)
+  const [savedPayload, setSavedPayload] = useState(() => JSON.stringify(payloadOf(initial)))
+  const [savedAt, setSavedAt] = useState<string | null>(initial.version > 0 ? initial.updatedAt : null)
+  const [persisted, setPersisted] = useState(initial.version > 0)
+
+  const product = products[draft.product]
+  const dirty = JSON.stringify(draft) !== savedPayload
+
+  // После неудачной проверки переводим фокус на первое поле с ошибкой.
+  useEffect(() => {
+    if (!focusTick) return
+    const root = formRef.current
+    const target =
+      root?.querySelector<HTMLElement>('[aria-invalid="true"]') ??
+      (root?.querySelector('.field-error') ? root.querySelector<HTMLElement>('input[type="checkbox"], .doc-slot button') : null)
+    target?.focus()
+  }, [focusTick])
+
+  const persist = async (next: DraftPayload, operationId: string) => {
+    const result = await applicationCommands.saveDraft(initial.id, next, {
+      expectedVersion: savedVersion.current,
+      operationId,
+    })
+    savedVersion.current = result.version
+    setSavedPayload(JSON.stringify(payloadOf({ ...next, form: result.form, documents: result.documents })))
+    setDraft((d) => (JSON.stringify(d) === JSON.stringify(next) ? payloadOf(result) : d))
+    setSavedAt(result.updatedAt)
+    setPersisted(true)
+    return result
+  }
+
+  const save = useOperation(async (operationId) => {
+    await persist(draft, operationId)
+    toast.show('Черновик сохранён — вернуться к нему можно из списка заявок')
+  })
+
+  const next = useOperation(async (operationId) => {
+    const found = validateStep(draft.step, draft.product, draft.form, draft.documents)
+    if (Object.keys(found).length) {
+      setErrors(found)
+      setAttempted(true)
+      setFocusTick((t) => t + 1)
+      return
+    }
+    const step = draft.step + 1
+    await persist({ ...draft, step, maxStep: Math.max(step, draft.maxStep) }, operationId)
+    setDraft((d) => ({ ...d, step, maxStep: Math.max(step, d.maxStep) }))
+    setErrors({})
+    setAttempted(false)
+  })
+
+  const submit = useOperation(async (operationId) => {
+    const found = validateStep(5, draft.product, draft.form, draft.documents)
+    if (Object.keys(found).length) {
+      setErrors(found)
+      setAttempted(true)
+      setFocusTick((t) => t + 1)
+      return
+    }
+    // Сначала сохраняем введённое (в том числе согласие), затем отправляем.
+    await persist(draft, `${operationId}:save`)
+    await applicationCommands.submit(initial.id, { expectedVersion: savedVersion.current, operationId: `${operationId}:submit` })
+    toast.show('Заявка отправлена. Статус будет обновляться здесь')
+    void navigate(`/client/applications/${initial.id}`, { replace: true })
+  })
+
+  const changeProduct = useOperation(async (operationId) => {
+    await persist(draft, operationId)
+    void navigate(`/client/new?draft=${initial.id}`)
+  })
+
+  const update = (patch: Partial<ApplicationForm>, ...clear: string[]) => {
+    setDraft((d) => ({ ...d, form: { ...d.form, ...patch } }))
+    if (clear.length) {
+      setErrors((current) => {
+        const rest = { ...current }
+        for (const key of clear) delete rest[key]
+        delete rest.form
+        return rest
+      })
+    }
+  }
+  const setDocument = (key: DocumentKey, attachment: Attachment | undefined) => {
+    setDraft((d) => {
+      const documents = { ...d.documents }
+      if (attachment) documents[key] = attachment
+      else delete documents[key]
+      return { ...d, documents }
+    })
+    setErrors((current) => {
+      const rest = { ...current }
+      delete rest[`doc:${key}`]
+      return rest
+    })
+  }
+
+  const goStep = (n: number) => {
+    if (n < 1 || n > draft.maxStep) return
+    setDraft((d) => ({ ...d, step: n }))
+    setErrors({})
+    setAttempted(false)
+  }
+
+  function fillDemo() {
+    const demo = demoClientForm()
+    const purpose = product.purposes.includes(demo.purpose) ? demo.purpose : product.purposes[0]
+    const documents: DraftPayload['documents'] = {}
+    for (const key of product.documents) if (key !== 'reports') documents[key] = demoAttachment(key)
+    setDraft((d) => ({
+      ...d,
+      form: {
+        ...demo,
+        purpose,
+        amount: Math.min(Math.max(demo.amount ?? 0, product.min), product.max),
+        term: Math.min(Math.max(demo.term ?? 0, product.termMin), product.termMax),
+      },
+      documents,
+    }))
+    setErrors({})
+    setAttempted(false)
+    toast.show('Подставлены тестовые данные ООО «Пекарня Восход»')
+  }
+
+  const stepProps = { product, form: draft.form, documents: draft.documents, errors, update, setDocument }
+  const errorCount = Object.keys(errors).filter((k) => k !== 'formStep' && k !== 'form').length
+  const footError = errors.form ?? (attempted ? (draft.step === 4 ? 'Загрузите обязательные документы' : errorCount === 1 ? 'Исправьте отмеченное поле' : `Исправьте отмеченные поля: ${errorCount}`) : undefined)
+  const busy = save.pending || next.pending || submit.pending || changeProduct.pending
+  const actionError = save.error ?? next.error ?? submit.error ?? changeProduct.error
+
+  const indicator = savedAt
+    ? dirty
+      ? `Есть несохранённые изменения · сохранено в ${time(savedAt)}`
+      : `Черновик сохранён в ${time(savedAt)}`
+    : 'Черновик сохранится при переходе к следующему шагу'
+
+  return (
+    <Page>
+      <Button view="text" size={40} leftAddons={<ChevronLeftMIcon aria-hidden />} {...link('/client')}>
+        Заявки
+      </Button>
+      <PageHead
+        title={product.name}
+        subtitle={
+          <>
+            {persisted ? `Заявка ${initial.number}` : 'Новая заявка'} ·{' '}
+            <Button view="text" size={32} onClick={() => void changeProduct.run()} loading={changeProduct.pending}>
+              Сменить продукт
+            </Button>
+          </>
+        }
+        actions={
+          <div className="form__tools">
+            <Typography.Text view="primary-medium" color="secondary" role="status">
+              {indicator}
+            </Typography.Text>
+            <Button view="secondary" size={40} onClick={fillDemo} aria-describedby="demo-fill-note">
+              Заполнить тестовыми данными
+            </Button>
+            <span id="demo-fill-note" className="sr-only">Демонстрационная функция</span>
+          </div>
+        }
+      />
+
+      <nav aria-label="Шаги заявки" className="form__steps">
+        <Steps
+          activeStep={draft.step}
+          interactive
+          ordered
+          isMarkCompletedSteps
+          fullWidth
+          checkIsStepDisabled={(n) => n > draft.maxStep}
+          onChange={goStep}
+        >
+          {formSteps.map((title) => (
+            <span key={title}>{title}</span>
+          ))}
+        </Steps>
+      </nav>
+
+      <Columns
+        main={
+          <Card>
+            <div className="stack form__body" ref={formRef} style={{ gap: 20 }}>
+              {draft.step === 1 && <ParametersStep {...stepProps} />}
+              {draft.step === 2 && <CompanyStep {...stepProps} />}
+              {draft.step === 3 && <FinanceStep {...stepProps} />}
+              {draft.step === 4 && <DocumentsStep {...stepProps} />}
+              {draft.step === 5 && <ReviewStep {...stepProps} goStep={goStep} />}
+            </div>
+            <div className="footbar">
+              {draft.step > 1 && (
+                <Button view="secondary" size={56} onClick={() => goStep(draft.step - 1)} disabled={busy}>
+                  Назад
+                </Button>
+              )}
+              <Button view="text" size={56} onClick={() => void save.run()} loading={save.pending} disabled={busy && !save.pending}>
+                Сохранить черновик
+              </Button>
+              <span className="spacer" />
+              {footError && <FieldError>{footError}</FieldError>}
+              {actionError && <FieldError>{actionError}</FieldError>}
+              {draft.step < 5 ? (
+                <Button view="accent" size={56} onClick={() => void next.run()} loading={next.pending} disabled={busy && !next.pending}>
+                  Далее
+                </Button>
+              ) : (
+                <Button view="accent" size={56} onClick={() => void submit.run()} loading={submit.pending} disabled={busy && !submit.pending}>
+                  {submit.pending ? 'Отправляем…' : 'Отправить заявку'}
+                </Button>
+              )}
+            </div>
+            {!persisted && (
+              <Hint>Нажмите «Далее» или «Сохранить черновик» — тогда заявка появится в списке.</Hint>
+            )}
+          </Card>
+        }
+        aside={<SummaryAside product={product} form={draft.form} documents={draft.documents} />}
+      />
+    </Page>
+  )
+}
