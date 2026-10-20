@@ -1,0 +1,12 @@
+{
+  "score": 64,
+  "risk_level": "medium",
+  "probability_of_default": 0.07,
+  "factors": [
+    { "feature": "max_overdue_days_12m", "impact": "positive", "text": "Нет просрочек за последние 12 месяцев" },
+    { "feature": "revenue_growth", "impact": "positive", "text": "Выручка растёт" },
+    { "feature": "requested_amount", "impact": "negative", "text": "Запрошенная сумма — 25% годовой выручки" },
+    { "feature": "monthly_debt_payments", "impact": "negative", "text": "Действующие кредиты: платежи 45 000 ₽ в месяц" }
+  ],
+  "model_version": "scoring-v1"
+}

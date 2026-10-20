@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { Button } from '@alfalab/core-components-button'
+import { Plate } from '@alfalab/core-components-plate'
 import { Typography } from '@alfalab/core-components-typography'
 import {
   annuityPayment,
@@ -30,11 +31,31 @@ function Block({ eyebrow, title, children }: { eyebrow: string; title: string; c
   )
 }
 
+/** Автоматические этапы: клиенту делать нечего, страница обновляется сама. */
+export function ProcessingBlock({ application }: { application: Application }) {
+  const processing = application.processing
+  return (
+    <Block eyebrow="Что сейчас происходит" title="Проверяем заявку">
+      <Typography.Text view="primary-large" tag="p">
+        Автоматические проверки идут прямо сейчас: полнота заявки, данные компании и кредитная история, оценка риска. Обычно это занимает несколько секунд.
+      </Typography.Text>
+      {processing && (
+        <Plate view="attention" rounded title="Задержка на стороне банка">
+          {processing.message}
+        </Plate>
+      )}
+      <Note title="Что делать дальше">
+        <Typography.Text view="primary-large" tag="p">Ничего делать не нужно. Статус на этой странице обновится сам, заявка не потеряется.</Typography.Text>
+      </Note>
+    </Block>
+  )
+}
+
 export function ReviewBlock() {
   return (
     <Block eyebrow="Что сейчас происходит" title="Заявку рассматривает специалист банка">
       <Typography.Text view="primary-large" tag="p">
-        Заявка передана специалисту: автоматические проверки и скоринг в демо не выполняются. Обычно решение занимает до одного рабочего дня (срок условный).
+        Автоматические проверки пройдены. Запрошенной сумме нужно решение специалиста — обычно это занимает до одного рабочего дня (срок условный).
       </Typography.Text>
       <Note title="Что делать дальше">
         <Typography.Text view="primary-large" tag="p">Ничего делать не нужно. Решение появится на этой странице и в списке заявок.</Typography.Text>

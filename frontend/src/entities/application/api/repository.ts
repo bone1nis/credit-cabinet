@@ -27,6 +27,8 @@ export interface ApplicationRepository {
   ): Promise<Application>
   decide(id: string, decision: BankDecision, meta: CommandMeta): Promise<Application>
   respondToOffer(id: string, response: OfferResponse, meta: CommandMeta): Promise<Application>
+  /** Подготовить черновик решения для аналитика (ИИ или правила). Есть только у backend. */
+  requestAiDraft?(id: string): Promise<Application>
 }
 
 export interface FileRepository {

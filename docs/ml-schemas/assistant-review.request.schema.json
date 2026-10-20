@@ -1,0 +1,332 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://credit-cabinet.local/ml/assistant-review.request.schema.json",
+  "type": "object",
+  "properties": {
+    "application": {
+      "type": "object",
+      "properties": {
+        "number": {
+          "type": "string"
+        },
+        "product": {
+          "type": "string"
+        },
+        "product_name": {
+          "type": "string"
+        },
+        "requested_amount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "term_months": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "purpose": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "revenue": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "expenses": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "debt": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "monthly_payments": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "number",
+        "product",
+        "product_name",
+        "requested_amount",
+        "term_months",
+        "purpose",
+        "description",
+        "revenue",
+        "expenses",
+        "debt",
+        "monthly_payments"
+      ]
+    },
+    "company": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "inn": {
+              "type": "string",
+              "pattern": "^(\\d{10}|\\d{12})$"
+            },
+            "name": {
+              "type": "string",
+              "minLength": 1
+            },
+            "status": {
+              "type": "string",
+              "enum": [
+                "active",
+                "liquidating",
+                "liquidated",
+                "bankrupt"
+              ]
+            },
+            "registered_at": {
+              "type": "string",
+              "format": "date"
+            },
+            "director": {
+              "type": "string"
+            },
+            "okved": {
+              "type": "string"
+            },
+            "okved_name": {
+              "type": "string"
+            },
+            "address": {
+              "type": "string"
+            },
+            "ogrn": {
+              "type": "string"
+            },
+            "fns_revenue_12m": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "revenue_growth": {
+              "type": "number"
+            }
+          },
+          "additionalProperties": true,
+          "required": [
+            "inn",
+            "name",
+            "status",
+            "registered_at",
+            "director",
+            "okved",
+            "okved_name",
+            "address"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "credit_history": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "inn": {
+              "type": "string",
+              "pattern": "^(\\d{10}|\\d{12})$"
+            },
+            "active_loans": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "total_debt": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "monthly_payments": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "max_overdue_days_12m": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "current_overdue_days": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "additionalProperties": true,
+          "required": [
+            "inn",
+            "active_loans",
+            "total_debt",
+            "monthly_payments",
+            "max_overdue_days_12m",
+            "current_overdue_days"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "scoring": {
+      "type": "object",
+      "properties": {
+        "score": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "risk_level": {
+          "type": "string",
+          "enum": [
+            "low",
+            "medium",
+            "high"
+          ]
+        },
+        "probability_of_default": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "factors": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "feature": {
+                "type": "string",
+                "minLength": 1
+              },
+              "impact": {
+                "type": "string",
+                "enum": [
+                  "positive",
+                  "negative"
+                ]
+              },
+              "text": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              }
+            },
+            "additionalProperties": true,
+            "required": [
+              "feature",
+              "impact",
+              "text"
+            ]
+          }
+        },
+        "model_version": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "additionalProperties": true,
+      "required": [
+        "score",
+        "risk_level",
+        "probability_of_default",
+        "factors",
+        "model_version"
+      ]
+    },
+    "rules": {
+      "type": "object",
+      "properties": {
+        "trace": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "debt_load": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "amount_to_revenue": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "limits": {
+          "type": "object",
+          "properties": {
+            "max_debt_load": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "max_amount_to_revenue": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "additionalProperties": true,
+          "required": [
+            "max_debt_load",
+            "max_amount_to_revenue"
+          ]
+        },
+        "suggested_counter_offer": {
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "amount": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "term_months": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              },
+              "additionalProperties": true,
+              "required": [
+                "amount",
+                "term_months"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "trace",
+        "debt_load",
+        "amount_to_revenue",
+        "limits",
+        "suggested_counter_offer"
+      ]
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "application",
+    "company",
+    "credit_history",
+    "scoring",
+    "rules"
+  ]
+}

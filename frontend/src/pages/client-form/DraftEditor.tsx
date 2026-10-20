@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { useNavigate } from 'react-router'
+import { useNavigate, useSearchParams } from 'react-router'
 import { Button } from '@alfalab/core-components-button'
 import { Steps } from '@alfalab/core-components-steps'
 import { Typography } from '@alfalab/core-components-typography'
@@ -26,6 +26,7 @@ import { ParametersStep } from './steps/ParametersStep'
 import { ReviewStep } from './steps/ReviewStep'
 import { SummaryAside } from './SummaryAside'
 import './client-form.css'
+import { resolveFormStep } from './model/form-step'
 
 const payloadOf = (s: Pick<DraftPayload, 'product' | 'form' | 'documents' | 'step' | 'maxStep'>): DraftPayload => ({
   product: s.product,
@@ -37,12 +38,16 @@ const payloadOf = (s: Pick<DraftPayload, 'product' | 'form' | 'documents' | 'ste
 
 export function DraftEditor({ initial }: { initial: Application }) {
   const navigate = useNavigate()
+  const [params, setParams] = useSearchParams()
   const link = useLinkProps()
   const toast = useToast()
   const formRef = useRef<HTMLDivElement>(null)
 
-  const [draft, setDraft] = useState(() => payloadOf(initial))
+  const [values, setDraft] = useState(() => payloadOf(initial))
+  const step = resolveFormStep(params.get('step'), values.step, values.maxStep)
+  const draft = { ...values, step }
   const [errors, setErrors] = useState<Record<string, string>>({})
+  const [errorStep, setErrorStep] = useState(step)
   const [attempted, setAttempted] = useState(false)
   const [focusTick, setFocusTick] = useState(0)
   /** Что сохранено на сервере: версия и время. */
@@ -53,6 +58,25 @@ export function DraftEditor({ initial }: { initial: Application }) {
 
   const product = products[draft.product]
   const dirty = JSON.stringify(draft) !== savedPayload
+
+  // Старые ссылки восстанавливают сохранённый шаг; URL не открывает ещё не пройденные шаги.
+  useEffect(() => {
+    if (params.get('step') === String(step)) return
+    setParams(previous => {
+      const next = new URLSearchParams(previous)
+      next.set('step', String(step))
+      return next
+    }, { replace: true })
+  }, [params, setParams, step])
+
+  const navigateStep = (target: number) => {
+    if (target === step) return
+    setParams(previous => {
+      const next = new URLSearchParams(previous)
+      next.set('step', String(target))
+      return next
+    })
+  }
 
   // После неудачной проверки переводим фокус на первое поле с ошибкой.
   useEffect(() => {
@@ -71,7 +95,7 @@ export function DraftEditor({ initial }: { initial: Application }) {
     })
     savedVersion.current = result.version
     setSavedPayload(JSON.stringify(payloadOf({ ...next, form: result.form, documents: result.documents })))
-    setDraft((d) => (JSON.stringify(d) === JSON.stringify(next) ? payloadOf(result) : d))
+    setDraft((d) => (JSON.stringify({ ...d, step: next.step }) === JSON.stringify(next) ? payloadOf(result) : d))
     setSavedAt(result.updatedAt)
     setPersisted(true)
     return result
@@ -86,13 +110,16 @@ export function DraftEditor({ initial }: { initial: Application }) {
     const found = validateStep(draft.step, draft.product, draft.form, draft.documents)
     if (Object.keys(found).length) {
       setErrors(found)
+      setErrorStep(draft.step)
       setAttempted(true)
       setFocusTick((t) => t + 1)
       return
     }
-    const step = draft.step + 1
+    // После прохождения всех шагов повторная правка возвращает к итоговой проверке.
+    const step = draft.maxStep >= formSteps.length ? formSteps.length : draft.step + 1
     await persist({ ...draft, step, maxStep: Math.max(step, draft.maxStep) }, operationId)
     setDraft((d) => ({ ...d, step, maxStep: Math.max(step, d.maxStep) }))
+    navigateStep(step)
     setErrors({})
     setAttempted(false)
   })
@@ -101,6 +128,7 @@ export function DraftEditor({ initial }: { initial: Application }) {
     const found = validateStep(5, draft.product, draft.form, draft.documents)
     if (Object.keys(found).length) {
       setErrors(found)
+      setErrorStep(draft.step)
       setAttempted(true)
       setFocusTick((t) => t + 1)
       return
@@ -133,7 +161,9 @@ export function DraftEditor({ initial }: { initial: Application }) {
       const documents = { ...d.documents }
       if (attachment) documents[key] = attachment
       else delete documents[key]
-      return { ...d, documents }
+      // Значения сохраняем, но больше не ссылаемся на удалённый/заменённый источник.
+      const statementChanged = key === 'statement' && (!attachment || attachment.id !== d.documents.statement?.id)
+      return { ...d, documents, form: statementChanged ? { ...d.form, fromStatement: {} } : d.form }
     })
     setErrors((current) => {
       const rest = { ...current }
@@ -145,6 +175,7 @@ export function DraftEditor({ initial }: { initial: Application }) {
   const goStep = (n: number) => {
     if (n < 1 || n > draft.maxStep) return
     setDraft((d) => ({ ...d, step: n }))
+    navigateStep(n)
     setErrors({})
     setAttempted(false)
   }
@@ -169,9 +200,10 @@ export function DraftEditor({ initial }: { initial: Application }) {
     toast.show('Подставлены тестовые данные ООО «Пекарня Восход»')
   }
 
-  const stepProps = { product, form: draft.form, documents: draft.documents, errors, update, setDocument }
-  const errorCount = Object.keys(errors).filter((k) => k !== 'formStep' && k !== 'form').length
-  const footError = errors.form ?? (attempted ? (draft.step === 4 ? 'Загрузите обязательные документы' : errorCount === 1 ? 'Исправьте отмеченное поле' : `Исправьте отмеченные поля: ${errorCount}`) : undefined)
+  const activeErrors = errorStep === step ? errors : {}
+  const stepProps = { product, form: draft.form, documents: draft.documents, errors: activeErrors, update, setDocument }
+  const errorCount = Object.keys(activeErrors).filter((k) => k !== 'formStep' && k !== 'form').length
+  const footError = activeErrors.form ?? (attempted && errorStep === step ? (draft.step === 4 ? 'Загрузите обязательные документы' : errorCount === 1 ? 'Исправьте отмеченное поле' : `Исправьте отмеченные поля: ${errorCount}`) : undefined)
   const busy = save.pending || next.pending || submit.pending || changeProduct.pending
   const actionError = save.error ?? next.error ?? submit.error ?? changeProduct.error
 
@@ -249,7 +281,7 @@ export function DraftEditor({ initial }: { initial: Application }) {
               {actionError && <FieldError>{actionError}</FieldError>}
               {draft.step < 5 ? (
                 <Button view="accent" size={56} onClick={() => void next.run()} loading={next.pending} disabled={busy && !next.pending}>
-                  Далее
+                  {draft.maxStep >= formSteps.length ? 'К проверке' : 'Далее'}
                 </Button>
               ) : (
                 <Button view="accent" size={56} onClick={() => void submit.run()} loading={submit.pending} disabled={busy && !submit.pending}>

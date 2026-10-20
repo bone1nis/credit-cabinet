@@ -1,0 +1,33 @@
+using CreditCabinet.Api.Configuration;
+using CreditCabinet.Domain;
+using Microsoft.Extensions.Options;
+
+namespace CreditCabinet.Api.Services;
+
+/// <summary>
+/// Симулятор сотрудника банка (ответ организаторов: «всю работу сотрудника мы сделаем симуляцией»).
+/// Берёт заявку из ручной проверки и принимает черновик ИИ — так сквозной сценарий проходится без живого аналитика.
+/// Живой аналитик может принять решение раньше: симулятор трогает только заявки в «Ручной проверке».
+/// </summary>
+public sealed class AnalystSimulator(
+    LoanCatalog catalog, IOptions<DecisionRules> rules, TimeProvider clock, ILogger<AnalystSimulator> log)
+{
+    public const string Actor = "Симулятор аналитика";
+
+    /// <returns>true — решение применено; false — черновика нет или он не прошёл проверку (решение за человеком).</returns>
+    public bool TryDecide(LoanApplication app)
+    {
+        if (app.Status != ApplicationStatus.ManualReview || app.AiDraft is not { } draft) return false;
+        var outcome = AiDraftMapper.ToOutcome(draft);
+        var errors = ApplicationValidator.ValidateDecision(app.Form, catalog.Require(app.Product), outcome);
+        if (errors.Count > 0)
+        {
+            log.LogWarning("Симулятор пропустил заявку {Number}: черновик не прошёл проверку ({Problems})",
+                app.Number, string.Join("; ", errors.Values));
+            return false;
+        }
+        var source = draft.Source == "llm" ? "черновик ИИ" : "черновик по правилам";
+        app.ApplyOutcome(outcome, $"{Actor} ({source})", rules.Value, clock.GetUtcNow().UtcDateTime);
+        return true;
+    }
+}

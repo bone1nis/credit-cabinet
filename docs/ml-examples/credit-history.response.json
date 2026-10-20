@@ -1,0 +1,8 @@
+{
+  "inn": "7701234567",
+  "active_loans": 1,
+  "total_debt": 800000,
+  "monthly_payments": 45000,
+  "max_overdue_days_12m": 0,
+  "current_overdue_days": 0
+}

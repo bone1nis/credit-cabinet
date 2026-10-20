@@ -1,0 +1,16 @@
+{
+  "inn": "7701234567",
+  "business_age_months": 67,
+  "annual_revenue": 18000000,
+  "revenue_growth": 0.12,
+  "total_debt": 800000,
+  "max_overdue_days_12m": 0,
+  "okved": "10.71",
+  "requested_amount": 4500000,
+  "term_months": 36,
+  "annual_expenses": 12600000,
+  "monthly_debt_payments": 45000,
+  "current_overdue_days": 0,
+  "product": "equipment",
+  "company_status": "active"
+}

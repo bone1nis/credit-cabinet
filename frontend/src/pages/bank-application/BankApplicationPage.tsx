@@ -19,12 +19,19 @@ import { Card, Columns, Eyebrow, Money, Page, PageHead, SectionTitle, useLinkPro
 import { ApplicationDetails } from './ApplicationDetails'
 import { ChecksCard } from './ChecksCard'
 import { StatusAside } from './StatusAside'
+import { env } from '@/shared/config'
 import './bank-application.css'
+
+const POLL_MS = env.apiMode === 'http' ? 4000 : 0
 
 export function BankApplicationPage() {
   const { id } = useParams()
   const link = useLinkProps()
-  const { application, loading, notFound, error, reload } = useApplication(id)
+  const { application, loading, notFound, error, reload } = useApplication(id, {
+    pollMs: POLL_MS,
+    // В ручной проверке ждём черновик ИИ: он готовится в фоне и появляется сам.
+    pollWhile: (a) => a.status === 'manual_review' && !a.aiDraft,
+  })
 
   if (!application) {
     return (
@@ -80,7 +87,11 @@ export function BankApplicationPage() {
 
       <div className="kpis">
         <Kpi title="Запрошено" value={<Money>{rub(form.amount ?? 0)}</Money>} sub={`на ${months(form.term ?? 0)}`} />
-        <Kpi title="Оценка риска" value="Не рассчитана" sub="Скоринговая модель не подключена" />
+        <Kpi
+          title="Оценка риска"
+          value={application.scoring ? `${application.scoring.score} из 100` : 'Не рассчитана'}
+          sub={application.scoring ? `Модель ${application.scoring.modelVersion}${application.scoring.isStub ? ' (заглушка)' : ''}` : 'Скоринговая модель не подключена'}
+        />
         <Kpi title="Долговая нагрузка" value={percent(load)} sub="Платежи к чистому потоку, ориентир до 35%" />
         <Kpi title="Сумма к выручке" value={percent(amountToRevenue(form))} sub={`Выручка за 12 мес. ${form.revenue !== null ? rub(form.revenue) : '—'}`} />
       </div>

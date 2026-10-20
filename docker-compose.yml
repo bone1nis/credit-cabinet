@@ -1,0 +1,64 @@
+# Запуск всей системы одной командой:  docker compose up --build
+# Frontend: http://localhost:8081   API: http://localhost:8080 (Swagger: /swagger)
+# Тестовые учётные записи: client@demo.local / client-demo, analyst@demo.local / analyst-demo
+name: credit-cabinet
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: credit_cabinet
+      POSTGRES_USER: credit_cabinet
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-credit_cabinet}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U credit_cabinet -d credit_cabinet"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  backend:
+    build: ./backend
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      Database__Provider: Postgres
+      Database__ConnectionString: Host=db;Database=credit_cabinet;Username=credit_cabinet;Password=${POSTGRES_PASSWORD:-credit_cabinet}
+      # Демонстрационный ключ подписи токенов. Для любой реальной установки задайте свой JWT_KEY (≥ 32 символов).
+      Auth__JwtKey: ${JWT_KEY:-demo-compose-key-change-me-0123456789abcdef}
+      # Stub — моки и демонстрационная оценка внутри C#; отдельные ML-сервисы не нужны.
+      Integrations__Mode: ${INTEGRATIONS_MODE:-Stub}
+      Integrations__Services__BaseUrl: ${ML_SERVICES_URL:-http://host.docker.internal:8001}
+      Integrations__Scoring__BaseUrl: ${ML_SCORING_URL:-http://host.docker.internal:8001}
+      Integrations__Assistant__Mode: ${ASSISTANT_MODE:-Disabled}
+      Integrations__Assistant__BaseUrl: ${ML_ASSISTANT_URL:-http://host.docker.internal:8001}
+      # Один необязательный обработчик документов от ML-команды. Основной путь работает без него.
+      DocumentExtraction__Mode: ${DOCUMENT_EXTRACTION_MODE:-Disabled}
+      DocumentExtraction__BaseUrl: ${DOCUMENT_EXTRACTION_URL:-http://host.docker.internal:8001}
+      DocumentExtraction__TimeoutSeconds: ${DOCUMENT_EXTRACTION_TIMEOUT_SECONDS:-60}
+      # Симулятор сотрудника банка: сам принимает черновик ИИ, если живой аналитик не успел.
+      Simulator__Enabled: ${SIMULATOR_ENABLED:-false}
+      Simulator__DelaySeconds: ${SIMULATOR_DELAY_SECONDS:-20}
+      Demo__SeedDemoData: ${SEED_DEMO_DATA:-true}
+      Demo__AllowReset: ${ALLOW_DEMO_RESET:-true}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - files:/data
+    ports:
+      - "8080:8080"
+
+  frontend:
+    build: ./frontend
+    depends_on:
+      - backend
+    ports:
+      - "8081:80"
+
+
+volumes:
+  pgdata:
+  files:

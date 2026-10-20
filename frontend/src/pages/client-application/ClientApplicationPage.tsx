@@ -3,7 +3,8 @@ import { Button } from '@alfalab/core-components-button'
 import { Plate } from '@alfalab/core-components-plate'
 import { Skeleton } from '@alfalab/core-components-skeleton'
 import { ChevronLeftMIcon } from '@alfalab/icons-glyph/ChevronLeftMIcon'
-import { HistoryList, StatusBadge, isDraft, products, useApplication } from '@/entities/application'
+import { HistoryList, StatusBadge, isDraft, isSystemStage, products, useApplication } from '@/entities/application'
+import { env } from '@/shared/config'
 import { dateTime, months, rub } from '@/shared/lib'
 import { Caption, Card, Columns, DefList, Money, Page, PageHead, SectionTitle, useLinkProps } from '@/shared/ui'
 import { StageTimeline } from './StageTimeline'
@@ -12,16 +13,20 @@ import {
   DeclinedBlock,
   NeedDocsBlock,
   OfferBlock,
+  ProcessingBlock,
   ReviewBlock,
   SigningBlock,
 } from './StatusBlocks'
+
+/** Пока идут автоматические этапы, статус обновляется сам. */
+const POLL_MS = env.apiMode === 'http' ? 3000 : 0
 import './client-application.css'
 
 export function ClientApplicationPage() {
   const { id } = useParams()
   const navigate = useNavigate()
   const link = useLinkProps()
-  const { application, loading, notFound, error, reload } = useApplication(id)
+  const { application, loading, notFound, error, reload } = useApplication(id, { pollMs: POLL_MS, pollWhile: isSystemStage })
 
   if (!application) {
     return (
@@ -81,6 +86,7 @@ export function ClientApplicationPage() {
                 Заявка ещё не отправлена в банк.
               </Plate>
             )}
+            {isSystemStage(application) && <ProcessingBlock application={application} />}
             {application.status === 'manual_review' && <ReviewBlock />}
             {application.status === 'need_docs' && <NeedDocsBlock application={application} />}
             {(application.status === 'counter_offer' || application.status === 'approved') && (
@@ -93,7 +99,11 @@ export function ClientApplicationPage() {
               <Card>
                 <SectionTitle>Этапы рассмотрения</SectionTitle>
                 <StageTimeline application={application} />
-                <Caption>В демо автоматические этапы не выполняются: проверка данных и оценка риска показаны как часть маршрута, но реально не запускаются.</Caption>
+                <Caption>
+                  {env.apiMode === 'http'
+                    ? 'Проверка данных и оценка риска выполняются автоматически. В демо данные компании и оценка — тестовые: источник указан в карточке заявки у сотрудника банка.'
+                    : 'В демо автоматические этапы не выполняются: проверка данных и оценка риска показаны как часть маршрута, но реально не запускаются.'}
+                </Caption>
               </Card>
             )}
           </>

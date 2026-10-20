@@ -9,19 +9,27 @@ import { useToast } from '@/shared/ui'
 import { demoHint } from './demo-hint'
 import type { Role } from './AppShell'
 
+/** Подсказка следующего шага. Отдельный компонент: список заявок запрашивается только после входа. */
+function DemoHint({ role, pathname }: { role: Role; pathname: string }) {
+  const { items } = useApplications(role)
+  return (
+    <Typography.Text view="primary-small" color="secondary" className="demobar__hint" tag="span" aria-live="polite">
+      {demoHint(role, pathname, items)}
+    </Typography.Text>
+  )
+}
+
 /**
  * Демонстрационная панель. В продукт не переносится: роли там — разные кабинеты с авторизацией.
- * Переключатель ролей НЕ является авторизацией.
+ * Переключатель ролей входит под тестовой учётной записью роли (режим backend) и не является защитой.
  */
-export function DemoBar({ role, pathname }: { role: Role; pathname: string }) {
+export function DemoBar({ role, pathname, ready }: { role: Role; pathname: string; ready: boolean }) {
   const navigate = useNavigate()
   const toast = useToast()
-  const { items } = useApplications('client')
   const [resetting, setResetting] = useState(false)
-  const hint = demoHint(role, pathname, items)
 
   async function reset(emptyClient: boolean) {
-    if (!resetDemoData || resetting) return
+    if (resetting) return
     setResetting(true)
     try {
       await resetDemoData({ emptyClient })
@@ -50,19 +58,15 @@ export function DemoBar({ role, pathname }: { role: Role; pathname: string }) {
           <Tab id="client" title="Клиент" />
           <Tab id="bank" title="Сотрудник банка" />
         </Tabs>
-        <Typography.Text view="primary-small" color="secondary" className="demobar__hint" tag="span" aria-live="polite">
-          {hint}
-        </Typography.Text>
-        {resetDemoData && (
-          <div className="demobar__actions">
-            <Button view="secondary" size={40} loading={resetting} onClick={() => void reset(true)}>
-              Клиент без заявок
-            </Button>
-            <Button view="secondary" size={40} loading={resetting} onClick={() => void reset(false)}>
-              Сбросить демо-данные
-            </Button>
-          </div>
-        )}
+        {ready ? <DemoHint role={role} pathname={pathname} /> : <span className="demobar__hint" />}
+        <div className="demobar__actions">
+          <Button view="secondary" size={40} loading={resetting} onClick={() => void reset(true)}>
+            Клиент без заявок
+          </Button>
+          <Button view="secondary" size={40} loading={resetting} onClick={() => void reset(false)}>
+            Сбросить демо-данные
+          </Button>
+        </div>
       </div>
     </div>
   )

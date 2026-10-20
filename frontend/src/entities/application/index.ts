@@ -3,6 +3,7 @@ export {
   declineReasons,
   documentCatalog,
   finishedStatuses,
+  analystDeclineReasons,
   formSteps,
   goals,
   offerReasons,
@@ -23,7 +24,7 @@ export {
 } from './model/calc'
 export { COMMENT_MIN, validateDecision, validateStep } from './model/validation'
 export type { FieldErrors } from './model/validation'
-export { blankForm, createDraft, isDraft, isInProgress, needsClientAction } from './model/transitions'
+export { blankForm, createDraft, isDraft, isInProgress, isSystemStage, needsClientAction } from './model/transitions'
 export { applicationCommands, invalidateApplications, useApplication, useApplications } from './model/store'
 export type {
   Application,
@@ -33,14 +34,24 @@ export type {
   BankDecision,
   CompanyInfo,
   DeclineReason,
+  AiDraft,
+  CreditHistorySnapshot,
   DocumentKey,
   DraftPayload,
+  Enrichment,
+  Processing,
+  RegistrySnapshot,
+  ScoreFactor,
+  Scoring,
   OfferReason,
   OfferResponse,
   ProductId,
 } from './model/types'
 export { ACCEPTED_EXTENSIONS, MAX_FILE_SIZE, checkFile } from './api/file-repository'
-export { fileRepository, resetDemoData } from './api'
+export { fileRepository, resetDemoData, supportsAiDraft } from './api'
 export { demoAttachment, demoClientForm, demoCompany, demoStatementValues } from './api/seed'
 export { HistoryList } from './ui/HistoryList'
 export { StatusBadge } from './ui/StatusBadge'
+export { extractStatement } from './api/statement'
+export { statementPatch } from './model/statement'
+export type { StatementExtraction, StatementFieldKey } from './model/statement'

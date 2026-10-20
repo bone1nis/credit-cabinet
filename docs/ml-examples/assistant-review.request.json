@@ -1,0 +1,53 @@
+{
+  "application": {
+    "number": "КЗ-2026-10507",
+    "product": "equipment",
+    "product_name": "Кредит на оборудование",
+    "requested_amount": 4500000,
+    "term_months": 36,
+    "purpose": "Покупка нового оборудования",
+    "description": "Ротационная печь и тестомес для второго цеха",
+    "revenue": 18000000,
+    "expenses": 12600000,
+    "debt": 800000,
+    "monthly_payments": 45000
+  },
+  "company": {
+    "inn": "7701234567",
+    "name": "ООО «Пекарня Восход»",
+    "status": "active",
+    "registered_at": "2021-03-15",
+    "director": "Соколова Анна Викторовна",
+    "okved": "10.71",
+    "okved_name": "Производство хлеба и мучных изделий недлительного хранения",
+    "address": "г. Москва, ул. Примерная, д. 1, пом. 3",
+    "ogrn": "1217700123456",
+    "fns_revenue_12m": 17600000,
+    "revenue_growth": 0.12
+  },
+  "credit_history": {
+    "inn": "7701234567",
+    "active_loans": 1,
+    "total_debt": 800000,
+    "monthly_payments": 45000,
+    "max_overdue_days_12m": 0,
+    "current_overdue_days": 0
+  },
+  "scoring": {
+    "score": 64,
+    "risk_level": "medium",
+    "probability_of_default": 0.07,
+    "factors": [
+      { "feature": "max_overdue_days_12m", "impact": "positive", "text": "Нет просрочек за последние 12 месяцев" },
+      { "feature": "requested_amount", "impact": "negative", "text": "Запрошенная сумма — 25% годовой выручки" }
+    ],
+    "model_version": "scoring-v1"
+  },
+  "rules": {
+    "trace": ["Стоп-факторы не найдены", "Оценка риска 64 из 100 — пограничная зона"],
+    "debt_load": 0.47,
+    "amount_to_revenue": 0.25,
+    "limits": { "max_debt_load": 0.35, "max_amount_to_revenue": 0.4 },
+    "suggested_counter_offer": { "amount": 3700000, "term_months": 48 }
+  }
+}

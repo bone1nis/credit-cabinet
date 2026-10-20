@@ -157,7 +157,14 @@ export const declineReasons: Record<DeclineReason, string> = {
   dti: 'Высокая долговая нагрузка',
   history: 'Недостаточная кредитная история',
   documents: 'Недостаточно данных для решения',
+  company_status: 'Компания ликвидирована, ликвидируется или в банкротстве',
+  overdue: 'Текущая просрочка больше допустимой',
+  business_age: 'Бизнесу меньше минимального срока',
+  low_score: 'Оценка риска ниже порога банка',
 }
+
+/** Причины, которые выбирает аналитик. Остальные ставит автоматика (стоп-факторы, низкая оценка). */
+export const analystDeclineReasons: DeclineReason[] = ['revenue', 'dti', 'history', 'documents']
 
 export const formSteps = ['Параметры', 'Компания', 'Финансы', 'Документы', 'Проверка'] as const
 

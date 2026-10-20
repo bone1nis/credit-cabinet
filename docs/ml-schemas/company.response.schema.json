@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://credit-cabinet.local/ml/company.response.schema.json",
+  "type": "object",
+  "properties": {
+    "inn": {
+      "type": "string",
+      "pattern": "^(\\d{10}|\\d{12})$"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "active",
+        "liquidating",
+        "liquidated",
+        "bankrupt"
+      ]
+    },
+    "registered_at": {
+      "type": "string",
+      "format": "date"
+    },
+    "director": {
+      "type": "string"
+    },
+    "okved": {
+      "type": "string"
+    },
+    "okved_name": {
+      "type": "string"
+    },
+    "address": {
+      "type": "string"
+    },
+    "ogrn": {
+      "type": "string"
+    },
+    "fns_revenue_12m": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "revenue_growth": {
+      "type": "number"
+    }
+  },
+  "additionalProperties": true,
+  "required": [
+    "inn",
+    "name",
+    "status",
+    "registered_at",
+    "director",
+    "okved",
+    "okved_name",
+    "address"
+  ]
+}

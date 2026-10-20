@@ -18,7 +18,7 @@ import { DraftEditor } from './DraftEditor'
 const isProductId = (value: string | null): value is ProductId => productOrder.includes(value as ProductId)
 
 /**
- * Заявка по шагам. Адрес стабилен: /client/applications/:id/edit.
+ * Заявка по шагам: /client/applications/:id/edit?step=1…5.
  * Для нового черновика id выдан клиентом, а запись в хранилище создаётся при первом «Далее» или «Сохранить черновик».
  */
 export function ClientFormPage() {

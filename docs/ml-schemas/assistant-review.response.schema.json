@@ -1,0 +1,111 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://credit-cabinet.local/ml/assistant-review.response.schema.json",
+  "type": "object",
+  "properties": {
+    "recommendation": {
+      "type": "string",
+      "enum": [
+        "approve",
+        "counter_offer",
+        "request_documents",
+        "decline"
+      ]
+    },
+    "counter_offer": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "amount": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "term_months": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "reason": {
+              "type": "string",
+              "enum": [
+                "revenue",
+                "dti",
+                "history"
+              ]
+            }
+          },
+          "additionalProperties": true,
+          "required": [
+            "amount",
+            "term_months",
+            "reason"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "documents": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "invoice",
+          "statement",
+          "reports",
+          "lease",
+          "osv"
+        ]
+      }
+    },
+    "decline_reasons": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "revenue",
+          "dti",
+          "history",
+          "documents",
+          "company_status",
+          "overdue",
+          "business_age",
+          "low_score"
+        ]
+      }
+    },
+    "comment_for_client": {
+      "type": "string",
+      "minLength": 1
+    },
+    "rationale": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "risks": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "verify": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "model": {
+      "type": "string",
+      "minLength": 1
+    }
+  },
+  "additionalProperties": true,
+  "required": [
+    "recommendation",
+    "comment_for_client",
+    "model"
+  ]
+}

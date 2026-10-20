@@ -1,2 +1,4 @@
 .decision__pair { display: flex; gap: 8px; }
 .decision__pair > * { flex: 1 1 0; }
+.aidraft { display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: 12px; background: var(--color-light-base-bg-secondary); }
+.aidraft .ul { margin-top: 4px; }

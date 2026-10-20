@@ -1,0 +1,83 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://credit-cabinet.local/ml/score.request.schema.json",
+  "type": "object",
+  "properties": {
+    "inn": {
+      "type": "string",
+      "pattern": "^(\\d{10}|\\d{12})$"
+    },
+    "business_age_months": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "annual_revenue": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "revenue_growth": {
+      "type": "number"
+    },
+    "total_debt": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "max_overdue_days_12m": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "okved": {
+      "type": "string"
+    },
+    "requested_amount": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "term_months": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "annual_expenses": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "monthly_debt_payments": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "current_overdue_days": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "product": {
+      "type": "string",
+      "minLength": 1
+    },
+    "company_status": {
+      "type": "string",
+      "enum": [
+        "active",
+        "liquidating",
+        "liquidated",
+        "bankrupt"
+      ]
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "inn",
+    "business_age_months",
+    "annual_revenue",
+    "revenue_growth",
+    "total_debt",
+    "max_overdue_days_12m",
+    "okved",
+    "requested_amount",
+    "term_months",
+    "annual_expenses",
+    "monthly_debt_payments",
+    "current_overdue_days",
+    "product",
+    "company_status"
+  ]
+}

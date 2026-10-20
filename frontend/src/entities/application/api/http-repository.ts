@@ -34,6 +34,8 @@ export const httpRepository: ApplicationRepository = {
       body: decision,
       headers: headers(meta),
     }),
+  requestAiDraft: (id) =>
+    request<Application>(`/applications/${encodeURIComponent(id)}/ai-draft`, { method: 'POST' }),
   respondToOffer: (id, response, meta) =>
     request<Application>(`/applications/${encodeURIComponent(id)}/offer-response`, {
       method: 'POST',

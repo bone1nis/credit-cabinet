@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/CreditCabinet.Api/CreditCabinet.Api.csproj" />
+    <Project Path="src/CreditCabinet.Domain/CreditCabinet.Domain.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/CreditCabinet.Tests/CreditCabinet.Tests.csproj" />
+  </Folder>
+</Solution>

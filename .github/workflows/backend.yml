@@ -1,0 +1,28 @@
+name: backend
+
+on:
+  push:
+    branches: [main]
+    paths: ['backend/**', 'docs/ml-examples/**', 'docs/ml-schemas/**', '.github/workflows/backend.yml']
+  pull_request:
+    paths: ['backend/**', 'docs/ml-examples/**', 'docs/ml-schemas/**', '.github/workflows/backend.yml']
+
+concurrency:
+  group: backend-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: backend
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet restore
+      - run: dotnet build --no-restore -c Release
+      - run: dotnet test --no-build -c Release

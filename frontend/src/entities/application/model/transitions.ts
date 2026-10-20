@@ -253,7 +253,13 @@ export function respondToOffer(
 export const isDraft = (a: Application) => a.status === 'draft'
 /** Заявка в работе: клиент не может подать вторую, пока она не завершена. */
 export const isInProgress = (a: Application) =>
-  ['manual_review', 'need_docs', 'counter_offer', 'approved', 'signing'].includes(a.status)
+  [
+    'submitted', 'completeness', 'enrichment', 'scoring', 'decision',
+    'manual_review', 'need_docs', 'counter_offer', 'approved', 'signing',
+  ].includes(a.status)
+/** Автоматические этапы: проверяет система, клиенту делать нечего. */
+export const isSystemStage = (a: Application) =>
+  ['submitted', 'completeness', 'enrichment', 'scoring', 'decision'].includes(a.status)
 export const needsClientAction = (a: Application) =>
   a.status === 'need_docs' || a.status === 'counter_offer' || a.status === 'approved'
 export const statusLabel = (status: ApplicationStatus) => statusInfo[status].label

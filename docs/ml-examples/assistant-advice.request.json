@@ -1,0 +1,19 @@
+{
+  "application_number": "КЗ-2026-10507",
+  "company_name": "ООО «Пекарня Восход»",
+  "revenue": 18000000,
+  "expenses": 12600000,
+  "monthly_payments": 45000,
+  "scoring": {
+    "score": 64,
+    "risk_level": "medium",
+    "probability_of_default": 0.07,
+    "factors": [
+      { "feature": "requested_amount", "impact": "negative", "text": "Запрошенная сумма — 25% годовой выручки" }
+    ],
+    "model_version": "scoring-v1"
+  },
+  "limits": [
+    { "product": "equipment", "product_name": "Кредит на оборудование", "max_amount": 3700000, "term_months": 60, "monthly_payment": 96000 }
+  ]
+}

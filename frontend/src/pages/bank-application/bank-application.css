@@ -17,3 +17,12 @@
 .docs-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
 .docs-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .docs-list__body { flex: 1 1 240px; min-width: 0; }
+.score { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; }
+.score b { font-size: 30px; line-height: 36px; }
+.factors { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+@media (max-width: 720px) { .factors { grid-template-columns: minmax(0, 1fr); } }
+.factors ul { margin: 8px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
+.factors li { display: flex; gap: 8px; font-size: 14px; line-height: 20px; }
+.factors__sign { font-weight: 700; width: 12px; flex-shrink: 0; }
+.factors__sign--plus { color: var(--cabinet-graphic-positive); }
+.factors__sign--minus { color: var(--cabinet-text-negative); }

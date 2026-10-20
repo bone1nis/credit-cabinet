@@ -6,6 +6,7 @@ import {
   DTI_LIMIT,
   companyAge,
   debtLoad,
+  documentCatalog,
   products,
   requestedPayment,
   type Application,
@@ -20,61 +21,116 @@ interface Check {
   tone: 'ok' | 'warn' | 'none'
 }
 
+const companyStatusText = {
+  active: 'действующая',
+  liquidating: 'в процессе ликвидации',
+  liquidated: 'ликвидирована',
+  bankrupt: 'в банкротстве',
+} as const
+
 /**
- * Проверки считаются только из данных заявки. Внешние сервисы (ЕГРЮЛ, БКИ, скоринг)
- * в демо не подключены — это прямо сказано в строках, а не изображается как результат.
+ * Проверки считаются из данных заявки и результатов backend (ЕГРЮЛ, БКИ, скоринг).
+ * Чего backend не присылал, того здесь нет: строка прямо говорит «не проверялось».
  */
 function buildChecks(a: Application): Check[] {
   const form = a.form
   const product = products[a.product]
   const load = debtLoad(requestedPayment(form, a.product), form)
   const docs = Object.keys(a.documents).length
+  const required = product.documents.filter((k) => documentCatalog[k].required)
+  const requiredHave = required.filter((k) => a.documents[k]).length
   const withinLimit = load !== null && load <= DTI_LIMIT
+  const registry = a.enrichment?.registry
+  const history = a.enrichment?.creditHistory
+  const stub = a.enrichment?.source === 'stub'
+  const sourceNote = stub ? ' (тестовые данные)' : ''
+
+  const company: Check = registry
+    ? {
+        title: 'ЕГРЮЛ',
+        detail: `Компания ${companyStatusText[registry.status]}, зарегистрирована ${registry.registeredAt.split('-').reverse().join('.')} (${companyAge(registry.registeredAt.split('-').reverse().join('.'))})${sourceNote}`,
+        result: registry.status === 'active' ? (stub ? 'Демо-запись' : 'Пройдена') : 'Внимание',
+        tone: registry.status === 'active' ? 'ok' : 'warn',
+      }
+    : a.enrichment
+      ? { title: 'ЕГРЮЛ', detail: 'Компании нет в реестре — данные введены клиентом вручную', result: 'Не проверялось', tone: 'none' }
+      : form.company?.source === 'registry'
+        ? {
+            title: 'ЕГРЮЛ',
+            detail: `Демо-запись: компания действующая, зарегистрирована ${form.company.registeredAt} (${companyAge(form.company.registeredAt)})`,
+            result: 'Демо-запись',
+            tone: 'ok',
+          }
+        : { title: 'ЕГРЮЛ', detail: 'Данные введены клиентом вручную, реестр не запрашивался', result: 'Не проверялось', tone: 'none' }
+
+  const stops: string[] = []
+  if (registry && registry.status !== 'active') stops.push('компания не действует')
+  if (history && history.currentOverdueDays > 90) stops.push(`текущая просрочка ${history.currentOverdueDays} дн.`)
+  const stopFactors: Check = a.enrichment
+    ? stops.length > 0
+      ? { title: 'Стоп-факторы', detail: `Найдены: ${stops.join('; ')}`, result: 'Есть', tone: 'warn' }
+      : { title: 'Стоп-факторы', detail: 'Не найдены: ликвидация, банкротство, просрочка более 90 дней', result: 'Нет', tone: 'ok' }
+    : {
+        title: 'Стоп-факторы',
+        detail: 'Ликвидация, банкротство, просрочка более 90 дней, бизнес моложе 3 месяцев — автоматически в демо не проверяются',
+        result: 'Не проверялось',
+        tone: 'none',
+      }
+
+  const bureau: Check = history
+    ? {
+        title: 'Кредитная история (БКИ)',
+        detail: `Действующих кредитов: ${history.activeLoans}, остаток ${rub(history.totalDebt)}, платежи ${rub(history.monthlyPayments)} в месяц; просрочка за год — ${history.maxOverdueDays12m ? `до ${history.maxOverdueDays12m} дн.` : 'нет'}${sourceNote}`,
+        result: history.maxOverdueDays12m > 0 ? 'Были просрочки' : stub ? 'Демо-запись' : 'Пройдена',
+        tone: history.maxOverdueDays12m > 0 ? 'warn' : 'ok',
+      }
+    : {
+        title: 'Кредитная история (БКИ)',
+        detail: `Бюро не запрашивалось. Со слов клиента: остаток долга ${rub(form.debt ?? 0)}, платежи ${rub(form.payments ?? 0)} в месяц`,
+        result: 'Со слов клиента',
+        tone: 'none',
+      }
+
+  const scoring = a.scoring
   return [
     {
       title: 'Полнота заявки',
-      detail: `Обязательные поля заполнены, документов приложено: ${docs} (нужно по продукту: ${product.documents.length})`,
+      detail: `Обязательные поля заполнены. Обязательных документов: ${requiredHave} из ${required.length}, всего приложено: ${docs}`,
       result: 'Пройдена',
       tone: 'ok',
     },
-    {
-      title: 'ЕГРЮЛ',
-      detail:
-        form.company?.source === 'registry'
-          ? `Демо-запись: компания действующая, зарегистрирована ${form.company.registeredAt} (${companyAge(form.company.registeredAt)})`
-          : 'Данные введены клиентом вручную, реестр не запрашивался',
-      result: form.company?.source === 'registry' ? 'Демо-запись' : 'Не проверялось',
-      tone: form.company?.source === 'registry' ? 'ok' : 'none',
-    },
-    {
-      title: 'Стоп-факторы',
-      detail: 'Ликвидация, банкротство, просрочка более 90 дней, бизнес моложе 3 месяцев — автоматически в демо не проверяются',
-      result: 'Не проверялось',
-      tone: 'none',
-    },
-    {
-      title: 'Кредитная история (БКИ)',
-      detail: `Бюро не запрашивалось. Со слов клиента: остаток долга ${rub(form.debt ?? 0)}, платежи ${rub(form.payments ?? 0)} в месяц`,
-      result: 'Со слов клиента',
-      tone: 'none',
-    },
+    company,
+    stopFactors,
+    bureau,
     {
       title: 'Соразмерность суммы',
       detail: `Платежи с учётом нового кредита — ${percent(load)} чистого денежного потока при ориентире до ${Math.round(DTI_LIMIT * 100)}%`,
       result: withinLimit ? 'Пройдена' : 'Внимание',
       tone: withinLimit ? 'ok' : 'warn',
     },
-    {
-      title: 'Оценка риска',
-      detail: 'Скоринговая модель не подключена: оценка не рассчитывалась, решение принимает специалист',
-      result: 'Ручная проверка',
-      tone: 'warn',
-    },
+    scoring
+      ? {
+          title: 'Оценка риска',
+          detail: `${scoring.score} из 100, вероятность дефолта ${percent(scoring.probabilityOfDefault)} · модель ${scoring.modelVersion}${scoring.isStub ? ' (заглушка backend, не ML-модель)' : ''}`,
+          result: a.status === 'manual_review' ? 'Ручная проверка' : 'Рассчитана',
+          tone: a.status === 'manual_review' ? 'warn' : 'ok',
+        }
+      : {
+          title: 'Оценка риска',
+          detail: 'Скоринговая модель не подключена: оценка не рассчитывалась, решение принимает специалист',
+          result: 'Ручная проверка',
+          tone: 'warn',
+        },
   ]
 }
 
 export function ChecksCard({ application }: { application: Application }) {
   const checks = buildChecks(application)
+  const scoring = application.scoring
+  const plus = scoring?.factors.filter((f) => f.impact === 'positive') ?? []
+  const minus = scoring?.factors.filter((f) => f.impact === 'negative') ?? []
+  const trace = application.decisionTrace ?? []
+
   return (
     <>
       <Card aria-label="Результаты проверок">
@@ -94,17 +150,62 @@ export function ChecksCard({ application }: { application: Application }) {
           ))}
         </ul>
       </Card>
+
       <Card aria-label="Оценка риска">
         <div className="row-between">
           <SectionTitle>Оценка риска</SectionTitle>
-          <Status view="muted-alt" color="grey" uppercase={false} className="cabinet-status-grey">Не подключено</Status>
+          {scoring ? (
+            <Status view="muted-alt" color={scoring.isStub ? 'orange' : 'grey'} uppercase={false} className={scoring.isStub ? 'cabinet-status-orange' : 'cabinet-status-grey'}>
+              {scoring.isStub ? 'Заглушка, не ML-модель' : `Модель ${scoring.modelVersion}`}
+            </Status>
+          ) : (
+            <Status view="muted-alt" color="grey" uppercase={false} className="cabinet-status-grey">Не подключено</Status>
+          )}
         </div>
-        <Note title="Скоринг">
-          <Typography.Text view="primary-medium" tag="p">
-            Скоринговая модель и правила решения появятся с backend и ML. Сейчас оценка не рассчитывается и не имитируется: аналитик принимает решение по данным анкеты и проверкам выше.
-          </Typography.Text>
-        </Note>
-        <Caption>Ориентиры из документации (порог нагрузки 35%, правила исходов) — демонстрационные.</Caption>
+        {scoring ? (
+          <>
+            <div className="score">
+              <b>{scoring.score}</b>
+              <span>из 100 · вероятность дефолта {percent(scoring.probabilityOfDefault)}</span>
+            </div>
+            <div className="factors">
+              <div>
+                <Typography.Text view="primary-medium" weight="bold" tag="div">Повышают оценку</Typography.Text>
+                <ul>
+                  {plus.length === 0 && <li className="muted">нет</li>}
+                  {plus.map((f) => (
+                    <li key={f.text}><span className="factors__sign factors__sign--plus" aria-hidden>+</span><span>{f.text}</span></li>
+                  ))}
+                </ul>
+              </div>
+              <div>
+                <Typography.Text view="primary-medium" weight="bold" tag="div">Снижают оценку</Typography.Text>
+                <ul>
+                  {minus.length === 0 && <li className="muted">нет</li>}
+                  {minus.map((f) => (
+                    <li key={f.text}><span className="factors__sign factors__sign--minus" aria-hidden>−</span><span>{f.text}</span></li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+            {trace.length > 0 && (
+              <Note title="Правила решения: что сработало">
+                <ul className="ul">
+                  {trace.map((t) => (
+                    <li key={t}>{t}</li>
+                  ))}
+                </ul>
+              </Note>
+            )}
+            <Caption>Оценку выставляет скоринг, решение принимают правила банка — это разные шаги. Пороги зон настраиваются.</Caption>
+          </>
+        ) : (
+          <Note title="Скоринг">
+            <Typography.Text view="primary-medium" tag="p">
+              Скоринговая модель и правила решения работают на стороне backend. Сейчас оценка не рассчитывается и не имитируется: специалист принимает решение по данным анкеты и проверкам выше.
+            </Typography.Text>
+          </Note>
+        )}
       </Card>
     </>
   )

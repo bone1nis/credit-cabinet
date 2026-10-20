@@ -1,0 +1,28 @@
+namespace CreditCabinet.Domain;
+
+/// <summary>
+/// Пороги и правила решения. Задаются конфигурацией (раздел "Decision"), а не кодом:
+/// границы зон оценки выбираются после того, как ML покажет распределение скоров на синтетике.
+/// Значения по умолчанию — ориентир прототипа, не условия банка.
+/// </summary>
+public sealed class DecisionRules
+{
+    /// <summary>Оценка от этого значения — высокая зона.</summary>
+    public int HighScoreMin { get; set; } = 75;
+    /// <summary>[MediumScoreMin, HighScoreMin) — средняя зона.</summary>
+    public int MediumScoreMin { get; set; } = 65;
+    /// <summary>[LowScoreBelow, MediumScoreMin) — пограничная зона: ручная проверка. Ниже — низкая зона: отказ.</summary>
+    public int LowScoreBelow { get; set; } = 50;
+
+    /// <summary>Допустимая долговая нагрузка с учётом нового платежа.</summary>
+    public double MaxDebtLoad { get; set; } = 0.35;
+    /// <summary>Допустимое отношение суммы кредита к годовой выручке.</summary>
+    public double MaxAmountToRevenue { get; set; } = 0.4;
+
+    // Стоп-факторы (продуктовая сводка, правила решения).
+    public int StopOverdueDays { get; set; } = 90;
+    public int StopBusinessAgeMonths { get; set; } = 3;
+
+    /// <summary>Срок ответа клиента на предложение, дней.</summary>
+    public int OfferValidDays { get; set; } = 7;
+}

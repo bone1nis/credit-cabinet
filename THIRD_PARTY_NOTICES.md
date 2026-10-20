@@ -1,0 +1,58 @@
+# Сторонние компоненты
+
+Список библиотек, моделей, датасетов и сервисов, использованных в проекте, их лицензии и перечень **смоделированных интеграций**. Обновляется при добавлении любой зависимости; ML-команда вносит сюда модели и датасеты.
+
+## Backend (C#)
+
+| Компонент | Лицензия | Для чего |
+|---|---|---|
+| .NET / ASP.NET Core 10 | MIT | Платформа и веб-фреймворк |
+| Microsoft.EntityFrameworkCore.Sqlite | MIT | Хранилище для локального запуска и тестов |
+| Npgsql.EntityFrameworkCore.PostgreSQL (Npgsql) | PostgreSQL License | Доступ к PostgreSQL |
+| Microsoft.AspNetCore.Authentication.JwtBearer | MIT | Проверка токенов |
+| Microsoft.AspNetCore.OpenApi | MIT | Описание API (OpenAPI) |
+| xUnit, Microsoft.NET.Test.Sdk, Microsoft.AspNetCore.Mvc.Testing, coverlet | Apache-2.0 / MIT | Тесты |
+| Swagger UI 5.x (подключается со `unpkg.com` на странице `/swagger`) | Apache-2.0 | Просмотр API в браузере; нужен интернет у открывающего |
+
+## Frontend
+
+| Компонент | Лицензия |
+|---|---|
+| React, React DOM | MIT |
+| react-router | MIT |
+| `@alfalab/core-components-*`, `@alfalab/icons-glyph` ([Core Components](https://github.com/core-ds/core-components)) | MIT |
+| Vite, Vitest, ESLint, typescript-eslint | MIT |
+| TypeScript, Playwright | Apache-2.0 |
+
+Шрифты не поставляются: интерфейс использует системный шрифт (права на фирменные шрифты не подтверждены).
+
+## Инфраструктура
+
+| Компонент | Лицензия |
+|---|---|
+| PostgreSQL 16 (образ `postgres:16-alpine`) | PostgreSQL License |
+| nginx (образ `nginx:1.27-alpine`) | BSD-2-Clause |
+| Образы `mcr.microsoft.com/dotnet/sdk` и `aspnet`, `node:22-alpine` | MIT и лицензии базовых дистрибутивов |
+| Docker Compose | Apache-2.0 |
+
+## Модели и датасеты
+
+На момент записи **не используются** обученная скоринговая модель и LLM-ассистент. Предложение ML-команде — одна необязательная локальная LLM; обучение скоринга не требуется для выбранного MVP ([docs/ml-tasks.md](docs/ml-tasks.md)). Для выбранной модели и каждого использованного датасета указать название, версию, источник, лицензию и способ подготовки файлов. Хранить веса в Git не обязательно.
+
+| Название | Версия | Источник | Лицензия | Назначение |
+|---|---|---|---|---|
+| _заполняет ML-команда_ | | | | |
+
+## Смоделированные интеграции
+
+Реального доступа к системам банка и внешним реестрам нет (условия кейса), все данные синтетические.
+
+| Интеграция | Как смоделирована | Где |
+|---|---|---|
+| ЕГРЮЛ / ФНС | Заглушка backend по 7 тестовым компаниям; в режиме `Http` — мок `ml-services` | `Integrations/Stubs`, `ml-services` |
+| Бюро кредитных историй (БКИ) | То же | то же |
+| Скоринг | Заглушка-формула `stub-rules-v0` (не модель, помечается `isStub`); в режиме `Http` — `ml-scoring` | `StubScoringClient`, `ml-scoring` |
+| Работа сотрудника банка | Черновик ИИ + симулятор аналитика + симулятор потока заявок | `AiDraftService`, `AnalystSimulator`, `SyntheticApplicants` |
+| Распознавание выписки | В интерфейсе фиксированные демо-значения; контракт OCR описан | frontend, [docs/ml-contract.md](docs/ml-contract.md) |
+| Подписание договора, выдача денег | Имитация одним действием | `POST /api/applications/{id}/sign` |
+| Email, SMS, мессенджеры, звонки | Не используются (сценарий проходит внутри продукта) | — |

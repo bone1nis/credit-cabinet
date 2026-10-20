@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Button } from '@alfalab/core-components-button'
 import { Checkbox } from '@alfalab/core-components-checkbox'
 import { Plate } from '@alfalab/core-components-plate'
@@ -8,64 +8,73 @@ import { DocumentMIcon } from '@alfalab/icons-glyph/DocumentMIcon'
 import {
   ACCEPTED_EXTENSIONS,
   checkFile,
-  demoStatementValues,
+  extractStatement,
+  statementPatch,
   fileRepository,
   monthlyNetFlow,
-  type ApplicationForm,
+  type StatementExtraction,
 } from '@/entities/application'
-import { Caption, FieldError, Hint, MoneyInput, Note, SectionTitle, SubTitle } from '@/shared/ui'
+import { Caption, FieldError, Hint, MoneyInput, Note, SectionTitle, SkeletonLines, SubTitle } from '@/shared/ui'
 import { rub } from '@/shared/lib'
 import type { StepProps } from './types'
+import { env } from '@/shared/config'
 
 type Phase = 'idle' | 'processing' | 'review' | 'applied' | 'dismissed'
 
 const rows = [
-  { key: 'revenue', label: 'Выручка за 12 месяцев', source: 'Поступления от покупателей, окт 2025 — сен 2026' },
-  { key: 'expenses', label: 'Расходы за 12 месяцев', source: 'Списания, кроме платежей по кредиту' },
-  { key: 'payments', label: 'Платежи по кредитам в месяц', source: 'Регулярные списания в пользу банка' },
+  { key: 'revenue', label: 'Выручка за 12 месяцев' },
+  { key: 'expenses', label: 'Расходы за 12 месяцев' },
+  { key: 'payments', label: 'Платежи по кредитам в месяц' },
 ] as const
 
 export function FinanceStep({ form, errors, update, setDocument, documents }: StepProps) {
   const [phase, setPhase] = useState<Phase>(Object.keys(form.fromStatement).length ? 'applied' : 'idle')
   const [selected, setSelected] = useState({ revenue: true, expenses: true, payments: true })
   const [fileError, setFileError] = useState<string | null>(null)
+  const [result, setResult] = useState<StatementExtraction | null>(null)
+  const controller = useRef<AbortController | null>(null)
+  const busy = useRef(false)
+  const mounted = useRef(true)
+  useEffect(() => { mounted.current = true; return () => { mounted.current = false; controller.current?.abort() } }, [])
   const inputRef = useRef<HTMLInputElement>(null)
   const net = monthlyNetFlow(form)
-  const fromCount = Object.keys(form.fromStatement).length
+  const fromCount = documents.statement ? Object.keys(form.fromStatement).length : 0
 
   async function start(file: File | undefined) {
-    if (!file) return
+    if (!file || busy.current) return
     const problem = checkFile(file)
     if (problem) return setFileError(problem)
     setFileError(null)
+    setResult(null)
+    busy.current = true
     setPhase('processing')
+    controller.current = new AbortController()
     try {
       const saved = await fileRepository.upload(file)
+      if (!mounted.current) return
       setDocument('statement', { ...saved, origin: 'statement-autofill' })
-      // Распознавание не выполняется: ниже — фиксированные демонстрационные значения.
+      const extracted = await extractStatement(saved.id, controller.current.signal)
+      if (!mounted.current) return
+      setResult(extracted)
+      setSelected({ revenue: extracted.fields.revenue.value !== null, expenses: extracted.fields.expenses.value !== null, payments: extracted.fields.payments.value !== null })
       setPhase('review')
     } catch (e) {
+      if (!mounted.current) return
       setFileError(e instanceof Error ? e.message : 'Не удалось загрузить выписку')
       setPhase('idle')
-    }
+    } finally { busy.current = false }
   }
 
   function apply() {
-    const patch: Partial<ApplicationForm> = {}
-    const fromStatement: ApplicationForm['fromStatement'] = {}
-    for (const row of rows) {
-      if (selected[row.key]) {
-        patch[row.key] = demoStatementValues[row.key]
-        fromStatement[row.key] = true
-      }
-    }
-    if (!Object.keys(fromStatement).length) return setPhase('dismissed')
-    update({ ...patch, fromStatement }, ...Object.keys(fromStatement))
+    if (!result) return
+    const patch = statementPatch(form, result, selected)
+    if (!Object.keys(patch).length) return setPhase('dismissed')
+    update(patch, ...Object.keys(patch))
     setPhase('applied')
   }
 
   const hint = (key: 'revenue' | 'expenses' | 'payments', fallback: string) =>
-    form.fromStatement[key] ? 'Из выписки — проверьте значение' : fallback
+    documents.statement && form.fromStatement[key] ? 'Из выписки — проверьте значение' : fallback
   const field = (key: 'revenue' | 'expenses' | 'debt' | 'payments') => ({
     value: form[key],
     error: errors[key],
@@ -98,7 +107,7 @@ export function FinanceStep({ form, errors, update, setDocument, documents }: St
         }}
       />
 
-      {phase === 'idle' && (
+      {(phase === 'idle' || (phase === 'applied' && fromCount === 0)) && (
         <div className="autofill">
           <div className="autofill__icon" aria-hidden>
             <DocumentMIcon />
@@ -107,12 +116,13 @@ export function FinanceStep({ form, errors, update, setDocument, documents }: St
             <div className="row-wrap">
               <SubTitle>Заполнить из выписки</SubTitle>
               <Status view="muted-alt" color="grey" uppercase={false} className="cabinet-status-grey">
-                Дополнительно · демо
+                {env.apiMode === 'mock' ? 'Дополнительно · демо' : 'Дополнительно'}
               </Status>
             </div>
             <Hint>
-              Загрузите выписку по расчётному счёту — предложим значения, а вы проверите их перед применением. Распознавание в демо не
-              выполняется: предлагаются тестовые значения. Поля можно заполнить и вручную.
+              Загрузите выписку по расчётному счёту за 12 месяцев — проверьте найденные значения перед применением. Поля всегда можно заполнить вручную.
+              {' Автозаполнение необязательно. Саму выписку нужно приложить на шаге «Документы»; загруженная здесь появится там автоматически.'}
+              {env.apiMode === 'mock' && ' В демо содержимое не анализируется: показываются тестовые значения.'}
             </Hint>
           </div>
           <Button view="secondary" size={40} onClick={() => inputRef.current?.click()}>
@@ -127,18 +137,21 @@ export function FinanceStep({ form, errors, update, setDocument, documents }: St
           <div className="autofill__body">
             <SubTitle>Читаем выписку</SubTitle>
             <Typography.Text view="primary-medium" color="secondary" role="status">
-              Загружаем файл…
+              Читаем документ. Можно продолжать заполнять поля вручную…
             </Typography.Text>
+            <SkeletonLines />
           </div>
         </div>
       )}
 
-      {phase === 'review' && (
+      {phase === 'review' && result && (
         <div className="autofill autofill--review">
           <div>
             <SubTitle>Проверьте значения из выписки</SubTitle>
             <Hint>Отметьте, что подставить в анкету. Остальное останется как есть.</Hint>
+            <Caption>{result.source === 'demo' ? 'Демонстрационные значения' : `Извлечено моделью ${result.model}`} · период: {result.periodFrom ?? 'не определён'} — {result.periodTo ?? 'не определён'}</Caption>
           </div>
+          {result.warnings.length > 0 && <Plate view="attention" rounded>{result.warnings.join(' ')}</Plate>}
           <table className="autofill__table">
             <thead>
               <tr>
@@ -155,21 +168,22 @@ export function FinanceStep({ form, errors, update, setDocument, documents }: St
                     <Checkbox
                       size={24}
                       checked={selected[row.key]}
+                      disabled={result.fields[row.key].value === null}
                       aria-label={`Подставить: ${row.label}`}
                       onChange={(_, { checked }) => setSelected((s) => ({ ...s, [row.key]: checked }))}
                     />
                   </td>
                   <td>
                     <Typography.Text view="primary-medium" weight="medium" tag="div">{row.label}</Typography.Text>
-                    <Caption>{row.source}</Caption>
+                    <Caption>{result.fields[row.key].evidence || 'Источник не найден'}{result.fields[row.key].page !== null ? ` · стр. ${result.fields[row.key].page}` : ''}</Caption>
                   </td>
                   <td className="nowrap">{form[row.key] !== null ? rub(form[row.key] as number) : '—'}</td>
-                  <td className="nowrap"><b>{rub(demoStatementValues[row.key])}</b></td>
+                  <td className="nowrap"><b>{result.fields[row.key].value !== null ? rub(result.fields[row.key].value!) : 'Не найдено'}</b></td>
                 </tr>
               ))}
             </tbody>
           </table>
-          <Caption>В демо распознавание не выполняется: значения тестовые и показаны для проверки сценария.</Caption>
+          <Caption>Найденные суммы могут содержать ошибки. Сверьте период и источник с документом. Не найденные показатели заполните вручную; оборот по счёту не всегда равен выручке.</Caption>
           <div className="row-wrap">
             <Button view="primary" size={40} onClick={apply}>Применить выбранные</Button>
             <Button view="secondary" size={40} onClick={() => setPhase('dismissed')}>Не применять</Button>
@@ -177,7 +191,7 @@ export function FinanceStep({ form, errors, update, setDocument, documents }: St
         </div>
       )}
 
-      {phase === 'applied' && (
+      {phase === 'applied' && fromCount > 0 && (
         <Plate view="positive" rounded>
           {`Из выписки подставлено значений: ${fromCount || 0}. Проверьте их — поля можно исправить.`}
         </Plate>
@@ -192,7 +206,7 @@ export function FinanceStep({ form, errors, update, setDocument, documents }: St
                 : 'Значения не применены.'}
             </Hint>
           </div>
-          <Button view="secondary" size={40} onClick={() => setPhase('review')}>Показать значения</Button>
+          {result && <Button view="secondary" size={40} onClick={() => setPhase('review')}>Показать значения</Button>}
         </div>
       )}
 

@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": ["source", "model", "period_from", "period_to", "fields", "warnings"],
+  "properties": {
+    "source": { "const": "model" },
+    "model": { "type": "string", "minLength": 1, "maxLength": 200 },
+    "period_from": { "type": ["string", "null"], "format": "date" },
+    "period_to": { "type": ["string", "null"], "format": "date" },
+    "fields": {
+      "type": "object", "additionalProperties": false,
+      "required": ["revenue", "expenses", "payments"],
+      "properties": { "revenue": { "$ref": "#/$defs/field" }, "expenses": { "$ref": "#/$defs/field" }, "payments": { "$ref": "#/$defs/field" } }
+    },
+    "warnings": { "type": "array", "maxItems": 20, "items": { "type": "string", "maxLength": 1000 } }
+  },
+  "$defs": {
+    "field": {
+      "type": "object", "required": ["value", "evidence", "page", "confidence"],
+      "properties": {
+        "value": { "type": ["integer", "null"], "minimum": 0, "maximum": 1000000000000 },
+        "evidence": { "type": ["string", "null"], "maxLength": 2000 },
+        "page": { "type": ["integer", "null"], "minimum": 1 },
+        "confidence": { "type": ["number", "null"], "minimum": 0, "maximum": 1 }
+      },
+      "allOf": [{ "if": { "properties": { "value": { "type": "integer" } } }, "then": { "properties": { "evidence": { "type": "string", "minLength": 1 } } } }]
+    }
+  }
+}

@@ -87,16 +87,30 @@ if (typeof window !== 'undefined') {
   })
 }
 
-export function useApplications(scope: ListScope) {
+/** pollMs — периодически обновлять список (для backend: статусы меняются без участия пользователя). */
+export function useApplications(scope: ListScope, options: { pollMs?: number } = {}) {
+  const { pollMs } = options
   const snapshot = useSyncExternalStore(subscribe, () => state[scope])
   useEffect(() => {
     void load(scope)
   }, [scope])
+  useEffect(() => {
+    if (!pollMs) return
+    const timer = setInterval(() => void load(scope), pollMs)
+    return () => clearInterval(timer)
+  }, [scope, pollMs])
   const reload = useCallback(() => load(scope), [scope])
   return { ...snapshot, reload }
 }
 
-export function useApplication(id: string | undefined) {
+/**
+ * pollWhile — пока заявка в таком состоянии, обновлять её каждые pollMs
+ * (например, идут автоматические этапы или ждём черновик ИИ).
+ */
+export function useApplication(
+  id: string | undefined,
+  options: { pollMs?: number; pollWhile?: (application: Application) => boolean } = {},
+) {
   const cached = useSyncExternalStore(subscribe, () =>
     id ? (state.single[id] ?? state.client.items.find((a) => a.id === id) ?? state.bank.items.find((a) => a.id === id)) : undefined,
   )
@@ -115,6 +129,16 @@ export function useApplication(id: string | undefined) {
   useEffect(() => {
     void fetchOne()
   }, [fetchOne])
+
+  const polling = Boolean(cached && options.pollMs && options.pollWhile?.(cached))
+  useEffect(() => {
+    if (!id || !polling || !options.pollMs) return
+    // Тихое обновление: без смены состояния загрузки, ошибки повторит следующий опрос.
+    const timer = setInterval(() => {
+      applicationRepository.get(id).then(upsert, () => undefined)
+    }, options.pollMs)
+    return () => clearInterval(timer)
+  }, [id, polling, options.pollMs])
   return {
     application: cached,
     /** Пока идёт первая загрузка. */
@@ -148,6 +172,13 @@ export const applicationCommands = {
   },
   async decide(id: string, decision: BankDecision, meta: CommandMeta) {
     const app = await applicationRepository.decide(id, decision, meta)
+    upsert(app)
+    return app
+  },
+  /** Только backend: подготовить черновик решения для аналитика. */
+  async prepareAiDraft(id: string) {
+    if (!applicationRepository.requestAiDraft) throw new Error('Черновик решения доступен только при работе с backend.')
+    const app = await applicationRepository.requestAiDraft(id)
     upsert(app)
     return app
   },

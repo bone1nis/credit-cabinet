@@ -8,6 +8,7 @@ import { RadioGroup } from '@alfalab/core-components-radio-group'
 import { Textarea } from '@alfalab/core-components-textarea'
 import { Typography } from '@alfalab/core-components-typography'
 import {
+  analystDeclineReasons,
   annuityPayment,
   applicationCommands,
   debtLoad,
@@ -18,6 +19,7 @@ import {
   requestableDocuments,
   suggestCounterOffer,
   validateDecision,
+  type AiDraft,
   type Application,
   type BankDecision,
   type DeclineReason,
@@ -29,8 +31,21 @@ import { FieldError, Hint, MoneyInput, Note, useToast } from '@/shared/ui'
 
 interface DialogProps {
   application: Application
+  /** Черновик решения: если его рекомендация совпадает с этим окном, поля заполняются из него. */
+  draft?: AiDraft | null
   onClose: () => void
   onRefresh: () => void
+}
+
+/** Предупреждение, что поля пришли из черновика: решение всё равно принимает человек. */
+function DraftNotice({ draft }: { draft: AiDraft }) {
+  return (
+    <Note variant="calc">
+      {draft.source === 'llm'
+        ? `Поля заполнены черновиком ИИ (${draft.model}). Проверьте и при необходимости измените — решение принимаете вы.`
+        : 'Поля заполнены черновиком, построенным по правилам (не нейросетью). Проверьте и измените при необходимости.'}
+    </Note>
+  )
 }
 
 /** Общая часть: отправка решения, ошибки сервера, закрытие. */
@@ -147,10 +162,11 @@ export function CounterOfferDialog(props: DialogProps) {
   const product = products[application.product]
   const form = application.form
   const [suggestion] = useState(() => suggestCounterOffer(form, application.product))
-  const [amount, setAmount] = useState<number | null>(suggestion.amount)
-  const [term, setTerm] = useState(String(suggestion.term))
-  const [reason, setReason] = useState<OfferReason>('revenue')
-  const [comment, setComment] = useState('')
+  const draft = props.draft?.recommendation === 'counter_offer' ? props.draft : null
+  const [amount, setAmount] = useState<number | null>(draft?.amount ?? suggestion.amount)
+  const [term, setTerm] = useState(String(draft?.term ?? suggestion.term))
+  const [reason, setReason] = useState<OfferReason>(draft?.offerReason ?? 'revenue')
+  const [comment, setComment] = useState(draft?.commentForClient ?? '')
   const [errors, setErrors] = useState<Record<string, string>>({})
   const decision = useDecision(props, 'Предложение отправлено клиенту')
 
@@ -177,6 +193,7 @@ export function CounterOfferDialog(props: DialogProps) {
       error={decision.error}
       onSubmit={submit}
     >
+      {draft && <DraftNotice draft={draft} />}
       <div className="fgrid">
         <MoneyInput
           label="Сумма"
@@ -226,8 +243,11 @@ export function CounterOfferDialog(props: DialogProps) {
 }
 
 export function RequestDocsDialog(props: DialogProps) {
-  const [docs, setDocs] = useState<DocumentKey[]>(['lease'])
-  const [comment, setComment] = useState('')
+  const draft = props.draft?.recommendation === 'request_documents' ? props.draft : null
+  const [docs, setDocs] = useState<DocumentKey[]>(
+    draft ? draft.documents.filter((k) => requestableDocuments.includes(k)) : ['lease'],
+  )
+  const [comment, setComment] = useState(draft?.commentForClient ?? '')
   const [errors, setErrors] = useState<Record<string, string>>({})
   const decision = useDecision(props, 'Запрос отправлен клиенту')
 
@@ -248,6 +268,7 @@ export function RequestDocsDialog(props: DialogProps) {
       error={decision.error}
       onSubmit={submit}
     >
+      {draft && <DraftNotice draft={draft} />}
       <fieldset className="fieldset">
         <legend>Какие документы нужны</legend>
         {requestableDocuments.map((key) => (
@@ -283,7 +304,8 @@ export function RequestDocsDialog(props: DialogProps) {
 export function ApproveDialog(props: DialogProps) {
   const { application } = props
   const form = application.form
-  const [comment, setComment] = useState('')
+  const draft = props.draft?.recommendation === 'approve' ? props.draft : null
+  const [comment, setComment] = useState(draft?.commentForClient ?? '')
   const [errors, setErrors] = useState<Record<string, string>>({})
   const decision = useDecision(props, 'Заявка одобрена, клиент увидит условия')
   const payment = annuityPayment(form.amount ?? 0, form.term ?? 0, products[application.product].rate)
@@ -305,6 +327,7 @@ export function ApproveDialog(props: DialogProps) {
       error={decision.error}
       onSubmit={submit}
     >
+      {draft && <DraftNotice draft={draft} />}
       <Note variant="calc">
         {rub(form.amount ?? 0)} на {months(form.term ?? 0)}, платёж ≈ <b className="nowrap">{rub(payment)}</b> в месяц (ставка демонстрационная).
       </Note>
@@ -323,8 +346,11 @@ export function ApproveDialog(props: DialogProps) {
 }
 
 export function DeclineDialog(props: DialogProps) {
-  const [reasons, setReasons] = useState<DeclineReason[]>([])
-  const [comment, setComment] = useState('')
+  const draft = props.draft?.recommendation === 'decline' ? props.draft : null
+  const [reasons, setReasons] = useState<DeclineReason[]>(
+    draft ? draft.declineReasons.filter((r) => analystDeclineReasons.includes(r)) : [],
+  )
+  const [comment, setComment] = useState(draft?.commentForClient ?? '')
   const [errors, setErrors] = useState<Record<string, string>>({})
   const decision = useDecision(props, 'Отказ отправлен клиенту')
 
@@ -345,9 +371,10 @@ export function DeclineDialog(props: DialogProps) {
       error={decision.error}
       onSubmit={submit}
     >
+      {draft && <DraftNotice draft={draft} />}
       <fieldset className="fieldset">
         <legend>Причины отказа</legend>
-        {(Object.keys(declineReasons) as DeclineReason[]).map((key) => (
+        {analystDeclineReasons.map((key) => (
           <Checkbox
             key={key}
             size={24}

@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://credit-cabinet.local/ml/credit-history.response.schema.json",
+  "type": "object",
+  "properties": {
+    "inn": {
+      "type": "string",
+      "pattern": "^(\\d{10}|\\d{12})$"
+    },
+    "active_loans": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "total_debt": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "monthly_payments": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "max_overdue_days_12m": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "current_overdue_days": {
+      "type": "integer",
+      "minimum": 0
+    }
+  },
+  "additionalProperties": true,
+  "required": [
+    "inn",
+    "active_loans",
+    "total_debt",
+    "monthly_payments",
+    "max_overdue_days_12m",
+    "current_overdue_days"
+  ]
+}

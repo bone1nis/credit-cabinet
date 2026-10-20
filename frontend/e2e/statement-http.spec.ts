@@ -1,0 +1,100 @@
+import { expect, test, type Page } from '@playwright/test'
+import type { Application } from '../src/entities/application/model/types'
+
+const id = '0e48d271-4ed2-465f-8036-adfba4610ef7'
+const attachment = { id: 'd369e2cd-a888-482e-9ee0-40cdc59bb057', name: 'synthetic-statement.pdf', size: 100, mimeType: 'application/pdf', uploadedAt: '2026-10-21T00:00:00Z', origin: 'application' }
+const result = {
+  source: 'model', model: 'test-response', periodFrom: '2025-10-01', periodTo: '2026-09-30',
+  fields: {
+    revenue: { value: 23000000, evidence: 'Синтетический пример: поступления от покупателей 23 000 000 руб.', page: 1, confidence: null },
+    expenses: { value: null, evidence: null, page: null, confidence: null },
+    payments: { value: 0, evidence: 'Синтетический пример: кредитных платежей нет', page: 2, confidence: null },
+  }, warnings: ['Расходы не определены — заполните вручную.'],
+}
+async function setup(page: Page, failure = false) {
+  let application: Application = {
+    id, number: 'КЗ-2026-10482', ownership: 'client', product: 'equipment', status: 'draft', version: 1, step: 3, maxStep: 3,
+    createdAt: '2026-10-21T00:00:00Z', updatedAt: '2026-10-21T00:00:00Z', history: [], documents: {}, operationIds: [],
+    form: { amount: 4500000, term: 36, purpose: 'Покупка нового оборудования', what: 'Ротационная печь и тестомес', inn: '7701234567', company: null, contactName: '', position: '', phone: '', revenue: 1000000, expenses: 600000, debt: 0, payments: 45000, fromStatement: {}, consent: false },
+  }
+  let calls = 0
+  await page.route(/^http:\/\/localhost:\d+\/api\//, async route => {
+    const path = new URL(route.request().url()).pathname
+    if (path.endsWith('/auth/login')) return route.fulfill({ json: { accessToken: 'test-token' } })
+    if (path.endsWith('/client/applications')) return route.fulfill({ json: [application] })
+    if (path.endsWith(`/applications/${id}/draft`)) {
+      application = { ...application, ...route.request().postDataJSON(), version: application.version + 1 }
+      return route.fulfill({ json: application })
+    }
+    if (path.endsWith(`/applications/${id}`)) return route.fulfill({ json: application })
+    if (path.endsWith('/files')) return route.fulfill({ json: attachment })
+    if (path.endsWith('/extract-statement')) {
+      calls++
+      return failure ? route.fulfill({ status: 503, json: { code: 'extraction_disabled', message: 'Автозаполнение отключено. Заполните показатели вручную.' } }) : route.fulfill({ json: result })
+    }
+    return route.fulfill({ status: 404, json: { message: 'Unexpected test request: ' + path } })
+  })
+  await page.goto(`/client/applications/${id}/edit`)
+  await expect(page.getByRole('heading', { name: 'Финансовые показатели' })).toBeVisible()
+  return { calls: () => calls, saved: () => application }
+}
+const upload = (page: Page) => page.getByTestId('file-input-autofill').setInputFiles({ name: attachment.name, mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4 synthetic fixture') })
+
+test('HTTP: источники и частичный ответ; только выбранные значения применяются и сохраняются после подтверждения', async ({ page }) => {
+  const state = await setup(page)
+  await page.setViewportSize({ width: 1440, height: 1080 })
+  if (process.env.CAPTURE_ML_BRIEF) await page.screenshot({ path: '../docs/screenshots/finance-manual.png', fullPage: true })
+  await upload(page)
+  await expect(page.getByText(/Синтетический пример: поступления/)).toBeVisible()
+  await expect(page.getByRole('checkbox', { name: 'Подставить: Расходы за 12 месяцев' })).toBeDisabled()
+  await expect(page.getByLabel('Выручка за 12 месяцев', { exact: true })).toHaveValue(/1\D?000\D?000/)
+  if (process.env.CAPTURE_ML_BRIEF) await page.screenshot({ path: '../docs/screenshots/finance-review.png', fullPage: true })
+  const revenue = page.getByRole('checkbox', { name: 'Подставить: Выручка за 12 месяцев' })
+  await revenue.focus()
+  await revenue.press('Space')
+  await expect(revenue).not.toBeChecked()
+  await page.getByRole('button', { name: 'Применить выбранные' }).click()
+  await page.getByRole('button', { name: 'Сохранить черновик' }).click()
+  await expect.poll(() => state.saved().form.payments).toBe(0)
+  expect(state.saved().form.revenue).toBe(1000000)
+  expect(state.saved().form.expenses).toBe(600000)
+  expect(state.saved().documents.statement?.id).toBe(attachment.id)
+  expect(state.calls()).toBe(1)
+})
+
+test('HTTP: модель выключена — нет демо-подмены; ручной ввод, файл и переход дальше работают', async ({ page }) => {
+  const state = await setup(page, true)
+  await page.setViewportSize({ width: 1280, height: 900 })
+  await upload(page)
+  await expect(page.getByText('Автозаполнение отключено. Заполните показатели вручную.')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Применить выбранные' })).toHaveCount(0)
+  await page.getByLabel('Выручка за 12 месяцев', { exact: true }).fill('2000000')
+  await page.getByRole('button', { name: 'Далее' }).click()
+  await expect.poll(() => state.saved().step).toBe(4)
+  expect(state.saved().form.revenue).toBe(2000000)
+  expect(state.saved().form.fromStatement).toEqual({})
+  expect(state.saved().documents.statement?.id).toBe(attachment.id)
+  await page.reload()
+  await expect(page.getByText(attachment.name)).toBeVisible()
+})
+
+test('HTTP: шаги URL работают с серверным черновиком; история не сбрасывает форму', async ({ page }) => {
+  const state = await setup(page)
+  await expect(page).toHaveURL(/[?&]step=3(?:&|$)/)
+  await page.getByLabel('Выручка за 12 месяцев', { exact: true }).fill('2100000')
+  await page.getByRole('button', { name: 'Далее', exact: true }).click()
+  await expect(page).toHaveURL(/[?&]step=4(?:&|$)/)
+  await expect.poll(() => state.saved().form.revenue).toBe(2100000)
+  await page.goBack()
+  await expect(page).toHaveURL(/[?&]step=3(?:&|$)/)
+  await expect(page.getByLabel('Выручка за 12 месяцев', { exact: true })).toHaveValue(/2\D?100\D?000/)
+  await page.getByRole('button', { name: 'Сохранить черновик' }).click()
+  await expect.poll(() => state.saved().step).toBe(3)
+  await page.reload()
+  await expect(page).toHaveURL(/[?&]step=3(?:&|$)/)
+  await expect(page.getByLabel('Выручка за 12 месяцев', { exact: true })).toHaveValue(/2\D?100\D?000/)
+  const future = new URL(page.url())
+  future.searchParams.set('step', '5')
+  await page.goto(future.toString())
+  await expect(page).toHaveURL(/[?&]step=4(?:&|$)/)
+})

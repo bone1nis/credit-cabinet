@@ -1,0 +1,147 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://credit-cabinet.local/ml/assistant-advice.request.schema.json",
+  "type": "object",
+  "properties": {
+    "application_number": {
+      "type": "string"
+    },
+    "company_name": {
+      "type": "string"
+    },
+    "revenue": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "expenses": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "monthly_payments": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "scoring": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "score": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100
+            },
+            "risk_level": {
+              "type": "string",
+              "enum": [
+                "low",
+                "medium",
+                "high"
+              ]
+            },
+            "probability_of_default": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "factors": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "feature": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "impact": {
+                    "type": "string",
+                    "enum": [
+                      "positive",
+                      "negative"
+                    ]
+                  },
+                  "text": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  }
+                },
+                "additionalProperties": true,
+                "required": [
+                  "feature",
+                  "impact",
+                  "text"
+                ]
+              }
+            },
+            "model_version": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "additionalProperties": true,
+          "required": [
+            "score",
+            "risk_level",
+            "probability_of_default",
+            "factors",
+            "model_version"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "limits": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "product": {
+            "type": "string"
+          },
+          "product_name": {
+            "type": "string"
+          },
+          "max_amount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "term_months": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "monthly_payment": {
+            "type": "number",
+            "minimum": 0
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "product",
+          "product_name",
+          "max_amount",
+          "term_months",
+          "monthly_payment"
+        ]
+      }
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "application_number",
+    "company_name",
+    "revenue",
+    "expenses",
+    "monthly_payments",
+    "scoring",
+    "limits"
+  ]
+}

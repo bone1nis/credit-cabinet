@@ -1,0 +1,12 @@
+{
+  "source": "model",
+  "model": "chosen-local-model",
+  "period_from": "2025-10-01",
+  "period_to": "2026-09-30",
+  "fields": {
+    "revenue": { "value": 18000000, "evidence": "Поступления от покупателей за период: 18 000 000 руб.", "page": 1, "confidence": null },
+    "expenses": { "value": null, "evidence": null, "page": null, "confidence": null },
+    "payments": { "value": 45000, "evidence": "Ежемесячный платёж по кредиту: 45 000 руб.", "page": 2, "confidence": null }
+  },
+  "warnings": ["Расходы бизнеса из этой выписки достоверно определить не удалось. Заполните их вручную."]
+}

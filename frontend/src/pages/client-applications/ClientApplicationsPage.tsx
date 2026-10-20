@@ -16,10 +16,18 @@ import {
 } from '@/entities/application'
 import { dateShort, dateTime, months, rub, time } from '@/shared/lib'
 import { Card, Page, PageHead, SectionTitle, Hint, useLinkProps } from '@/shared/ui'
+import { env } from '@/shared/config'
 import './client-applications.css'
+
+const LIST_POLL_MS = env.apiMode === 'http' ? 5000 : 0
 
 const actionLabel: Partial<Record<Application['status'], string>> = {
   draft: 'Продолжить',
+  submitted: 'Открыть',
+  completeness: 'Открыть',
+  enrichment: 'Открыть',
+  scoring: 'Открыть',
+  decision: 'Открыть',
   manual_review: 'Открыть',
   need_docs: 'Загрузить документы',
   counter_offer: 'Посмотреть предложение',
@@ -39,6 +47,12 @@ const note = (a: Application): string | null => {
       return 'Банк предложил другие условия'
     case 'approved':
       return 'Банк одобрил заявку'
+    case 'submitted':
+    case 'completeness':
+    case 'enrichment':
+    case 'scoring':
+    case 'decision':
+      return a.processing ? 'Задержка проверки, повторим сами' : 'Проверяем заявку'
     case 'manual_review':
       return 'Смотрит специалист'
     case 'signing':
@@ -58,7 +72,7 @@ function dateLine(a: Application) {
 }
 
 export function ClientApplicationsPage() {
-  const { items, status, error, reload } = useApplications('client')
+  const { items, status, error, reload } = useApplications('client', { pollMs: LIST_POLL_MS })
   const link = useLinkProps()
 
   const current = items.filter((a) => isDraft(a) || isInProgress(a))

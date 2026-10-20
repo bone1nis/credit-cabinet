@@ -15,5 +15,6 @@ export {
 } from './layout'
 export { useLinkProps } from './links'
 export { MoneyInput } from './money-input'
+export { SkeletonLines } from './skeleton-lines'
 export { ToastProvider } from './toast'
 export { useToast } from './toast/context'

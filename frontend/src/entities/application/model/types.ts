@@ -19,7 +19,16 @@ export type ApplicationStatus =
   | 'closed'
 
 export type OfferReason = 'revenue' | 'dti' | 'history'
-export type DeclineReason = 'revenue' | 'dti' | 'history' | 'documents'
+export type DeclineReason =
+  | 'revenue'
+  | 'dti'
+  | 'history'
+  | 'documents'
+  // Причины автоматического отказа (стоп-факторы и низкая оценка) — их ставит только система.
+  | 'company_status'
+  | 'overdue'
+  | 'business_age'
+  | 'low_score'
 
 export interface Attachment {
   id: string
@@ -84,6 +93,75 @@ export interface DocumentRequest {
   requestedAt: string
 }
 
+export interface ScoreFactor {
+  feature: string
+  impact: 'positive' | 'negative'
+  text: string
+}
+
+/** Оценка риска. isStub — оценку дала заглушка backend, а не ML-модель. */
+export interface Scoring {
+  score: number
+  riskLevel: 'low' | 'medium' | 'high'
+  probabilityOfDefault: number
+  factors: ScoreFactor[]
+  modelVersion: string
+  isStub: boolean
+  at: string
+}
+
+export interface RegistrySnapshot {
+  inn: string
+  name: string
+  status: 'active' | 'liquidating' | 'liquidated' | 'bankrupt'
+  registeredAt: string
+  director: string
+  okved: string
+  okvedName: string
+  address: string
+  fnsRevenue12m: number | null
+}
+
+export interface CreditHistorySnapshot {
+  activeLoans: number
+  totalDebt: number
+  monthlyPayments: number
+  maxOverdueDays12m: number
+  currentOverdueDays: number
+}
+
+/** Данные ЕГРЮЛ и БКИ на момент проверки. source: «stub» (заглушка) или «ml-services». */
+export interface Enrichment {
+  registry: RegistrySnapshot | null
+  creditHistory: CreditHistorySnapshot | null
+  at: string
+  source: string
+}
+
+/** Черновик решения для аналитика: source «llm» — нейросеть, «rules» — правила (не нейросеть). */
+export interface AiDraft {
+  source: 'llm' | 'rules'
+  model: string
+  recommendation: 'approve' | 'counter_offer' | 'request_documents' | 'decline'
+  amount: number | null
+  term: number | null
+  offerReason: OfferReason | null
+  documents: DocumentKey[]
+  declineReasons: DeclineReason[]
+  commentForClient: string
+  rationale: string[]
+  risks: string[]
+  verify: string[]
+  createdAt: string
+}
+
+/** Автоматическая обработка задерживается: внешний сервис недоступен, backend повторит попытку. */
+export interface Processing {
+  message: string
+  attempts: number
+  nextAttemptAt: string
+}
+
 export interface HistoryEntry {
   at: string
   actor: string
@@ -113,6 +191,12 @@ export interface Application {
   offer?: Offer
   decline?: Decline
   documentRequest?: DocumentRequest
+  // Поля ниже заполняет только backend (в mock-режиме их нет).
+  scoring?: Scoring | null
+  enrichment?: Enrichment | null
+  aiDraft?: AiDraft | null
+  processing?: Processing | null
+  decisionTrace?: string[] | null
   /** Служебное: ключи уже применённых операций (идемпотентность mock-реализации). */
   operationIds: string[]
 }

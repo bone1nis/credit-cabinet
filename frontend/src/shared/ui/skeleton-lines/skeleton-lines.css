@@ -1,0 +1,15 @@
+.skeleton-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-lines > div,
+  .skeleton-lines > div::after,
+  .skeleton-lines > div::before {
+    animation: none;
+  }
+}

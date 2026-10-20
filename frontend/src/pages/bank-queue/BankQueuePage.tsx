@@ -16,6 +16,7 @@ import {
 } from '@/entities/application'
 import { dateTime, rub } from '@/shared/lib'
 import { Card, Hint, Page, PageHead, SectionTitle, useLinkProps } from '@/shared/ui'
+import { env } from '@/shared/config'
 import './bank-queue.css'
 
 type Filter = 'all' | 'manual_review' | 'need_docs' | 'counter_offer' | 'done'
@@ -53,7 +54,7 @@ function note(a: Application) {
 }
 
 export function BankQueuePage() {
-  const { items, status, error, reload } = useApplications('bank')
+  const { items, status, error, reload } = useApplications('bank', { pollMs: env.apiMode === 'http' ? 5000 : 0 })
   const link = useLinkProps()
   const [filter, setFilter] = useState<Filter>('all')
   const [query, setQuery] = useState('')

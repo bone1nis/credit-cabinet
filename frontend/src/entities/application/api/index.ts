@@ -1,3 +1,4 @@
+import { request } from '@/shared/api'
 import { env } from '@/shared/config'
 import { httpFileRepository, mockFileRepository } from './file-repository'
 import { httpRepository } from './http-repository'
@@ -17,10 +18,15 @@ const mock = env.apiMode === 'mock' ? createMockRepository(createStorage()) : nu
 export const applicationRepository: ApplicationRepository = mock ?? httpRepository
 export const fileRepository: FileRepository = mock ? mockFileRepository : httpFileRepository
 
-/** Сброс демо-данных. null в http-режиме: там сбрасывать нечего. */
-export const resetDemoData: ((options?: { emptyClient?: boolean }) => Promise<void>) | null = mock
+/** Черновик решения для аналитика строит backend; в mock-режиме его нет. */
+export const supportsAiDraft = Boolean(applicationRepository.requestAiDraft)
+
+/** Сброс демо-данных: в mock — очистка браузерного хранилища, в http — POST /demo/reset (если разрешён backend). */
+export const resetDemoData: (options?: { emptyClient?: boolean }) => Promise<void> = mock
   ? async (options) => {
       await mock.reset(options)
       await mockFileRepository.clear()
     }
-  : null
+  : async (options) => {
+      await request('/demo/reset', { method: 'POST', body: { emptyClient: options?.emptyClient ?? false } })
+    }

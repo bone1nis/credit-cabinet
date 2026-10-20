@@ -1,0 +1,25 @@
+import type { ApplicationForm } from './types'
+
+export type StatementFieldKey = 'revenue' | 'expenses' | 'payments'
+export interface StatementField {
+  value: number | null
+  evidence: string | null
+  page: number | null
+  confidence: number | null
+}
+export interface StatementExtraction {
+  source: 'model' | 'demo'
+  model: string
+  periodFrom: string | null
+  periodTo: string | null
+  fields: Record<StatementFieldKey, StatementField>
+  warnings: string[]
+}
+export function statementPatch(form: ApplicationForm, extraction: StatementExtraction, selected: Record<StatementFieldKey, boolean>): Partial<ApplicationForm> {
+  const patch: Partial<ApplicationForm> = {}, fromStatement = { ...form.fromStatement }
+  for (const key of ['revenue', 'expenses', 'payments'] as const) {
+    const value = extraction.fields[key].value
+    if (selected[key] && value !== null) { patch[key] = value; fromStatement[key] = true }
+  }
+  return Object.keys(patch).length ? { ...patch, fromStatement } : {}
+}

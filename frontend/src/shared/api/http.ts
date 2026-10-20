@@ -1,4 +1,5 @@
 import { env } from '@/shared/config'
+import { getAuthToken } from './session'
 
 /** Ошибка обмена с API. `status` = 0, если ответа не было вовсе. */
 export class ApiError extends Error {
@@ -31,6 +32,7 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
   }
 
   const isForm = options.body instanceof FormData
+  const token = getAuthToken()
   let response: Response
   try {
     response = await fetch(`${env.apiBaseUrl}${path}`, {
@@ -38,6 +40,7 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
       signal: options.signal,
       headers: {
         Accept: 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
         ...(options.body !== undefined && !isForm ? { 'Content-Type': 'application/json' } : {}),
         ...options.headers,
       },

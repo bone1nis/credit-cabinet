@@ -29,6 +29,15 @@ export function StageTimeline({ application }: { application: Application }) {
   let mode: Mode = 'current'
   const detail: Record<number, string> = {}
 
+  // Автоматические этапы: «Сейчас» стоит на том шаге, который выполняет система.
+  const systemStage: Partial<Record<Application['status'], number>> = {
+    submitted: 1, completeness: 1, enrichment: 2, scoring: 3, decision: 4,
+  }
+  const systemIndex = systemStage[status]
+  if (systemIndex !== undefined) {
+    current = systemIndex
+    detail[systemIndex] = application.processing ? application.processing.message : 'Выполняется автоматически'
+  }
   if (status === 'manual_review') detail[4] = 'Заявку смотрит специалист банка'
   if (status === 'need_docs') {
     mode = 'attention'
