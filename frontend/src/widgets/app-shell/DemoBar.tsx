@@ -8,6 +8,7 @@ import { invalidateApplications, resetDemoData, useApplications } from '@/entiti
 import { useToast } from '@/shared/ui'
 import { demoHint } from './demo-hint'
 import type { Role } from './AppShell'
+import { roleSwitchPath } from './role-switch'
 
 /** Подсказка следующего шага. Отдельный компонент: список заявок запрашивается только после входа. */
 function DemoHint({ role, pathname }: { role: Role; pathname: string }) {
@@ -52,7 +53,10 @@ export function DemoBar({ role, pathname, ready }: { role: Role; pathname: strin
           view="secondary"
           size="s"
           selectedId={role}
-          onChange={(_, { selectedId }) => void navigate(selectedId === 'bank' ? '/bank' : '/client')}
+          onChange={(_, { selectedId }) => {
+            const nextRole: Role = selectedId === 'bank' ? 'bank' : 'client'
+            void navigate(roleSwitchPath(nextRole, pathname))
+          }}
           aria-label="Роль в демонстрации"
         >
           <Tab id="client" title="Клиент" />

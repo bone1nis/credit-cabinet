@@ -294,7 +294,7 @@ export function DraftEditor({ initial }: { initial: Application }) {
             )}
           </Card>
         }
-        aside={<SummaryAside product={product} form={draft.form} documents={draft.documents} />}
+        aside={<SummaryAside product={product} form={draft.form} documents={draft.documents} step={draft.step} />}
       />
     </Page>
   )

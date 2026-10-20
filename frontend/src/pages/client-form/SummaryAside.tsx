@@ -8,18 +8,21 @@ export function SummaryAside({
   product,
   form,
   documents,
+  step,
 }: {
   product: Product
   form: ApplicationForm
   documents: Partial<Record<DocumentKey, Attachment>>
+  /** Демо-данные могут быть подставлены заранее, но этап считается готовым только после перехода к нему. */
+  step: number
 }) {
   const payment = requestedPayment(form, product.id)
   const needs: { title: string; ok: boolean; optional?: boolean }[] = [
-    { title: 'ИНН компании', ok: !!form.company },
-    { title: 'Выручка и расходы за 12 месяцев', ok: !!form.revenue && form.expenses !== null },
+    { title: 'ИНН компании', ok: step >= 2 && !!form.company },
+    { title: 'Выручка и расходы за 12 месяцев', ok: step >= 3 && !!form.revenue && form.expenses !== null },
     ...product.documents.map((key) => ({
       title: documentCatalog[key].short,
-      ok: !!documents[key],
+      ok: step >= 4 && !!documents[key],
       optional: !documentCatalog[key].required,
     })),
   ]
