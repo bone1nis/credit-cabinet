@@ -29,13 +29,24 @@ public sealed class InsightsService(
         if (request.Term < product.MinTerm || request.Term > product.MaxTerm)
             errors["term"] = $"Срок — от {product.MinTerm} до {product.MaxTerm} месяцев";
         if (errors.Count > 0) throw DomainException.Validation(errors);
-        if (app.Form.Revenue is null) throw DomainException.Validation("revenue", "В заявке не указана выручка.");
-
         var now = clock.GetUtcNow().UtcDateTime;
-        var snapshot = await scoring.ScoreAsync(ApplicationFacts.BuildScoreRequest(app, now, request.Amount, request.Term), ct);
+        var payment = LoanMath.Annuity(request.Amount, request.Term, product.Rate);
+        var form = app.Form;
+        var scoreRequest = ApplicationFacts.BuildScoreRequest(app, now, request.Amount, request.Term);
+        if (form.Revenue is null or <= 0 || form.Expenses is null || form.Debt is null || form.Payments is null
+            || scoreRequest is null)
+        {
+            var stop = ApplicationFacts.CheckStopFactors(app, rules.Value, now);
+            return new WhatIfResponse(
+                null, stop?.Outcome?.Kind, stop is null, null, null,
+                Math.Round(payment), LoanMath.DebtLoad(payment, form),
+                stop?.Outcome?.Comment ?? "Предварительный расчёт платежа. Недостаточно данных для проверки условий кредита.",
+                stop?.Trace.ToList() ?? []);
+        }
+
+        var snapshot = await scoring.ScoreAsync(scoreRequest, ct);
         var input = ApplicationFacts.BuildDecisionInput(app, product, snapshot, now, request.Amount, request.Term);
         var result = DecisionEngine.Decide(input, rules.Value);
-        var payment = LoanMath.Annuity(request.Amount, request.Term, product.Rate);
         var load = LoanMath.DebtLoad(payment, input.Form);
 
         return new WhatIfResponse(
@@ -46,30 +57,33 @@ public sealed class InsightsService(
             result.Outcome?.Term,
             Math.Round(payment),
             load,
-            result.Outcome?.Comment ?? "Пограничный случай: решение примет специалист банка.",
+            result.Outcome?.Comment ?? "Автоматическое решение не подтверждено. Требуется проверка специалистом банка.",
             result.Trace.ToList());
     }
 
     /// <summary>
-    /// Рекомендации на основе данных клиента: сколько он может получить по каждому продукту при нагрузке в пределах порога
-    /// (идея «предодобренный лимит»), что мешает. Тексты пишет LLM, если она подключена; иначе — правила.
+    /// Расчётные условия по продуктам с проверкой текущих сведений; не оффер и не предодобренный лимит.
+    /// Тексты пишет LLM, если она подключена; иначе — правила.
     /// </summary>
     public async Task<AdviceResponse> AdviceAsync(LoanApplication app, CancellationToken ct)
     {
         var form = app.Form;
         var limits = new List<AdviceLimitDto>();
         var net = LoanMath.MonthlyNet(form);
-        if (net is > 0)
+        var now = clock.GetUtcNow().UtcDateTime;
+        if (net is > 0 && form.Payments is not null && form.Debt is not null && app.Scoring is { } snapshot)
         {
             foreach (var product in catalog.All)
             {
-                var r = product.Rate / 12;
-                var target = net.Value * rules.Value.MaxDebtLoad - (form.Payments ?? 0);
+                var target = net.Value * rules.Value.MaxDebtLoad - form.Payments.Value;
                 if (target <= 0) continue;
-                var byLoad = target * (1 - Math.Pow(1 + r, -product.MaxTerm)) / r;
-                var byRevenue = (form.Revenue ?? 0) * rules.Value.MaxAmountToRevenue;
+                var byLoad = LoanMath.PrincipalForPayment(target, product.MaxTerm, product.Rate);
+                var byRevenue = form.Revenue!.Value * rules.Value.MaxAmountToRevenue;
                 var amount = (long)(Math.Floor(Math.Min(Math.Min(byLoad, byRevenue), product.MaxAmount) / 100_000) * 100_000);
                 if (amount < product.MinAmount) continue;
+                var input = ApplicationFacts.BuildDecisionInput(app, product, snapshot, now, amount, product.MaxTerm);
+                if (DecisionEngine.ValidateCandidate(input, rules.Value, amount, product.MaxTerm, forAnalyst: true).Count > 0)
+                    continue;
                 limits.Add(new AdviceLimitDto(product.Id, product.Name, amount, product.MaxTerm,
                     Math.Round(LoanMath.Annuity(amount, product.MaxTerm, product.Rate))));
             }
@@ -77,8 +91,8 @@ public sealed class InsightsService(
 
         var items = RulesAdvice(app, limits);
         var summary = limits.Count > 0
-            ? $"По данным заявки при нагрузке до {Math.Round(rules.Value.MaxDebtLoad * 100)}% вам доступно до {ApplicationValidator.Rub(limits.Max(l => l.MaxAmount))}."
-            : "По данным заявки подобрать сумму в пределах допустимой нагрузки не получилось.";
+            ? $"Расчётные условия по текущим данным: до {ApplicationValidator.Rub(limits.Max(l => l.MaxAmount))}. Это не оффер: условия требуют рассмотрения сотрудником и актуальной проверки."
+            : "По текущим данным не найдено проверенных расчётных условий. Это не обещание одобрения после изменения суммы или срока.";
 
         if (assistant.Enabled)
         {
@@ -109,17 +123,20 @@ public sealed class InsightsService(
         var load = LoanMath.DebtLoad(LoanMath.RequestedPayment(form, product), form);
         if (load > rules.Value.MaxDebtLoad)
         {
-            var (amount, term) = LoanMath.SuggestCounterOffer(form, product, rules.Value.MaxDebtLoad);
+            var candidate = limits.FirstOrDefault(l => l.Product == product.Id);
             items.Add(new AdviceItemDto(
                 "Снизьте нагрузку",
-                $"При запрошенных условиях платежи занимают {Math.Round(load.Value * 100)}% свободных денег. Сумма {ApplicationValidator.Rub(amount)} на {term} мес. укладывается в порог."));
+                $"При запрошенных условиях платежи занимают {Math.Round(load.Value * 100)}% свободных денег. "
+                + (candidate is not null
+                    ? $"Для рассмотрения сотрудником рассчитано до {ApplicationValidator.Rub(candidate.MaxAmount)} на {candidate.Term} мес.; это не действующее предложение."
+                    : "Проверенных расчётных условий не найдено; изменение срока само по себе не снимает остальные ограничения.")));
         }
         if (form.Payments > 0)
-            items.Add(new AdviceItemDto("Действующие кредиты", "Досрочное погашение части действующих кредитов снизит нагрузку и увеличит доступную сумму."));
+            items.Add(new AdviceItemDto("Действующие кредиты", "Снижение действующих платежей может уменьшить нагрузку. Допустимость новых условий нужно проверить отдельно."));
         foreach (var f in app.Scoring?.Factors.Where(f => f.Impact == "negative").Take(3) ?? [])
             items.Add(new AdviceItemDto("Что снижает оценку", f.Text));
         if (items.Count == 0)
-            items.Add(new AdviceItemDto("Условия в норме", "Запрошенная сумма соразмерна доходам компании."));
+            items.Add(new AdviceItemDto("Проверка условий", "Расчёт не заменяет решение банка. Проверьте полноту исходных данных и остальные ограничения."));
         return items;
     }
 }

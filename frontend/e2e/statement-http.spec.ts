@@ -63,6 +63,8 @@ test('HTTP: источники и частичный ответ; только в
   expect(state.saved().form.revenue).toBe(1000000)
   expect(state.saved().form.expenses).toBe(600000)
   expect(state.saved().documents.statement?.id).toBe(attachment.id)
+  // B01: backend принимает только snake_case; «statement-autofill» давал HTTP 400 при переходе с шага «Финансы».
+  expect(state.saved().documents.statement?.origin).toBe('statement_autofill')
   expect(state.calls()).toBe(1)
 })
 

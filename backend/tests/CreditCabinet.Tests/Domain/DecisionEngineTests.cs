@@ -35,6 +35,28 @@ public class DecisionEngineTests
         Assert.Equal(DecisionKind.Approve, result.Outcome!.Kind);
     }
 
+    [Theory]
+    [InlineData("amount", "amount:")]
+    [InlineData("term", "term:")]
+    [InlineData("purpose", "purpose:")]
+    [InlineData("consent", "consent:")]
+    public void Affordable_original_request_is_rechecked_against_current_product_and_form(string fault, string field)
+    {
+        var form = TestData.BakeryForm();
+        form.Amount = 2_000_000;
+        var input = TestData.Input(95, form);
+        switch (fault)
+        {
+            case "amount": input = input with { Product = TestData.Equipment with { MaxAmount = 1_000_000 } }; break;
+            case "term": input = input with { Product = TestData.Equipment with { MaxTerm = 24 } }; break;
+            case "purpose": form.Purpose = "Цель другого продукта"; break;
+            case "consent": form.Consent = false; break;
+        }
+        var result = DecisionEngine.Decide(input, Rules);
+        Assert.True(result.NeedsHuman);
+        Assert.Contains(result.Trace, line => line.StartsWith(field));
+    }
+
     [Fact]
     public void High_score_with_too_heavy_load_gets_counter_offer()
     {
@@ -88,5 +110,118 @@ public class DecisionEngineTests
         form.Expenses = 17_900_000;
         var result = DecisionEngine.Decide(TestData.Input(80, form), Rules);
         Assert.True(result.NeedsHuman || result.Outcome!.Amount < form.Amount);
+    }
+
+    [Fact]
+    public void Counter_offer_is_excluded_when_revenue_limit_still_fails()
+    {
+        var rules = new DecisionRules { MaxAmountToRevenue = 0.1 };
+        var result = DecisionEngine.Decide(TestData.Input(80), rules);
+        Assert.True(result.NeedsHuman);
+        Assert.Contains(result.Trace, t => t.Contains("Кандидат исключён: Сумма к выручке"));
+    }
+
+    [Fact]
+    public void Counter_offer_at_product_minimum_is_excluded_when_load_still_fails()
+    {
+        var form = TestData.BakeryForm();
+        form.Expenses = 17_900_000;
+        var result = DecisionEngine.Decide(TestData.Input(80, form), Rules);
+        Assert.True(result.NeedsHuman);
+        Assert.Contains(result.Trace, t => t.Contains("Кандидат исключён: Долговая нагрузка"));
+    }
+
+    [Fact]
+    public void Same_amount_on_longer_term_can_pass_without_changing_original_form()
+    {
+        var form = TestData.BakeryForm();
+        form.Amount = 3_500_000;
+        form.Term = 12;
+        Assert.True(LoanMath.DebtLoad(LoanMath.RequestedPayment(form, TestData.Equipment), form) > Rules.MaxDebtLoad);
+        Assert.Empty(DecisionEngine.ValidateCandidate(TestData.Input(80, form), Rules, 3_500_000, 60));
+        Assert.Equal(3_500_000, form.Amount);
+        Assert.Equal(12, form.Term);
+    }
+
+    [Theory]
+    [InlineData(31_000_000, 60, "amount:")]
+    [InlineData(200_000, 60, "amount:")]
+    [InlineData(2_000_000, 61, "term:")]
+    [InlineData(2_000_000, 11, "term:")]
+    public void Candidate_must_fit_product_limits(long amount, int term, string field)
+    {
+        var errors = DecisionEngine.ValidateCandidate(TestData.Input(80), Rules, amount, term);
+        Assert.Contains(errors, e => e.StartsWith(field));
+    }
+
+    [Fact]
+    public void Longer_term_does_not_remove_amount_to_revenue_limit()
+    {
+        var input = TestData.Input(80);
+        var errors = DecisionEngine.ValidateCandidate(input, new DecisionRules { MaxAmountToRevenue = 0.1 }, 3_500_000, 60);
+        Assert.Contains(errors, e => e.StartsWith("Сумма к выручке"));
+        Assert.DoesNotContain(errors, e => e.StartsWith("Долговая нагрузка"));
+    }
+
+    [Theory]
+    [InlineData(CompanyStatus.Bankrupt, 55, 0)]
+    [InlineData(CompanyStatus.Active, 2, 0)]
+    [InlineData(CompanyStatus.Active, 55, 91)]
+    public void Affordable_candidate_cannot_bypass_stop_factors(CompanyStatus status, int age, int overdue)
+    {
+        var input = TestData.Input(95, ageMonths: age, overdue: overdue, status: status);
+        Assert.Contains(DecisionEngine.ValidateCandidate(input, Rules, 2_000_000, 60), e => e.StartsWith("Стоп-фактор"));
+    }
+
+    [Theory]
+    [InlineData(40)]
+    [InlineData(64)]
+    public void Candidate_cannot_bypass_score_zone(int score) =>
+        Assert.Contains(DecisionEngine.ValidateCandidate(TestData.Input(score), Rules, 2_000_000, 60),
+            e => e.StartsWith("Оценка риска"));
+
+    [Theory]
+    [InlineData(40, 0, false)]
+    [InlineData(64, 0, true)]
+    [InlineData(64, 91, false)]
+    public void Analyst_context_only_allows_borderline_review_without_bypassing_stops(int score, int overdue, bool allowed)
+    {
+        var errors = DecisionEngine.ValidateCandidate(TestData.Input(score, overdue: overdue), Rules,
+            2_000_000, 60, forAnalyst: true);
+        Assert.Equal(allowed, errors.Count == 0);
+    }
+
+    [Theory]
+    [InlineData("revenue")]
+    [InlineData("expenses")]
+    [InlineData("payments")]
+    [InlineData("debt")]
+    public void Missing_financial_value_does_not_become_zero(string field)
+    {
+        var form = TestData.BakeryForm();
+        switch (field)
+        {
+            case "revenue": form.Revenue = null; break;
+            case "expenses": form.Expenses = null; break;
+            case "payments": form.Payments = null; break;
+            case "debt": form.Debt = null; break;
+        }
+        var input = TestData.Input(80, form);
+        Assert.Contains(DecisionEngine.ValidateCandidate(input, Rules, 2_000_000, 60), e => e.StartsWith(field + ":"));
+        Assert.True(DecisionEngine.Decide(input, Rules).NeedsHuman);
+        var stopped = input with { CurrentOverdueDays = 91 };
+        Assert.Equal(DecisionKind.Decline, DecisionEngine.Decide(stopped, Rules).Outcome!.Kind);
+        Assert.Contains(DecisionEngine.ValidateCandidate(stopped, Rules, 2_000_000, 60), e => e.StartsWith("Стоп-фактор"));
+    }
+
+    [Fact]
+    public void Candidate_preserves_purpose_and_financial_validation()
+    {
+        var form = TestData.BakeryForm();
+        form.Purpose = "Несовместимая цель";
+        form.Payments = -1;
+        var errors = DecisionEngine.ValidateCandidate(TestData.Input(80, form), Rules, 2_000_000, 60);
+        Assert.Contains(errors, e => e.StartsWith("purpose:"));
+        Assert.Contains(errors, e => e.StartsWith("payments:"));
     }
 }

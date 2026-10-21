@@ -77,6 +77,14 @@ public sealed class FileService(
     public async Task<StoredFile> GetAsync(Guid id, CancellationToken ct) =>
         await db.Files.FirstOrDefaultAsync(f => f.Id == id, ct) ?? throw DomainException.NotFound("Файл не найден.");
 
+    /// <summary>Сотрудник банка читает только файлы, приложенные к отправленным заявкам; чужие черновики и неприкреплённые файлы недоступны.</summary>
+    public async Task<bool> IsAttachedToSubmittedApplicationAsync(Guid fileId, CancellationToken ct)
+    {
+        var documents = await db.Applications.AsNoTracking()
+            .Where(a => a.Status != ApplicationStatus.Draft).Select(a => a.Documents).ToListAsync(ct);
+        return documents.Any(list => list.Any(d => d.Id == fileId && !d.Demo));
+    }
+
     public Stream Open(StoredFile file) =>
         File.Exists(file.StoragePath)
             ? File.OpenRead(file.StoragePath)

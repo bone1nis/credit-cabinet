@@ -24,6 +24,7 @@ export function MoneyInput({ value, onValueChange, size = 56, ...rest }: MoneyIn
       positiveOnly
       integerLength={12}
       inputMode="numeric"
+      aria-invalid={rest.error ? true : undefined}
       value={value === null ? '' : value * 100}
       onChange={(_, payload) => onValueChange(payload.value === null ? null : Math.round(payload.value / 100))}
     />

@@ -30,10 +30,36 @@ public static class RulesDraftBuilder
 
         AddVerificationHints(app, draft);
 
+        if (app.Scoring is not { } scoring)
+        {
+            var stop = ApplicationFacts.CheckStopFactors(app, rules, now);
+            if (stop?.Outcome is { } stopOutcome)
+            {
+                draft.Recommendation = DecisionKind.Decline;
+                draft.DeclineReasons.AddRange(stopOutcome.DeclineReasons ?? []);
+                draft.CommentForClient = stopOutcome.Comment;
+                return draft;
+            }
+            draft.Verify.Add("Нет оценки риска — допустимость условий не подтверждена");
+            return Unconfirmed(draft);
+        }
+        var input = ApplicationFacts.BuildDecisionInput(app, product, scoring, now);
+        var decision = DecisionEngine.Decide(input, rules);
+        if (decision.Outcome is { Kind: DecisionKind.Decline } decline)
+        {
+            draft.Recommendation = DecisionKind.Decline;
+            draft.DeclineReasons.AddRange(decline.DeclineReasons ?? []);
+            draft.CommentForClient = decline.Comment;
+            return draft;
+        }
+        if (scoring.Score < rules.MediumScoreMin)
+            draft.Verify.Add("Пограничная оценка: условия требуют решения аналитика, автоматического одобрения нет");
+
         if (overLoad || overRevenue)
         {
             var (amount, term) = LoanMath.SuggestCounterOffer(form, product, rules.MaxDebtLoad);
-            if (amount < (form.Amount ?? 0) && amount >= product.MinAmount)
+            var violations = DecisionEngine.ValidateCandidate(input, rules, amount, term, forAnalyst: true);
+            if (amount < (form.Amount ?? 0) && amount >= product.MinAmount && violations.Count == 0)
             {
                 draft.Recommendation = DecisionKind.CounterOffer;
                 draft.Amount = amount;
@@ -41,20 +67,34 @@ public static class RulesDraftBuilder
                 draft.OfferReason = overLoad ? OfferReason.Dti : OfferReason.Revenue;
                 draft.CommentForClient =
                     $"Чтобы ежемесячный платёж был посильным (нагрузка {Pct(load)} при ориентире банка {Pct(rules.MaxDebtLoad)}), "
-                    + $"предлагаем {ApplicationValidator.Rub(amount)} на {term} мес. Оставшуюся часть можно оплатить из собственных средств.";
+                    + $"предлагаем рассмотреть {ApplicationValidator.Rub(amount)} на {term} мес. Решение принимает аналитик.";
                 return draft;
             }
 
-            draft.Recommendation = DecisionKind.RequestDocuments;
-            draft.Documents.Add(DocumentKey.Osv);
-            draft.CommentForClient =
-                "Подобрать условия по предоставленным данным не получилось. Пришлите оборотно-сальдовую ведомость по счёту 62, чтобы мы уточнили оценку.";
-            return draft;
+            draft.Verify.AddRange(violations.Select(v => $"Кандидат исключён: {v}"));
+            return Unconfirmed(draft);
         }
 
+        var originalViolations = DecisionEngine.ValidateCandidate(input, rules,
+            form.Amount ?? 0, form.Term ?? 0, forAnalyst: true);
+        if (originalViolations.Count > 0)
+        {
+            draft.Verify.AddRange(originalViolations);
+            return Unconfirmed(draft);
+        }
         draft.Recommendation = DecisionKind.Approve;
         draft.CommentForClient =
             $"Заявка соответствует критериям банка: нагрузка {Pct(load)}, сумма составляет {Pct(ratio)} годовой выручки. Предлагаем одобрить на запрошенных условиях.";
+        return draft;
+    }
+
+    private static AiDraft Unconfirmed(AiDraft draft)
+    {
+        // Существующий запасной путь — уточнение, а не неподтверждённые условия.
+        draft.Recommendation = DecisionKind.RequestDocuments;
+        draft.Documents.Add(DocumentKey.Osv);
+        draft.CommentForClient =
+            "Подобрать условия по предоставленным данным не получилось. Пришлите оборотно-сальдовую ведомость по счёту 62, чтобы мы уточнили оценку.";
         return draft;
     }
 

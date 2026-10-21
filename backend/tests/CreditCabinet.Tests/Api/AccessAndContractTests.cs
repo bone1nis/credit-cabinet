@@ -122,7 +122,7 @@ public class AccessTests
     }
 
     [Fact]
-    public async Task Files_of_another_client_cannot_be_downloaded_but_the_bank_can()
+    public async Task Files_of_another_client_cannot_be_downloaded_and_the_bank_reads_only_attached_files_of_submitted_applications()
     {
         using var app = new TestApp();
         var mine = await app.ClientAsync();
@@ -131,6 +131,16 @@ public class AccessTests
         var content = new ByteArrayContent(System.Text.Encoding.UTF8.GetBytes("%PDF-1.4 x"));
         var file = await (await mine.PostAsync("/api/files", new MultipartFormDataContent { { content, "file", "a.pdf" } })).ReadAsync<AttachmentDto>();
         Assert.Equal(HttpStatusCode.NotFound, (await other.GetAsync($"/api/files/{file.Id}/download-url")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await mine.GetAsync($"/api/files/{file.Id}/download-url")).StatusCode);
+        // загруженный, но не отправленный в банк файл банку недоступен
+        Assert.Equal(HttpStatusCode.NotFound, (await analyst.GetAsync($"/api/files/{file.Id}/download-url")).StatusCode);
+
+        // файл в черновике тоже закрыт, после отправки заявки — открывается
+        var id = Guid.NewGuid();
+        var request = Scenario.DraftOf() with { Documents = new() { ["statement"] = file } };
+        var draft = await (await mine.SendAsync(HttpMethod.Put, $"/api/applications/{id}/draft", request, 0)).ReadAsync<ApplicationDto>();
+        Assert.Equal(HttpStatusCode.NotFound, (await analyst.GetAsync($"/api/files/{file.Id}/download-url")).StatusCode);
+        await (await mine.SendAsync(HttpMethod.Post, $"/api/applications/{id}/submit", null, draft.Version)).ReadAsync<ApplicationDto>();
         Assert.Equal(HttpStatusCode.OK, (await analyst.GetAsync($"/api/files/{file.Id}/download-url")).StatusCode);
     }
 

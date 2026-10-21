@@ -49,6 +49,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
             b.Property(a => a.AiDraft).HasJsonConversion();
             b.Property(a => a.DecisionTrace).HasJsonConversion();
             b.Property(a => a.Processing).HasJsonConversion();
+            b.Property(a => a.Navigator).HasJsonConversion();
 
             b.HasMany(a => a.History).WithOne().HasForeignKey(h => h.ApplicationId).OnDelete(DeleteBehavior.Cascade);
             b.Navigation(a => a.History).AutoInclude(false);

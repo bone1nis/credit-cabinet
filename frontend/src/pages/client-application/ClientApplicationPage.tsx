@@ -6,6 +6,7 @@ import { ChevronLeftMIcon } from '@alfalab/icons-glyph/ChevronLeftMIcon'
 import { HistoryList, StatusBadge, isDraft, isInProgress, isSystemStage, products, useApplication } from '@/entities/application'
 import { dateTime, months, rub } from '@/shared/lib'
 import { Caption, Card, Columns, DefList, Money, Page, PageHead, SectionTitle, useLinkProps } from '@/shared/ui'
+import { AttachmentList } from '@/features/document-upload'
 import { StageTimeline } from './StageTimeline'
 import {
   ClosedBlock,
@@ -123,6 +124,12 @@ export function ClientApplicationPage() {
                 ]}
               />
             </Card>
+            {!draft && (
+              <Card aria-label="Документы заявки">
+                <SectionTitle>Документы</SectionTitle>
+                <AttachmentList documents={application.documents} />
+              </Card>
+            )}
             <Card aria-label="История заявки">
               <SectionTitle>История</SectionTitle>
               <HistoryList entries={application.history} />

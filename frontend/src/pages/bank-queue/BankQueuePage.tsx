@@ -17,6 +17,7 @@ import {
 import { dateTime, months, rub } from '@/shared/lib'
 import { Card, DefList, Hint, Page, PageHead, SectionTitle, useLinkProps } from '@/shared/ui'
 import './bank-queue.css'
+import { matchesQuery } from './model/search'
 
 type Filter = 'all' | 'manual_review' | 'need_docs' | 'counter_offer' | 'done'
 
@@ -59,10 +60,7 @@ export function BankQueuePage() {
   const [query, setQuery] = useState('')
 
   const searched = useMemo(() => {
-    const q = query.trim().toLowerCase()
-    return items.filter(
-      (a) => !q || (a.form.company?.name ?? '').toLowerCase().includes(q) || a.form.inn.includes(q),
-    )
+    return items.filter((a) => matchesQuery(a, query))
   }, [items, query])
   const rows = searched.filter((a) => inFilter(a, filter))
   const manualCount = items.filter((a) => a.status === 'manual_review').length
@@ -96,8 +94,8 @@ export function BankQueuePage() {
             <Input
               block
               size={40}
-              aria-label="Поиск по названию или ИНН"
-              placeholder="Название или ИНН"
+              aria-label="Поиск по номеру заявки, компании, ИНН или ФИО"
+              placeholder="Номер, компания, ИНН, ФИО"
               leftAddons={<MagnifierMIcon aria-hidden />}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
@@ -124,7 +122,7 @@ export function BankQueuePage() {
               <li key={a.id} className="queue__card">
                 <div className="queue__status">
                   <StatusBadge status={a.status} />
-                  {note(a) && <Hint>{note(a)}</Hint>}
+                  {note(a) && <Hint><span className="queue__note">{note(a)}</span></Hint>}
                 </div>
                 <Typography.Text view="primary-medium" weight="bold">{a.form.company?.name ?? '—'}</Typography.Text>
                 <Hint>{a.number} · ИНН {a.form.inn}</Hint>
@@ -138,7 +136,7 @@ export function BankQueuePage() {
             ))}
           </ul>
           <div className="queue__table">
-            <Table wrapper aria-label="Заявки">
+            <Table wrapper aria-label="Заявки" className="queue__grid">
               <Table.THead>
                 <Table.THeadCell>Заявка</Table.THeadCell>
                 <Table.THeadCell>Компания</Table.THeadCell>
@@ -164,11 +162,11 @@ export function BankQueuePage() {
                     <Table.TCell className="queue__num">
                       <span className="nowrap">{rub(a.form.amount ?? 0)}</span>
                     </Table.TCell>
-                    <Table.TCell>{dateTime(a.submittedAt ?? a.createdAt)}</Table.TCell>
+                    <Table.TCell><span className="nowrap">{dateTime(a.submittedAt ?? a.createdAt)}</span></Table.TCell>
                     <Table.TCell>
                       <div className="queue__status">
                         <StatusBadge status={a.status} />
-                        {note(a) && <Typography.Text view="primary-small" color="secondary">{note(a)}</Typography.Text>}
+                        {note(a) && <Typography.Text view="primary-small" color="secondary" className="queue__note" title={note(a) ?? undefined}>{note(a)}</Typography.Text>}
                       </div>
                     </Table.TCell>
                     <Table.TCell>

@@ -46,6 +46,7 @@ public sealed class LoanApplication
     /// <summary>Какие правила сработали в последнем автоматическом решении.</summary>
     public List<string> DecisionTrace { get; private set; } = [];
     public ProcessingState? Processing { get; private set; }
+    public NavigatorData? Navigator { get; private set; }
 
     public List<StatusHistoryEntry> History { get; private set; } = [];
 
@@ -252,7 +253,13 @@ public sealed class LoanApplication
     }
 
     public void SetEnrichment(EnrichmentSnapshot snapshot) => Enrichment = snapshot;
-    public void SetScoring(ScoringSnapshot snapshot) => Scoring = snapshot;
+    public void SetScoring(ScoringSnapshot? snapshot) => Scoring = snapshot;
+    public void SetNavigator(NavigatorSnapshot snapshot)
+    {
+        Navigator ??= new NavigatorData();
+        if (Navigator.Current is { } previous) Navigator.Previous.Add(previous);
+        Navigator.Current = snapshot;
+    }
     public void SetDecisionTrace(IEnumerable<string> trace) => DecisionTrace = trace.ToList();
     public void SetProcessing(ProcessingState? state) => Processing = state;
 

@@ -88,6 +88,70 @@ public class MlContractTests
         Assert.Equal(0, history.MaxOverdueDays12m);
     }
 
+    public static TheoryData<string, string> InvalidHistoryFields => new()
+    {
+        { "active_loans", "missing" }, { "active_loans", "null" }, { "active_loans", "negative" },
+        { "total_debt", "missing" }, { "total_debt", "null" }, { "total_debt", "negative" },
+        { "monthly_payments", "missing" }, { "monthly_payments", "null" }, { "monthly_payments", "negative" },
+        { "max_overdue_days_12m", "missing" }, { "max_overdue_days_12m", "null" }, { "max_overdue_days_12m", "negative" },
+        { "current_overdue_days", "missing" }, { "current_overdue_days", "null" }, { "current_overdue_days", "negative" },
+    };
+
+    [Theory]
+    [MemberData(nameof(InvalidHistoryFields))]
+    public async Task Incomplete_or_negative_history_is_rejected_instead_of_zero(string field, string invalid)
+    {
+        var response = JsonNode.Parse(Read("credit-history.response.json"))!.AsObject();
+        if (invalid == "missing") response.Remove(field);
+        else response[field] = invalid == "null" ? null : JsonValue.Create(-1);
+        var client = new MlServicesHttpClient(ClientOf(new Recorder(response.ToJsonString())));
+        await Assert.ThrowsAsync<MlUnavailableException>(() => client.GetHistoryAsync("7701234567", default));
+    }
+
+    [Fact]
+    public async Task Explicit_zero_history_is_known_and_unknown_extension_fields_are_ignored()
+    {
+        var response = JsonNode.Parse(Read("credit-history.response.json"))!.AsObject();
+        foreach (var field in new[] { "active_loans", "total_debt", "monthly_payments", "max_overdue_days_12m", "current_overdue_days" })
+            response[field] = 0;
+        response["future_field"] = "ignored";
+        var client = new MlServicesHttpClient(ClientOf(new Recorder(response.ToJsonString())));
+        var history = await client.GetHistoryAsync("7701234567", default);
+        Assert.NotNull(history);
+        Assert.Equal(0, history.ActiveLoans);
+        Assert.Equal(0, history.TotalDebt);
+        Assert.Equal(0, history.MonthlyPayments);
+        Assert.Equal(0, history.MaxOverdueDays12m);
+        Assert.Equal(0, history.CurrentOverdueDays);
+    }
+
+    [Theory]
+    [InlineData("missing")]
+    [InlineData("null")]
+    [InlineData("")]
+    [InlineData("unknown")]
+    public async Task Unknown_company_status_never_becomes_active(string invalid)
+    {
+        var response = JsonNode.Parse(Read("company.response.json"))!.AsObject();
+        if (invalid == "missing") response.Remove("status");
+        else response["status"] = invalid == "null" ? null : JsonValue.Create(invalid);
+        var client = new MlServicesHttpClient(ClientOf(new Recorder(response.ToJsonString())));
+        await Assert.ThrowsAsync<MlUnavailableException>(() => client.GetCompanyAsync("7701234567", default));
+    }
+
+    [Fact]
+    public async Task Optional_company_numbers_remain_null_when_absent()
+    {
+        var response = JsonNode.Parse(Read("company.response.json"))!.AsObject();
+        response.Remove("fns_revenue_12m");
+        response.Remove("revenue_growth");
+        var company = await new MlServicesHttpClient(ClientOf(new Recorder(response.ToJsonString())))
+            .GetCompanyAsync("7701234567", default);
+        Assert.NotNull(company);
+        Assert.Null(company.FnsRevenue12m);
+        Assert.Null(company.RevenueGrowth);
+    }
+
     [Fact]
     public async Task Score_request_matches_the_example_and_response_is_parsed()
     {
@@ -116,6 +180,72 @@ public class MlContractTests
         var request = new ScoreRequest("1", 1, 1, 0, 0, 0, "", 1, 1, 0, 0, 0, "express", CompanyStatus.Active);
         await Assert.ThrowsAsync<MlUnavailableException>(() => client.ScoreAsync(request, default));
     }
+
+    [Theory]
+    [InlineData("score", false)]
+    [InlineData("score", true)]
+    [InlineData("risk_level", false)]
+    [InlineData("risk_level", true)]
+    [InlineData("probability_of_default", false)]
+    [InlineData("probability_of_default", true)]
+    [InlineData("factors", false)]
+    [InlineData("factors", true)]
+    [InlineData("model_version", false)]
+    [InlineData("model_version", true)]
+    public async Task Missing_score_fields_are_not_replaced_with_defaults(string field, bool explicitNull)
+    {
+        var response = JsonNode.Parse(Read("score.response.json"))!.AsObject();
+        if (explicitNull) response[field] = null;
+        else response.Remove(field);
+        var client = new ScoringHttpClient(ClientOf(new Recorder(response.ToJsonString())), TimeProvider.System);
+        await Assert.ThrowsAsync<MlUnavailableException>(() => client.ScoreAsync(ExampleScoreRequest(), default));
+    }
+
+    [Theory]
+    [InlineData("probability_of_default", "-0.01")]
+    [InlineData("probability_of_default", "1.01")]
+    [InlineData("probability_of_default", "1e309")]
+    [InlineData("model_version", "\"\"")]
+    [InlineData("model_version", "\"   \"")]
+    [InlineData("factors", "[null]")]
+    [InlineData("factors", "[{}]")]
+    [InlineData("factors", "[{\"feature\":\"x\",\"impact\":\"neutral\",\"text\":\"x\"}]")]
+    public async Task Invalid_probability_provenance_or_factors_are_rejected(string field, string rawValue)
+    {
+        var response = JsonNode.Parse(Read("score.response.json"))!.AsObject();
+        response[field] = JsonNode.Parse(rawValue);
+        var client = new ScoringHttpClient(ClientOf(new Recorder(response.ToJsonString())), TimeProvider.System);
+        await Assert.ThrowsAsync<MlUnavailableException>(() => client.ScoreAsync(ExampleScoreRequest(), default));
+    }
+
+    [Theory]
+    [InlineData(0, 0)]
+    [InlineData(100, 1)]
+    public async Task Explicit_score_probability_boundaries_and_empty_factors_are_valid(int score, double probability)
+    {
+        var response = JsonNode.Parse(Read("score.response.json"))!.AsObject();
+        response["score"] = score;
+        response["probability_of_default"] = probability;
+        response["factors"] = new JsonArray(); // Existing schema has no minItems.
+        response["future_field"] = "ignored";
+        var result = await new ScoringHttpClient(ClientOf(new Recorder(response.ToJsonString())), TimeProvider.System)
+            .ScoreAsync(ExampleScoreRequest(), default);
+        Assert.Equal(score, result.Score);
+        Assert.Equal(probability, result.ProbabilityOfDefault);
+        Assert.Empty(result.Factors);
+    }
+
+    [Fact]
+    public async Task Factor_text_over_contract_limit_is_rejected()
+    {
+        var response = JsonNode.Parse(Read("score.response.json"))!.AsObject();
+        response["factors"]![0]!["text"] = new string('x', 201);
+        var client = new ScoringHttpClient(ClientOf(new Recorder(response.ToJsonString())), TimeProvider.System);
+        await Assert.ThrowsAsync<MlUnavailableException>(() => client.ScoreAsync(ExampleScoreRequest(), default));
+    }
+
+    private static ScoreRequest ExampleScoreRequest() => new("7701234567", 67, 18_000_000, 0.12,
+        800_000, 0, "10.71", 4_500_000, 36, 12_600_000, 45_000, 0, "equipment", CompanyStatus.Active);
 
     [Fact]
     public async Task Recommend_request_matches_the_example_and_response_is_parsed()

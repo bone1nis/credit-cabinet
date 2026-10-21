@@ -33,6 +33,15 @@ public sealed class ApplicationForm
     /// <summary>Какие показатели подставлены из выписки: revenue, expenses, payments.</summary>
     public List<string> FromStatement { get; set; } = [];
     public bool Consent { get; set; }
+
+    // Проверка кандидата только читает остальные сведения; исходную анкету не меняем.
+    internal ApplicationForm WithTerms(long? amount, int? term)
+    {
+        var candidate = (ApplicationForm)MemberwiseClone();
+        candidate.Amount = amount;
+        candidate.Term = term;
+        return candidate;
+    }
 }
 
 public sealed class ApplicationDocument

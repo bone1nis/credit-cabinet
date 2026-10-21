@@ -1,0 +1,33 @@
+{
+  "company": "ООО «Пекарня Восход»",
+  "inn": "7701234567",
+  "periodFrom": "2025-10-01",
+  "periodTo": "2026-09-30",
+  "units": "RUB",
+  "statement.pdf": {
+    "revenue": 18000000,
+    "expenses": 12600000,
+    "paymentsPerMonth": 45000,
+    "openingBalance": 650000,
+    "closingBalance": 1910000,
+    "ownerWithdrawals": 3600000
+  },
+  "invoice.pdf": {
+    "total": 4500000,
+    "vat": 750000
+  },
+  "reports.pdf": {
+    "revenue2025": 16400000,
+    "netProfit2025": 1390000,
+    "assets": 5900000
+  },
+  "lease.pdf": {
+    "rentPerMonth": 120000,
+    "from": "2025-01-01",
+    "to": "2027-12-31"
+  },
+  "osv.pdf": {
+    "loanDebtClosing": 800000,
+    "account51Closing": 1910000
+  }
+}

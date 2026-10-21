@@ -63,6 +63,12 @@ internal static class TestData
         Factors = factors.Select(f => new ScoreFactor { Feature = "f", Impact = f.impact, Text = f.text }).ToList(),
     };
 
+    public static void SetKnownFacts(LoanApplication app) => app.SetEnrichment(new EnrichmentSnapshot
+    {
+        Registry = new RegistryRecord { Status = CompanyStatus.Active, RegisteredAt = "2021-03-15" },
+        CreditHistory = new CreditHistoryRecord(),
+    });
+
     public static DecisionInput Input(int score, ApplicationForm? form = null, int ageMonths = 55, int overdue = 0,
         CompanyStatus status = CompanyStatus.Active, LoanProduct? product = null, ScoringSnapshot? scoring = null) =>
         new(product ?? Equipment, form ?? BakeryForm(), status, ageMonths, overdue, 0, scoring ?? Score(score));

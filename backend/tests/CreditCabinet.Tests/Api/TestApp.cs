@@ -67,7 +67,8 @@ internal sealed class TestApp : IDisposable
     public FlakyScoring Scoring { get; private set; } = null!;
     public FakeAssistant? Assistant { get; }
 
-    public TestApp(bool seedDemo = false, bool assistant = false, Dictionary<string, string?>? settings = null, IStatementExtractor? extractor = null)
+    public TestApp(bool seedDemo = false, bool assistant = false, Dictionary<string, string?>? settings = null,
+        IStatementExtractor? extractor = null, ICreditBureauClient? bureau = null, IScoringClient? scoringClient = null)
     {
         var name = "cc" + Guid.NewGuid().ToString("N");
         var connection = $"Data Source=file:{name}?mode=memory&cache=shared";
@@ -92,13 +93,18 @@ internal sealed class TestApp : IDisposable
             {
                 services.RemoveAll<TimeProvider>();
                 services.AddSingleton<TimeProvider>(Clock);
+                if (bureau is not null)
+                {
+                    services.RemoveAll<ICreditBureauClient>();
+                    services.AddSingleton<ICreditBureauClient>(bureau);
+                }
                 if (extractor is not null)
                 {
                     services.RemoveAll<IStatementExtractor>();
                     services.AddSingleton<IStatementExtractor>(extractor);
                 }
                 services.RemoveAll<IScoringClient>();
-                services.AddSingleton<IScoringClient>(sp => Scoring ??= new FlakyScoring(new StubScoringClient(Clock)));
+                services.AddSingleton<IScoringClient>(sp => Scoring ??= new FlakyScoring(scoringClient ?? new StubScoringClient(Clock)));
                 if (Assistant is not null)
                 {
                     services.RemoveAll<IAnalystAssistant>();

@@ -126,6 +126,34 @@ public class FlowTests
         Assert.Equal(ApplicationStatus.Draft, (await (await client.GetAsync($"/api/applications/{id}")).ReadAsync<ApplicationDto>()).Status);
     }
 
+    // B01: шаг «Финансы» сохраняет черновик с выпиской, загруженной для автозаполнения.
+    // origin — часть публичного контракта (snake_case); иное написание отклоняется ещё при разборе тела.
+    [Theory]
+    [InlineData("statement_autofill", HttpStatusCode.OK)]
+    [InlineData("statement-autofill", HttpStatusCode.BadRequest)]
+    public async Task Draft_with_statement_autofill_attachment_uses_the_snake_case_wire_value(string origin, HttpStatusCode expected)
+    {
+        using var app = new TestApp();
+        var client = await app.ClientAsync();
+        var id = Guid.NewGuid();
+        var request = Scenario.DraftOf() with { Step = 3, MaxStep = 3 };
+        var json = JsonSerializer.Serialize(request, TestApp.Json).Replace("\"origin\":\"application\"", $"\"origin\":\"{origin}\"");
+        Assert.Contains(origin, json);
+
+        using var message = new HttpRequestMessage(HttpMethod.Put, $"/api/applications/{id}/draft")
+        {
+            Content = new StringContent(json, System.Text.Encoding.UTF8, "application/json"),
+        };
+        message.Headers.TryAddWithoutValidation("If-Match", "0");
+        message.Headers.TryAddWithoutValidation("Idempotency-Key", "origin-" + origin);
+        var response = await client.SendAsync(message);
+
+        Assert.Equal(expected, response.StatusCode);
+        if (expected != HttpStatusCode.OK) return;
+        var saved = await response.ReadAsync<ApplicationDto>();
+        Assert.Equal(AttachmentOrigin.StatementAutofill, saved.Documents["statement"].Origin);
+    }
+
     [Fact]
     public async Task Missing_required_documents_send_the_application_to_need_docs_and_back()
     {
@@ -239,8 +267,8 @@ public class FlowTests
         var client = await app.ClientAsync();
         var analyst = await app.AnalystAsync();
         var submitted = await Scenario.SubmitAsync(client);
-        var approve = new DecisionRequest(DecisionKind.Approve, "Одобрено на запрошенных условиях", null, null, null, null, null);
-        var approved = await (await analyst.SendAsync(HttpMethod.Post, $"/api/applications/{submitted.Id}/decision", approve, submitted.Version)).ReadAsync<ApplicationDto>();
+        var offer = new DecisionRequest(DecisionKind.CounterOffer, "Предлагаем меньшую сумму с посильным платежом", 3_700_000, 48, OfferReason.Dti, null, null);
+        var approved = await (await analyst.SendAsync(HttpMethod.Post, $"/api/applications/{submitted.Id}/decision", offer, submitted.Version)).ReadAsync<ApplicationDto>();
         app.Clock.Advance(TimeSpan.FromDays(8));
         var late = await client.SendAsync(HttpMethod.Post, $"/api/applications/{submitted.Id}/offer-response", new OfferResponseRequest(OfferAnswer.Accept), approved.Version);
         Assert.Equal("offer_expired", (await late.ErrorAsync(422)).Code);
@@ -269,10 +297,12 @@ public class FlowTests
         var submitted = await Scenario.SubmitAsync(client);
 
         var smaller = await (await client.SendAsync(HttpMethod.Post, $"/api/applications/{submitted.Id}/what-if", new WhatIfRequest(2_000_000, 24))).ReadAsync<WhatIfResponse>();
+        Assert.NotNull(smaller.Scoring);
         Assert.Equal(78, smaller.Scoring.Score); // пример из ТЗ
         Assert.Equal(DecisionKind.Approve, smaller.Outlook);
 
         var requested = await (await client.SendAsync(HttpMethod.Post, $"/api/applications/{submitted.Id}/what-if", new WhatIfRequest(4_500_000, 36))).ReadAsync<WhatIfResponse>();
+        Assert.NotNull(requested.Scoring);
         Assert.Equal(64, requested.Scoring.Score);
         Assert.True(requested.NeedsAnalyst);
 

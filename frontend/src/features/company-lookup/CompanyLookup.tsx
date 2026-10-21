@@ -88,6 +88,7 @@ export function CompanyLookup({ inn, company, errors, onChange }: Props) {
               autoComplete="off"
               value={inn}
               error={innError}
+              aria-invalid={innError ? true : undefined}
               hint={innError ? undefined : '10 цифр для организации, 12 — для ИП. Тестовый ИНН: 7701234567'}
               onChange={(e) => changeInn(e.target.value)}
               onKeyDown={(e) => {
@@ -169,6 +170,7 @@ export function CompanyLookup({ inn, company, errors, onChange }: Props) {
               label="Полное название"
               value={company.name}
               error={errors.companyName}
+              aria-invalid={errors.companyName ? true : undefined}
               onChange={(e) => patchManual({ name: e.target.value })}
             />
           </div>
@@ -178,6 +180,7 @@ export function CompanyLookup({ inn, company, errors, onChange }: Props) {
             label="Основной ОКВЭД"
             value={company.okved}
             error={errors.companyOkved}
+            aria-invalid={errors.companyOkved ? true : undefined}
             onChange={(e) => patchManual({ okved: e.target.value })}
           />
           <Input
@@ -188,6 +191,7 @@ export function CompanyLookup({ inn, company, errors, onChange }: Props) {
             inputMode="numeric"
             value={company.registeredAt}
             error={errors.registeredAt}
+            aria-invalid={errors.registeredAt ? true : undefined}
             hint={errors.registeredAt ? undefined : 'ДД.ММ.ГГГГ, можно не указывать'}
             onChange={(e) => patchManual({ registeredAt: e.target.value })}
           />
@@ -198,6 +202,7 @@ export function CompanyLookup({ inn, company, errors, onChange }: Props) {
               label="Юридический адрес"
               value={company.address}
               error={errors.companyAddress}
+              aria-invalid={errors.companyAddress ? true : undefined}
               onChange={(e) => patchManual({ address: e.target.value })}
             />
           </div>

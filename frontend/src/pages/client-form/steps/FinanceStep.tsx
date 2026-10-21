@@ -51,7 +51,7 @@ export function FinanceStep({ form, errors, update, setDocument, documents }: St
     try {
       const saved = await fileRepository.upload(file)
       if (!mounted.current) return
-      setDocument('statement', { ...saved, origin: 'statement-autofill' })
+      setDocument('statement', { ...saved, origin: 'statement_autofill' })
       const extracted = await extractStatement(saved.id, controller.current.signal)
       if (!mounted.current) return
       setResult(extracted)
@@ -119,9 +119,7 @@ export function FinanceStep({ form, errors, update, setDocument, documents }: St
               </Status>
             </div>
             <Hint>
-              Загрузите выписку по расчётному счёту за 12 месяцев — проверьте найденные значения перед применением. Поля всегда можно заполнить вручную.
-              {' Автозаполнение необязательно. Саму выписку нужно приложить на шаге «Документы»; загруженная здесь появится там автоматически.'}
-
+              Загрузите выписку за 12 месяцев и проверьте найденные значения. Файл появится на шаге «Документы». Поля можно заполнить и вручную.
             </Hint>
           </div>
           <Button view="secondary" size={40} onClick={() => inputRef.current?.click()}>
@@ -232,11 +230,18 @@ export function FinanceStep({ form, errors, update, setDocument, documents }: St
         />
       </div>
 
-      {net !== null && net > 0 && (
-        <Note variant="calc">
-          Остаётся после расходов ≈ <b className="nowrap">{rub(net)}</b> в месяц. Из этой суммы банк оценит, посилен ли платёж по кредиту.
-        </Note>
-      )}
+      <Note variant="calc">
+        <span aria-live="polite" data-testid="net-flow">
+          {net === null ? (
+            <>Остаётся после расходов: <b>недостаточно данных</b>. Укажите выручку и расходы.</>
+          ) : net > 0 ? (
+            <>Остаётся после расходов ≈ <b className="nowrap">{rub(Math.round(net))}</b> в месяц.</>
+          ) : (
+            <>Расходы {net === 0 ? 'равны выручке' : 'больше выручки'}: <b className="nowrap">{rub(Math.round(net))}</b> в месяц. Платёж по кредиту из такого остатка не покрыть.</>
+          )}
+        </span>
+        <Caption>Среднее за месяц до платежей по кредитам: (выручка − расходы) / 12. Это не остаток на счёте.</Caption>
+      </Note>
     </>
   )
 }

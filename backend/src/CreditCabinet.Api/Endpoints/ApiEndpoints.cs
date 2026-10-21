@@ -112,7 +112,10 @@ public static class ApiEndpoints
             TokenService tokens, IOptions<StorageOptions> storage, CancellationToken ct) =>
         {
             var file = await files.GetAsync(id, ct);
-            if (!user.IsAnalyst() && file.OwnerUserId != user.UserId()) throw DomainException.NotFound("Файл не найден.");
+            var allowed = user.IsAnalyst()
+                ? await files.IsAttachedToSubmittedApplicationAsync(id, ct)
+                : file.OwnerUserId == user.UserId();
+            if (!allowed) throw DomainException.NotFound("Файл не найден.");
             var token = tokens.SignDownload(id, storage.Value.DownloadLinkMinutes);
             var url = $"{request.Scheme}://{request.Host}/api/files/{id}/content?token={Uri.EscapeDataString(token)}";
             return Results.Ok(new DownloadUrlResponse(url));
@@ -143,8 +146,13 @@ public static class ApiEndpoints
             Results.Ok((await apps.ListForBankAsync(ct)).Select(a => ApplicationMapper.ToDto(a, user.UserId()))))
             .RequireAuthorization(AnalystPolicy);
 
-        api.MapGet("/applications/{id:guid}", async (Guid id, System.Security.Claims.ClaimsPrincipal user, ApplicationService apps, CancellationToken ct) =>
-            Results.Ok(ApplicationMapper.ToDto(await apps.GetAsync(id, user, ct), user.UserId())))
+        api.MapGet("/applications/{id:guid}", async (Guid id, System.Security.Claims.ClaimsPrincipal user, ApplicationService apps,
+            LoanCatalog catalog, IOptions<DecisionRules> decisionRules, TimeProvider clock, CancellationToken ct) =>
+        {
+            var app = await apps.GetAsync(id, user, ct);
+            return Results.Ok(ApplicationMapper.ToDto(app, user.UserId(),
+                NavigatorEvaluation.Project(app, catalog.Require(app.Product), decisionRules.Value, clock.GetUtcNow().UtcDateTime)));
+        })
             .RequireAuthorization(AnyPolicy);
 
         api.MapPut("/applications/{id:guid}/draft", async (

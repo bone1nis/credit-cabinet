@@ -8,6 +8,8 @@ import {
   applicationCommands,
   formSteps,
   products,
+  splitServerFields,
+  stepProgress,
   validateStep,
   type Application,
   type ApplicationForm,
@@ -15,6 +17,7 @@ import {
   type DocumentKey,
   type DraftPayload,
 } from '@/entities/application'
+import { ApiError } from '@/shared/api'
 import { time, useOperation } from '@/shared/lib'
 import { Card, Columns, FieldError, Hint, Page, PageHead, useLinkProps, useToast } from '@/shared/ui'
 import { CompanyStep } from './steps/CompanyStep'
@@ -25,6 +28,9 @@ import { ReviewStep } from './steps/ReviewStep'
 import { SummaryAside } from './SummaryAside'
 import './client-form.css'
 import { resolveFormStep } from './model/form-step'
+import { useWhatIf } from './model/use-what-if'
+
+const progressLabel = { empty: 'не начат', partial: 'заполнен частично', complete: 'заполнен' } as const
 
 const payloadOf = (s: Pick<DraftPayload, 'product' | 'form' | 'documents' | 'step' | 'maxStep'>): DraftPayload => ({
   product: s.product,
@@ -53,9 +59,12 @@ export function DraftEditor({ initial }: { initial: Application }) {
   const [savedPayload, setSavedPayload] = useState(() => JSON.stringify(payloadOf(initial)))
   const [savedAt, setSavedAt] = useState<string | null>(initial.version > 0 ? initial.updatedAt : null)
   const [persisted, setPersisted] = useState(initial.version > 0)
+  const [savedCalculation, setSavedCalculation] = useState(() => payloadOf(initial))
 
   const product = products[draft.product]
+  const whatIf = useWhatIf(initial.id, product, draft.form, savedCalculation, persisted, step === 1)
   const dirty = JSON.stringify(draft) !== savedPayload
+  const progress = formSteps.map((_, i) => stepProgress(i + 1, draft.product, draft.form, draft.documents))
 
   // Старые ссылки восстанавливают сохранённый шаг; URL не открывает ещё не пройденные шаги.
   useEffect(() => {
@@ -96,11 +105,32 @@ export function DraftEditor({ initial }: { initial: Application }) {
     setDraft((d) => (JSON.stringify({ ...d, step: next.step }) === JSON.stringify(next) ? payloadOf(result) : d))
     setSavedAt(result.updatedAt)
     setPersisted(true)
+    setSavedCalculation(payloadOf(result))
     return result
   }
 
+  /**
+   * Серверный 400 с fields подсвечивает поля текущего шага и переводит на них фокус.
+   * Без подходящих полей (техническая ошибка, чужой шаг) возвращает false: тогда показывается текст ошибки.
+   */
+  const showServerFields = (e: unknown) => {
+    if (!(e instanceof ApiError) || e.status !== 400 || !e.fields) return false
+    const { matched, rest } = splitServerFields(draft.step, e.fields)
+    if (!Object.keys(matched).length) return false
+    setErrors({ ...matched, ...(Object.keys(rest).length ? { form: Object.values(rest).join(' ') } : {}) })
+    setErrorStep(draft.step)
+    setAttempted(true)
+    setFocusTick((t) => t + 1)
+    return true
+  }
+
   const save = useOperation(async (operationId) => {
-    await persist(draft, operationId)
+    try {
+      await persist(draft, operationId)
+    } catch (e) {
+      if (showServerFields(e)) return
+      throw e
+    }
     toast.show('Черновик сохранён — вернуться к нему можно из списка заявок')
   })
 
@@ -115,7 +145,12 @@ export function DraftEditor({ initial }: { initial: Application }) {
     }
     // После прохождения всех шагов повторная правка возвращает к итоговой проверке.
     const step = draft.maxStep >= formSteps.length ? formSteps.length : draft.step + 1
-    await persist({ ...draft, step, maxStep: Math.max(step, draft.maxStep) }, operationId)
+    try {
+      await persist({ ...draft, step, maxStep: Math.max(step, draft.maxStep) }, operationId)
+    } catch (e) {
+      if (showServerFields(e)) return
+      throw e
+    }
     setDraft((d) => ({ ...d, step, maxStep: Math.max(step, d.maxStep) }))
     navigateStep(step)
     setErrors({})
@@ -221,13 +256,18 @@ export function DraftEditor({ initial }: { initial: Application }) {
           activeStep={draft.step}
           interactive
           ordered
-          isMarkCompletedSteps
           fullWidth
           checkIsStepDisabled={(n) => n > draft.maxStep}
+          checkIsStepPositive={(n) => progress[n - 1] === 'complete'}
+          checkIsStepWarning={(n) => progress[n - 1] === 'partial'}
+          checkIsStepError={(n) => errorStep === n && Object.keys(errors).length > 0}
           onChange={goStep}
         >
-          {formSteps.map((title) => (
-            <span key={title}>{title}</span>
+          {formSteps.map((title, i) => (
+            <span key={title}>
+              <span>{title}</span>
+              <span className="sr-only">, {progressLabel[progress[i]]}</span>
+            </span>
           ))}
         </Steps>
       </nav>
@@ -269,7 +309,7 @@ export function DraftEditor({ initial }: { initial: Application }) {
             )}
           </Card>
         }
-        aside={<SummaryAside product={product} form={draft.form} documents={draft.documents} step={draft.step} />}
+        aside={<SummaryAside product={product} form={draft.form} documents={draft.documents} step={draft.step} whatIf={whatIf} />}
       />
     </Page>
   )

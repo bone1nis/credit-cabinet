@@ -21,8 +21,10 @@ export {
   monthlyNetFlow,
   requestedPayment,
 } from './model/calc'
-export { COMMENT_MIN, validateDecision, validateStep } from './model/validation'
+export { COMMENT_MIN, splitServerFields, validateDecision, validateStep } from './model/validation'
 export type { FieldErrors } from './model/validation'
+export { stepProgress } from './model/progress'
+export type { StepProgress } from './model/progress'
 export { blankForm, createDraft, isDraft, isInProgress, isSystemStage, needsClientAction } from './model/transitions'
 export { applicationCommands, useApplication, useApplications } from './model/store'
 export type {
@@ -52,5 +54,7 @@ export { loadCatalog } from './api/catalog'
 export { HistoryList } from './ui/HistoryList'
 export { StatusBadge } from './ui/StatusBadge'
 export { extractStatement } from './api/statement'
+export { calculateWhatIf } from './api/what-if'
+export type { WhatIfResponse } from './api/what-if'
 export { statementPatch } from './model/statement'
 export type { StatementExtraction, StatementFieldKey } from './model/statement'

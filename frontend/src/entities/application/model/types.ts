@@ -37,7 +37,7 @@ export interface Attachment {
   mimeType: string
   uploadedAt: string
   /** Кем и когда добавлен документ: вместе с заявкой, из автозаполнения или по запросу банка. */
-  origin: 'application' | 'statement-autofill' | 'requested'
+  origin: 'application' | 'statement_autofill' | 'requested'
   /** Демонстрационное имя без содержимого файла. */
   demo?: boolean
 }
@@ -197,6 +197,7 @@ export interface Application {
   aiDraft?: AiDraft | null
   processing?: Processing | null
   decisionTrace?: string[] | null
+  navigator?: NavigatorDiagnosis | null
   /** Служебное поле ответа backend. */
   operationIds: string[]
 }
@@ -222,4 +223,22 @@ export interface CommandMeta {
   expectedVersion: number
   /** Ключ идемпотентности: повтор с тем же ключом не создаёт дубликат. */
   operationId: string
+}
+
+/** Сохранённая диагностика исходного запроса; кандидаты пока не рассчитываются. */
+export interface NavigatorDiagnosis {
+  revision: string
+  calculatedAt: string
+  state: 'current' | 'stale'
+  originalRequestStatus: 'passes_checks' | 'blocked' | 'needs_review'
+  obstacles: Array<{
+    code: string
+    category: 'data' | 'product' | 'amount' | 'debt_load' | 'stop_factor'
+    confirmation: 'confirmed' | 'unknown' | 'disputed'
+    fields: string[]
+    period: null
+    message: string
+  }>
+  candidateState: 'not_evaluated'
+  candidates: never[]
 }

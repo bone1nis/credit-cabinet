@@ -108,9 +108,10 @@ public sealed class ApplicationService(
         {
             var outcome = new DecisionOutcome(
                 request.Kind, request.Comment ?? "", request.Amount, request.Term, request.Reason, request.Documents, request.Reasons);
-            var errors = ApplicationValidator.ValidateDecision(app.Form, catalog.Require(app.Product), outcome);
+            var now = Now;
+            var errors = DecisionValidation.Validate(app, catalog.Require(app.Product), outcome, rules.Value, now);
             if (errors.Count > 0) throw DomainException.Validation(errors);
-            app.ApplyOutcome(outcome, ActorOf(user), rules.Value, Now);
+            app.ApplyOutcome(outcome, ActorOf(user), rules.Value, now);
         }, ct);
 
     public static string ActorOf(ClaimsPrincipal user) => user.FindFirstValue("actor") ?? user.Identity?.Name ?? "Сотрудник банка";

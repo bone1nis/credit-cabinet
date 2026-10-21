@@ -84,7 +84,7 @@ internal sealed class MlCompany
 {
     public string Inn { get; set; } = "";
     public string Name { get; set; } = "";
-    public string Status { get; set; } = "active";
+    [JsonRequired] public string? Status { get; set; }
     public string RegisteredAt { get; set; } = "";
     public string Director { get; set; } = "";
     public string Okved { get; set; } = "";
@@ -98,11 +98,11 @@ internal sealed class MlCompany
 internal sealed class MlCreditHistory
 {
     public string Inn { get; set; } = "";
-    public int ActiveLoans { get; set; }
-    public long TotalDebt { get; set; }
-    public long MonthlyPayments { get; set; }
-    [JsonPropertyName("max_overdue_days_12m")] public int MaxOverdueDays12m { get; set; }
-    public int CurrentOverdueDays { get; set; }
+    [JsonRequired] public int ActiveLoans { get; set; }
+    [JsonRequired] public long TotalDebt { get; set; }
+    [JsonRequired] public long MonthlyPayments { get; set; }
+    [JsonRequired, JsonPropertyName("max_overdue_days_12m")] public int MaxOverdueDays12m { get; set; }
+    [JsonRequired] public int CurrentOverdueDays { get; set; }
 }
 
 internal sealed class MlScoreRequest
@@ -125,11 +125,11 @@ internal sealed class MlScoreRequest
 
 internal sealed class MlScoreResponse
 {
-    public int Score { get; set; }
-    public string RiskLevel { get; set; } = "medium";
-    public double ProbabilityOfDefault { get; set; }
-    public List<MlFactor> Factors { get; set; } = [];
-    public string ModelVersion { get; set; } = "";
+    [JsonRequired] public int Score { get; set; }
+    [JsonRequired] public string? RiskLevel { get; set; }
+    [JsonRequired] public double ProbabilityOfDefault { get; set; }
+    [JsonRequired] public List<MlFactor>? Factors { get; set; }
+    [JsonRequired] public string? ModelVersion { get; set; }
 }
 
 internal sealed class MlFactor
@@ -162,6 +162,9 @@ public sealed class MlServicesHttpClient(HttpClient http) : IRegistryClient, ICr
     public async Task<CreditHistoryRecord?> GetHistoryAsync(string inn, CancellationToken ct)
     {
         var h = await MlHttp.GetAsync<MlCreditHistory>(http, $"/credit-history/{Uri.EscapeDataString(inn)}", ct);
+        if (h is not null && (h.ActiveLoans < 0 || h.TotalDebt < 0 || h.MonthlyPayments < 0
+            || h.MaxOverdueDays12m < 0 || h.CurrentOverdueDays < 0))
+            throw new MlUnavailableException("Отрицательные значения в ответе /credit-history не соответствуют контракту.");
         return h is null
             ? null
             : new CreditHistoryRecord
@@ -196,6 +199,14 @@ public sealed class ScoringHttpClient(HttpClient http, TimeProvider clock) : ISc
             throw new MlUnavailableException($"Оценка {response.Score} вне диапазона 0–100.");
         if (!Snake.TryParse<RiskLevel>(response.RiskLevel, out var risk))
             throw new MlUnavailableException($"Неизвестный уровень риска «{response.RiskLevel}» в ответе /score.");
+        if (!double.IsFinite(response.ProbabilityOfDefault) || response.ProbabilityOfDefault is < 0 or > 1)
+            throw new MlUnavailableException("Вероятность дефолта в ответе /score вне диапазона 0–1.");
+        if (string.IsNullOrWhiteSpace(response.ModelVersion))
+            throw new MlUnavailableException("В ответе /score не указана версия модели.");
+        if (response.Factors is null || response.Factors.Any(f => f is null
+            || string.IsNullOrWhiteSpace(f.Feature) || f.Impact is not ("positive" or "negative")
+            || string.IsNullOrWhiteSpace(f.Text) || f.Text.Length > 200))
+            throw new MlUnavailableException("Факторы риска в ответе /score не соответствуют контракту.");
         return new ScoringSnapshot
         {
             Score = response.Score, RiskLevel = risk, ProbabilityOfDefault = response.ProbabilityOfDefault,

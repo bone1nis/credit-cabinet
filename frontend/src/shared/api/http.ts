@@ -5,12 +5,15 @@ import { getAuthToken } from './session'
 export class ApiError extends Error {
   readonly status: number
   readonly code?: string
+  /** Ошибки по полям из тела ответа { fields }; имена совпадают с ключами анкеты. */
+  readonly fields?: Readonly<Record<string, string>>
 
-  constructor(message: string, status = 0, code?: string) {
+  constructor(message: string, status = 0, code?: string, fields?: Record<string, string>) {
     super(message)
     this.name = 'ApiError'
     this.status = status
     this.code = code
+    this.fields = fields
   }
 }
 
@@ -52,8 +55,20 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
   }
 
   if (!response.ok) {
-    const payload = (await response.json().catch(() => null)) as { code?: string; message?: string } | null
-    throw new ApiError(payload?.message ?? `Ошибка сервера (${response.status})`, response.status, payload?.code)
+    const payload = (await response.json().catch(() => null)) as
+      | { code?: string; message?: string; fields?: Record<string, unknown> }
+      | null
+    const fields = Object.fromEntries(
+      Object.entries(payload?.fields && typeof payload.fields === 'object' ? payload.fields : {}).filter(
+        (entry): entry is [string, string] => typeof entry[1] === 'string',
+      ),
+    )
+    throw new ApiError(
+      payload?.message ?? `Ошибка сервера (${response.status})`,
+      response.status,
+      payload?.code,
+      Object.keys(fields).length ? fields : undefined,
+    )
   }
   if (response.status === 204) return undefined as T
   return (await response.json()) as T

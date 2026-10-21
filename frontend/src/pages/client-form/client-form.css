@@ -13,6 +13,7 @@
 .autofill__table th { text-align: left; font-weight: 500; color: var(--cabinet-text-secondary); padding: 10px 16px; }
 .autofill__table td { padding: 10px 16px; border-top: 1px solid var(--color-light-border-primary); vertical-align: middle; }
 .range { margin-top: 12px; }
+.form__calculation { display: grid; gap: 8px; margin: 12px 0; }
 .range__scale { font-size: 14px; line-height: 20px; color: var(--cabinet-text-secondary); margin-top: 4px; }
 
 .form__step-caption { display: none; }

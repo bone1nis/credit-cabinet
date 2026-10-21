@@ -6,8 +6,18 @@ public static class LoanMath
     public static double Annuity(long amount, int termMonths, double annualRate)
     {
         if (amount <= 0 || termMonths <= 0) return 0;
+        if (annualRate == 0) return (double)amount / termMonths;
         var r = annualRate / 12;
         return amount * r / (1 - Math.Pow(1 + r, -termMonths));
+    }
+
+    /// <summary>Сумма, соответствующая заданному платежу; обратный аннуитет без округления до продуктового шага.</summary>
+    public static double PrincipalForPayment(double payment, int termMonths, double annualRate)
+    {
+        if (payment <= 0 || termMonths <= 0) return 0;
+        if (annualRate == 0) return payment * termMonths;
+        var r = annualRate / 12;
+        return payment * (1 - Math.Pow(1 + r, -termMonths)) / r;
     }
 
     /// <summary>Чистый денежный поток в месяц: (выручка − расходы) / 12.</summary>
@@ -18,8 +28,8 @@ public static class LoanMath
     public static double? DebtLoad(double newPayment, ApplicationForm form)
     {
         var net = MonthlyNet(form);
-        if (net is null or <= 0) return null;
-        return (newPayment + (form.Payments ?? 0)) / net.Value;
+        if (net is null or <= 0 || form.Payments is null) return null;
+        return (newPayment + form.Payments.Value) / net.Value;
     }
 
     public static double? AmountToRevenue(ApplicationForm form) =>
@@ -38,10 +48,9 @@ public static class LoanMath
         var term = Math.Min(product.MaxTerm, Math.Max(product.MinTerm, (form.Term ?? 0) + 12));
         var net = MonthlyNet(form) ?? 0;
         var target = net * dtiLimit - (form.Payments ?? 0);
-        var r = product.Rate / 12;
         static long Floor100k(double x) => (long)(Math.Floor(x / 100_000) * 100_000);
         var raw = target > 0
-            ? Floor100k(target * (1 - Math.Pow(1 + r, -term)) / r)
+            ? Floor100k(PrincipalForPayment(target, term, product.Rate))
             : Floor100k(requested * 0.8);
         var amount = Math.Max(product.MinAmount, Math.Min(raw, requested - 100_000));
         return (amount, term);

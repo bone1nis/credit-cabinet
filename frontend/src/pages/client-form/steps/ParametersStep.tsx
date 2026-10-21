@@ -80,6 +80,7 @@ export function ParametersStep({ product, form, errors, update }: StepProps) {
             rightAddons={<span className="muted">мес.</span>}
             value={form.term === null ? '' : String(form.term)}
             error={errors.term}
+            aria-invalid={errors.term ? true : undefined}
             onChange={(e) => {
               const digitsOnly = digits(e.target.value).slice(0, 3)
               update({ term: digitsOnly ? Number(digitsOnly) : null }, 'term')
@@ -106,7 +107,7 @@ export function ParametersStep({ product, form, errors, update }: StepProps) {
         onChange={(_, { value }) => update({ purpose: value }, 'purpose')}
       >
         {product.purposes.map((purpose) => (
-          <Radio key={purpose} value={purpose} label={purpose} />
+          <Radio key={purpose} value={purpose} label={purpose} aria-invalid={errors.purpose ? true : undefined} />
         ))}
       </RadioGroup>
 
@@ -117,6 +118,7 @@ export function ParametersStep({ product, form, errors, update }: StepProps) {
         aria-label={product.whatLabel}
         value={form.what}
         error={errors.what}
+        aria-invalid={errors.what ? true : undefined}
         hint={errors.what ? undefined : 'Например: ротационная печь и тестомес для второго цеха. Специалисту так проще принять решение'}
         onChange={(e) => update({ what: e.target.value }, 'what')}
       />

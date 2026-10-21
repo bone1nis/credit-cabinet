@@ -1,19 +1,8 @@
-import { useState } from 'react'
-import { Button } from '@alfalab/core-components-button'
 import { Status } from '@alfalab/core-components-status'
-import { Typography } from '@alfalab/core-components-typography'
-import { DocumentMIcon } from '@alfalab/icons-glyph/DocumentMIcon'
-import {
-  companyAge,
-  documentCatalog,
-  fileRepository,
-  products,
-  type Application,
-  type Attachment,
-  type DocumentKey,
-} from '@/entities/application'
-import { Caption, Card, DefList, FieldError, SectionTitle } from '@/shared/ui'
-import { fileSize, months, rub } from '@/shared/lib'
+import { companyAge, products, type Application } from '@/entities/application'
+import { AttachmentList } from '@/features/document-upload'
+import { Caption, Card, DefList, SectionTitle } from '@/shared/ui'
+import { months, rub } from '@/shared/lib'
 
 const grey = (label: string) => (
   <Status view="muted-alt" color="grey" uppercase={false} className="cabinet-status-grey">
@@ -25,19 +14,7 @@ export function ApplicationDetails({ application }: { application: Application }
   const form = application.form
   const product = products[application.product]
   const company = form.company
-  const [downloadError, setDownloadError] = useState<string | null>(null)
   const money = (v: number | null) => (v === null ? '—' : rub(v))
-
-  async function download(file: Attachment) {
-    setDownloadError(null)
-    try {
-      await fileRepository.download(file)
-    } catch (e) {
-      setDownloadError(e instanceof Error ? e.message : 'Не удалось скачать файл')
-    }
-  }
-
-  const documents = (Object.entries(application.documents) as [DocumentKey, Attachment][]).filter(([, f]) => f)
 
   return (
     <>
@@ -102,28 +79,7 @@ export function ApplicationDetails({ application }: { application: Application }
 
       <Card aria-label="Документы">
         <SectionTitle>Документы</SectionTitle>
-        {documents.length === 0 && <Typography.Text view="primary-medium" color="secondary">Документы не приложены.</Typography.Text>}
-        <ul className="docs-list">
-          {documents.map(([key, file]) => (
-            <li key={key}>
-              <DocumentMIcon aria-hidden />
-              <div className="docs-list__body">
-                <Typography.Text view="primary-medium" weight="medium" tag="div">{documentCatalog[key].short}</Typography.Text>
-                <Typography.Text view="primary-small" color="secondary">
-                  {file.name} · {fileSize(file.size)}
-                  {file.demo ? ' · демонстрационное имя' : ''}
-                </Typography.Text>
-              </div>
-              <Typography.Text view="primary-small" color="secondary">
-                {file.origin === 'requested' ? 'Дозагружен по запросу' : 'Загружен с заявкой'}
-              </Typography.Text>
-              <Button view="text" size={40} onClick={() => void download(file)} aria-label={`Скачать: ${file.name}`}>
-                Скачать
-              </Button>
-            </li>
-          ))}
-        </ul>
-        <FieldError>{downloadError ?? undefined}</FieldError>
+        <AttachmentList documents={application.documents} />
       </Card>
     </>
   )

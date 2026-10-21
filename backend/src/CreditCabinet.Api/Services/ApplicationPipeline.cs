@@ -69,7 +69,7 @@ public sealed class ApplicationPipeline(
                 return await ScoreAsync(app, now, ct);
 
             case ApplicationStatus.Decision:
-                Decide(app, product, now);
+                await DecideAsync(app, product, now, ct);
                 return true;
 
             default:
@@ -91,9 +91,9 @@ public sealed class ApplicationPipeline(
             });
             app.SetProcessing(null);
             var text = "Получены данные "
-                       + (company is null ? "реестра: компании нет, используем данные клиента" : "ЕГРЮЛ")
+                       + (company is null ? "реестра: сведения о компании не подтверждены" : "ЕГРЮЛ")
                        + " и "
-                       + (history is null ? "кредитной истории: записей нет, используем данные клиента" : "кредитной истории")
+                       + (history is null ? "кредитной истории: сведения не подтверждены" : "кредитной истории")
                        + (stub ? " (тестовые данные)" : "");
             app.Advance(ApplicationStatus.Scoring, LoanApplication.SystemActor, text, now);
             return true;
@@ -109,7 +109,16 @@ public sealed class ApplicationPipeline(
     {
         try
         {
-            var snapshot = await scoring.ScoreAsync(ApplicationFacts.BuildScoreRequest(app, now), ct);
+            var request = ApplicationFacts.BuildScoreRequest(app, now);
+            if (request is null)
+            {
+                app.SetScoring(null);
+                app.SetProcessing(null);
+                app.Advance(ApplicationStatus.Decision, ScoringActor,
+                    "Скоринг пропущен: недостаточно исходных данных для оценки риска", now);
+                return true;
+            }
+            var snapshot = await scoring.ScoreAsync(request, ct);
             app.SetScoring(snapshot);
             app.SetProcessing(null);
             var risk = snapshot.RiskLevel switch { RiskLevel.Low => "низкий риск", RiskLevel.Medium => "средний риск", _ => "высокий риск" };
@@ -125,11 +134,11 @@ public sealed class ApplicationPipeline(
         }
     }
 
-    private void Decide(LoanApplication app, LoanProduct product, DateTime now)
+    private async Task DecideAsync(LoanApplication app, LoanProduct product, DateTime now, CancellationToken ct)
     {
-        var scoringSnapshot = app.Scoring ?? throw new InvalidOperationException("Нет оценки риска перед решением.");
-        var input = ApplicationFacts.BuildDecisionInput(app, product, scoringSnapshot, now);
+        var input = ApplicationFacts.BuildDecisionInput(app, product, app.Scoring, now);
         var result = DecisionEngine.Decide(input, rules.Value);
+        app.SetNavigator(await NavigatorEvaluation.CaptureWithCandidateChecksAsync(app, product, rules.Value, scoring, now, ct));
         app.SetDecisionTrace(result.Trace);
         if (result.Outcome is null)
             app.Advance(ApplicationStatus.ManualReview, RulesActor,

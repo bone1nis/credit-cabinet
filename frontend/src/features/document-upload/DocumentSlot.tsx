@@ -72,7 +72,7 @@ export function DocumentSlot({ documentKey, attachment, error, disabled, require
 
   const pickFile = () => inputRef.current?.click()
   const subtitle = attachment
-    ? `Загружено · ${fileSize(attachment.size)}${attachment.origin === 'statement-autofill' ? ' · взято из шага «Финансы»' : ''}`
+    ? `Загружено · ${fileSize(attachment.size)}${attachment.origin === 'statement_autofill' ? ' · взято из шага «Финансы»' : ''}`
     : undefined
 
   return (
@@ -133,7 +133,7 @@ export function DocumentSlot({ documentKey, attachment, error, disabled, require
           uploadStatus="UPLOADED"
           showDelete={!disabled}
           onDelete={() => onChange(undefined)}
-          onDownload={() => void download(attachment)}
+          onDownload={attachment.demo ? undefined : () => void download(attachment)}
         />
       )}
 

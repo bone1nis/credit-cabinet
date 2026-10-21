@@ -1,0 +1,67 @@
+import { catalogFixture, policyFixture } from './fixtures/catalog'
+import { responsiveApplication } from './fixtures/responsive-cabinet'
+import { expect, test } from '@playwright/test'
+import type { Application } from '../src/entities/application/model/types'
+
+const reason = 'Отказ: долговая нагрузка превышает допустимый порог, а подтверждённая выручка за последние двенадцать месяцев не покрывает платёж по запрошенной сумме даже на максимальный срок. '.repeat(2)
+const base = responsiveApplication()
+const items: Application[] = [
+  { ...base, id: '11111111-1111-4111-8111-111111111111', status: 'manual_review', submittedAt: '2026-10-21T09:05:00Z', ownership: 'other' },
+  {
+    ...base, id: '22222222-2222-4222-8222-222222222222', number: 'КЗ-2026-10508', status: 'declined', ownership: 'other',
+    submittedAt: '2026-10-20T14:40:00Z', decline: { reasons: [], comment: reason },
+    form: { ...base.form, contactName: 'Петров Пётр Петрович', company: { ...base.form.company!, name: 'ООО «Очень длинное название производственной компании по выпуску хлебобулочных изделий»' } },
+  },
+]
+
+test.beforeEach(async ({ page }) => {
+  await page.route(/^http:\/\/localhost:\d+\/api\//, async route => {
+    const path = new URL(route.request().url()).pathname
+    if (path.endsWith('/products')) return route.fulfill({ json: catalogFixture })
+    if (path.endsWith('/credit-policy')) return route.fulfill({ json: policyFixture })
+    if (path.endsWith('/auth/login')) return route.fulfill({ json: { accessToken: 't' } })
+    if (path.endsWith('/operations')) return route.fulfill({ json: { id: 'op' } })
+    if (path.endsWith('/bank/applications')) return route.fulfill({ json: items })
+    return route.fulfill({ status: 404, json: { message: 'Unexpected: ' + path } })
+  })
+})
+
+for (const width of [1280, 1440]) {
+  test(`B06: очередь ${width}px — слова целые, кнопка и дата в одну строку, причина ограничена`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 })
+    await page.goto('/bank')
+    const table = page.getByRole('table', { name: 'Заявки' })
+    await expect(table.getByRole('link', { name: /Открыть заявку КЗ-2026-10508/ })).toBeVisible()
+    const heights = await page.evaluate(() => {
+      const h = (el: Element | null) => el?.getBoundingClientRect().height ?? 0
+      const row = document.querySelectorAll('.queue__grid tbody tr')[1]
+      return {
+        button: h(row.querySelector('td:nth-child(7) a, td:nth-child(7) button')),
+        date: h(row.querySelector('td:nth-child(5) .nowrap')),
+        note: h(row.querySelector('.queue__note')),
+        row: h(row),
+      }
+    })
+    expect(heights.button).toBeLessThanOrEqual(48)
+    expect(heights.date).toBeLessThanOrEqual(24)
+    expect(heights.note).toBeLessThanOrEqual(48) // не более двух строк вместо абзаца причины
+    expect(heights.row).toBeLessThan(200)
+  })
+}
+
+test('B05: поиск по номеру, ФИО и компании работает вместе со статусным фильтром', async ({ page }) => {
+  await page.goto('/bank')
+  const search = page.getByPlaceholder('Номер, компания, ИНН, ФИО')
+  const rows = page.getByRole('table', { name: 'Заявки' }).locator('tbody tr')
+  await expect(rows).toHaveCount(2)
+  await search.fill('петров пётр')
+  await expect(rows).toHaveCount(1)
+  await search.fill('10508')
+  await expect(rows).toHaveCount(1)
+  await search.fill('очень длинное')
+  await expect(rows).toHaveCount(1)
+  await page.getByRole('tab', { name: /Ручная проверка/ }).click()
+  await expect(page.getByText(/ничего нет/)).toBeVisible()
+  await search.fill('')
+  await expect(rows).toHaveCount(1)
+})

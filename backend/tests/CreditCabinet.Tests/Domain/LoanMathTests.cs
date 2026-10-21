@@ -4,6 +4,25 @@ namespace CreditCabinet.Tests.Domain;
 
 public class LoanMathTests
 {
+    [Theory]
+    [InlineData(0)]
+    [InlineData(0.19)]
+    public void Inverse_annuity_matches_the_original_amount(double rate)
+    {
+        var payment = LoanMath.Annuity(2_000_000, 24, rate);
+        Assert.True(double.IsFinite(payment));
+        Assert.Equal(2_000_000, LoanMath.PrincipalForPayment(payment, 24, rate), 6);
+    }
+
+    [Fact]
+    public void Zero_rate_math_does_not_produce_nan()
+    {
+        Assert.Equal(100_000, LoanMath.Annuity(2_400_000, 24, 0));
+        var candidate = LoanMath.SuggestCounterOffer(TestData.BakeryForm(), TestData.Equipment with { Rate = 0 }, 0.35);
+        Assert.Equal(4_400_000, candidate.Amount);
+        Assert.Equal(48, candidate.Term);
+    }
+
     [Fact]
     public void Annuity_matches_handoff_example()
     {
@@ -43,5 +62,15 @@ public class LoanMathTests
         var form = TestData.BakeryForm();
         form.Expenses = form.Revenue;
         Assert.Null(LoanMath.DebtLoad(100_000, form));
+    }
+
+    [Fact]
+    public void Unknown_current_payments_are_not_zero()
+    {
+        var form = TestData.BakeryForm();
+        form.Payments = null;
+        Assert.Null(LoanMath.DebtLoad(100_000, form));
+        form.Payments = 0;
+        Assert.NotNull(LoanMath.DebtLoad(100_000, form));
     }
 }

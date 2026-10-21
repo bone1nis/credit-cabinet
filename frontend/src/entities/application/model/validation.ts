@@ -78,6 +78,29 @@ export function validateStep(
   return e
 }
 
+/** Ключи ошибок, которые показывает каждый шаг; серверные fields сопоставляются с ними. */
+const stepFields: Record<number, readonly string[]> = {
+  1: ['amount', 'term', 'purpose', 'what'],
+  2: ['inn', 'company', 'companyName', 'companyOkved', 'companyAddress', 'registeredAt', 'contactName', 'position', 'phone'],
+  3: ['revenue', 'expenses', 'debt', 'payments'],
+  5: ['consent'],
+}
+
+/**
+ * Делит серверные fields на относящиеся к видимым полям шага (matched) и остальные (rest).
+ * Остальные нельзя подсветить — о них сообщаем текстом, а не выдумываем поле.
+ */
+export function splitServerFields(step: number, fields: Readonly<Record<string, string>>) {
+  const visible = stepFields[step] ?? []
+  const matched: FieldErrors = {}
+  const rest: FieldErrors = {}
+  for (const [key, message] of Object.entries(fields)) {
+    if (visible.includes(key)) matched[key] = message
+    else rest[key] = message
+  }
+  return { matched, rest }
+}
+
 export const validateSubmission = (a: Pick<Application, 'product' | 'form' | 'documents'>) =>
   validateStep(5, a.product, a.form, a.documents)
 

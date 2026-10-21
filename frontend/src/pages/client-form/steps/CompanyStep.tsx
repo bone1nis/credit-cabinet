@@ -29,6 +29,7 @@ export function CompanyStep({ form, errors, update }: StepProps) {
             autoComplete="name"
             value={form.contactName}
             error={errors.contactName}
+            aria-invalid={errors.contactName ? true : undefined}
             onChange={(e) => update({ contactName: e.target.value }, 'contactName')}
           />
         </div>
@@ -39,6 +40,7 @@ export function CompanyStep({ form, errors, update }: StepProps) {
           autoComplete="organization-title"
           value={form.position}
           error={errors.position}
+          aria-invalid={errors.position ? true : undefined}
           onChange={(e) => update({ position: e.target.value }, 'position')}
         />
         <PhoneInput
@@ -49,6 +51,7 @@ export function CompanyStep({ form, errors, update }: StepProps) {
           clearableCountryCode={false}
           value={form.phone}
           error={errors.phone}
+          aria-invalid={errors.phone ? true : undefined}
           hint={errors.phone ? undefined : 'Позвоним, только если не сможем связаться через кабинет'}
           onChange={(e) => update({ phone: e.target.value }, 'phone')}
         />

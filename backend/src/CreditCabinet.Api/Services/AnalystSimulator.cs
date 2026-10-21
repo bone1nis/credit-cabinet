@@ -19,7 +19,8 @@ public sealed class AnalystSimulator(
     {
         if (app.Status != ApplicationStatus.ManualReview || app.AiDraft is not { } draft) return false;
         var outcome = AiDraftMapper.ToOutcome(draft);
-        var errors = ApplicationValidator.ValidateDecision(app.Form, catalog.Require(app.Product), outcome);
+        var now = clock.GetUtcNow().UtcDateTime;
+        var errors = DecisionValidation.Validate(app, catalog.Require(app.Product), outcome, rules.Value, now);
         if (errors.Count > 0)
         {
             log.LogWarning("Симулятор пропустил заявку {Number}: черновик не прошёл проверку ({Problems})",
@@ -27,7 +28,7 @@ public sealed class AnalystSimulator(
             return false;
         }
         var source = draft.Source == "llm" ? "черновик ИИ" : "черновик по правилам";
-        app.ApplyOutcome(outcome, $"{Actor} ({source})", rules.Value, clock.GetUtcNow().UtcDateTime);
+        app.ApplyOutcome(outcome, $"{Actor} ({source})", rules.Value, now);
         return true;
     }
 }

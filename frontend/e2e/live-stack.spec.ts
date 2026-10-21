@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 
 // Настоящие frontend + API + PostgreSQL. Нет page.route и локального mock-хранилища.
-test('Docker HTTP: ручное заполнение, реальные файлы, решение сотрудника и выдача', async ({ page, baseURL }) => {
+test('Docker HTTP: what-if, реальные файлы, проверенные условия и выдача', async ({ page, baseURL }) => {
   expect(new URL(baseURL!).hostname).toMatch(/^(localhost|127\.0\.0\.1)$/)
   await page.goto('/client')
   await expect(page.getByRole('heading', { name: 'Заявки на кредит' })).toBeVisible()
@@ -18,6 +18,37 @@ test('Docker HTTP: ручное заполнение, реальные файл�
   await purpose.focus()
   await purpose.press('Space')
   await page.getByRole('textbox', { name: 'На что пойдут деньги' }).fill('Печь и тестомес для второго цеха')
+  const id = new URL(page.url()).pathname.split('/')[3]
+  const calculation = (amount: number, term: number) => page.waitForResponse(response => {
+    if (!response.url().endsWith(`/api/applications/${id}/what-if`) || response.status() !== 200) return false
+    const body = response.request().postDataJSON()
+    return body.amount === amount && body.term === term
+  })
+  const login = await page.request.post('/api/auth/login', { data: { email: 'client@demo.local', password: 'client-demo' } })
+  expect(login.ok()).toBeTruthy()
+  const headers = { Authorization: `Bearer ${(await login.json()).accessToken}` }
+  const snapshot = async () => {
+    const response = await page.request.get(`/api/applications/${id}`, { headers })
+    expect(response.ok()).toBeTruthy()
+    return response.json()
+  }
+  // Первый шаг без финансов: реальный backend возвращает платёж, но не выдумывает нагрузку/оценку.
+  const preliminary = calculation(4500000, 36)
+  await page.getByRole('button', { name: 'Сохранить черновик', exact: true }).click()
+  const preview = await (await preliminary).json()
+  expect(preview.scoring).toBeNull()
+  expect(preview.debtLoad).toBeNull()
+  expect(preview.monthlyPayment).toBe(164952)
+  const summary = page.getByLabel('Ваша заявка', { exact: true })
+  await expect(summary).toContainText('Недостаточно данных для расчёта нагрузки')
+  const beforePreview = await snapshot()
+  const smallerPreview = calculation(2000000, 24)
+  await page.getByLabel('Сумма кредита', { exact: true }).fill('2000000')
+  await page.getByLabel('Срок', { exact: true }).fill('24')
+  expect((await (await smallerPreview).json()).monthlyPayment).toBe(100817)
+  expect(await snapshot()).toEqual(beforePreview)
+  await page.getByLabel('Сумма кредита', { exact: true }).fill('4500000')
+  await page.getByLabel('Срок', { exact: true }).fill('36')
   await page.getByRole('button', { name: 'Далее', exact: true }).click()
   await page.getByLabel('ИНН организации или ИП', { exact: true }).fill('7701234567')
   await page.getByRole('button', { name: /Найти/ }).click()
@@ -31,22 +62,59 @@ test('Docker HTTP: ручное заполнение, реальные файл�
   await page.getByLabel('Остаток долга по кредитам и лизингу', { exact: true }).fill('800000')
   await page.getByLabel('Платежи по ним в месяц', { exact: true }).fill('45000')
   await page.getByRole('button', { name: 'Далее', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Документы', exact: true })).toBeVisible()
+  // Возврат с сохранёнными финансами: нагрузка реально меняется, сама заявка остаётся прежней.
+  const loaded = calculation(4500000, 36)
+  await page.getByText('Параметры', { exact: true }).click()
+  const heavy = await (await loaded).json()
+  // Источники обогащения получаем при отправке, полные финансы ещё не дают оценки риска.
+  expect(heavy.scoring).toBeNull()
+  expect(heavy.needsAnalyst).toBe(true)
+  expect(heavy.counterAmount).toBeNull()
+  expect(heavy.debtLoad).toBeGreaterThan(0.35)
+  await expect(summary).toContainText('Высокая нагрузка, банк может изменить условия')
+  const beforeFull = await snapshot()
+  const affordable = calculation(2000000, 24)
+  await page.getByLabel('Сумма кредита', { exact: true }).fill('2000000')
+  await page.getByLabel('Срок', { exact: true }).fill('24')
+  const affordableResult = await (await affordable).json()
+  expect(affordableResult.debtLoad).toBeLessThanOrEqual(0.35)
+  await expect(summary).toContainText('В пределах нормы')
+  expect(await snapshot()).toEqual(beforeFull)
+  const restore = calculation(4500000, 36)
+  await page.getByLabel('Сумма кредита', { exact: true }).fill('4500000')
+  await page.getByLabel('Срок', { exact: true }).fill('36')
+  await restore
+  await page.getByText('Документы', { exact: true }).click()
   for (const key of ['invoice', 'statement']) {
     await page.getByTestId(`file-input-${key}`).setInputFiles({ name: `${key}.pdf`, mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4\nSynthetic integration file\n%%EOF') })
     await expect(page.getByText(`${key}.pdf`, { exact: true })).toBeVisible()
+    await expect(page.locator('.doc-slot').filter({ hasText: `${key}.pdf` }).getByRole('button', { name: 'скачать', exact: true })).toBeVisible()
   }
   await page.getByRole('button', { name: 'Далее', exact: true }).click()
   await page.getByText(/Подтверждаю, что данные достоверны/).click()
   await page.getByRole('button', { name: 'Отправить заявку', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Заявку рассматривает специалист банка' })).toBeVisible()
-  const id = new URL(page.url()).pathname.split('/')[3]
+  expect((await snapshot()).scoring).not.toBeNull()
+  const evaluatedResponse = await page.request.post(`/api/applications/${id}/what-if`, {
+    headers, data: { amount: 2000000, term: 24 },
+  })
+  expect(evaluatedResponse.ok()).toBeTruthy()
+  expect((await evaluatedResponse.json()).scoring).not.toBeNull()
   await page.getByRole('tab', { name: 'Сотрудник банка', exact: true }).click()
   await expect(page).toHaveURL(new RegExp(`/bank/applications/${id}$`))
-  await page.getByRole('button', { name: 'Одобрить', exact: true }).click()
-  await page.getByRole('dialog').getByRole('textbox').fill('Одобрено на запрошенных условиях после проверки документов.')
-  await page.getByRole('dialog').getByRole('button', { name: /Одобрить|Отправить/ }).click()
+  await page.getByRole('button', { name: 'Предложить другие условия', exact: true }).click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByLabel('Сумма', { exact: true }).fill('3700000')
+  await dialog.getByLabel('Срок, мес.', { exact: true }).fill('48')
+  const reason = dialog.getByRole('radio', { name: 'Высокая долговая нагрузка', exact: true })
+  await reason.focus()
+  await reason.press('Space')
+  await dialog.getByLabel('Комментарий для клиента', { exact: true }).fill('Предлагаем проверенные условия с меньшей суммой и посильным платежом.')
+  await dialog.getByRole('button', { name: 'Отправить клиенту', exact: true }).click()
+  await expect(dialog).toHaveCount(0)
   await page.getByRole('tab', { name: 'Клиент', exact: true }).click()
-  await expect(page.getByRole('heading', { name: 'Банк одобрил заявку', exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Банк предлагает другие условия', exact: true })).toBeVisible()
   await page.getByRole('button', { name: 'Принять предложение', exact: true }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'Принять', exact: true }).click()
   await page.getByRole('link', { name: 'Перейти к заявке', exact: true }).click()

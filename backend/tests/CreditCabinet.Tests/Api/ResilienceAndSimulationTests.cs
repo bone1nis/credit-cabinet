@@ -1,10 +1,13 @@
 using System.Net;
 using CreditCabinet.Api.Contracts;
+using CreditCabinet.Api.Data;
 using CreditCabinet.Api.Integrations;
 using CreditCabinet.Api.Integrations.Stubs;
 using CreditCabinet.Api.Services;
 using CreditCabinet.Domain;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.EntityFrameworkCore;
+using System.Text.Json;
 
 namespace CreditCabinet.Tests.Api;
 
@@ -130,6 +133,40 @@ public class ResilienceTests
 
 public class SimulationTests
 {
+    [Theory]
+    [InlineData(DecisionKind.Approve, false)]
+    [InlineData(DecisionKind.CounterOffer, false)]
+    [InlineData(DecisionKind.CounterOffer, true)]
+    public async Task Simulator_endpoint_does_not_apply_an_unverified_saved_draft(DecisionKind kind, bool overdue)
+    {
+        using var app = new TestApp();
+        var client = await app.ClientAsync();
+        var analyst = await app.AnalystAsync();
+        var submitted = await Scenario.SubmitAsync(client);
+        await app.WithScopeAsync(async services =>
+        {
+            var db = services.GetRequiredService<AppDbContext>();
+            var entity = await db.Applications.SingleAsync(a => a.Id == submitted.Id);
+            if (overdue) entity.Enrichment!.CreditHistory!.CurrentOverdueDays = 91;
+            entity.SetAiDraft(new AiDraft
+            {
+                Source = "llm", Recommendation = kind, Amount = overdue ? 2_000_000 : 4_000_000,
+                Term = 48, OfferReason = OfferReason.Dti,
+                CommentForClient = "Сохранённый черновик должен пройти независимую проверку перед решением.",
+            });
+            await db.SaveChangesAsync();
+            return 0;
+        });
+        var path = $"/api/applications/{submitted.Id}";
+        var before = await (await analyst.GetAsync(path)).ReadAsync<ApplicationDto>();
+        var run = await (await analyst.SendAsync(HttpMethod.Post, "/api/simulator/run")).ReadAsync<SimulatorRunResponse>();
+        Assert.Equal(0, run.Processed);
+        var after = await (await analyst.GetAsync(path)).ReadAsync<ApplicationDto>();
+        Assert.Equal(ApplicationStatus.ManualReview, after.Status);
+        Assert.Null(after.Offer);
+        Assert.Equal(JsonSerializer.Serialize(before, TestApp.Json), JsonSerializer.Serialize(after, TestApp.Json));
+    }
+
     [Fact]
     public async Task Analyst_simulator_takes_the_ai_draft_and_the_client_sees_the_result()
     {

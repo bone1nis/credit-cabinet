@@ -47,6 +47,11 @@ public sealed record AiDraftDto(
 /// <summary>Автоматическая обработка задерживается: внешний сервис недоступен, backend повторит попытку.</summary>
 public sealed record ProcessingDto(string Message, int Attempts, DateTime NextAttemptAt);
 
+public sealed record NavigatorObstacleDto(string Code, string Category, string Confirmation,
+    IReadOnlyList<string> Fields, object? Period, string Message);
+public sealed record NavigatorDto(Guid Revision, DateTime CalculatedAt, string State, string OriginalRequestStatus,
+    IReadOnlyList<NavigatorObstacleDto> Obstacles, string CandidateState, IReadOnlyList<object> Candidates);
+
 public sealed record ApplicationDto(
     Guid Id,
     string Number,
@@ -70,7 +75,8 @@ public sealed record ApplicationDto(
     EnrichmentDto? Enrichment,
     AiDraftDto? AiDraft,
     ProcessingDto? Processing,
-    List<string>? DecisionTrace);
+    List<string>? DecisionTrace,
+    NavigatorDto? Navigator = null);
 
 public sealed record DraftRequest(
     string Product, ApplicationFormDto Form, Dictionary<string, AttachmentDto>? Documents, int Step, int MaxStep);
@@ -94,7 +100,7 @@ public sealed record CreditPolicyDto(double MaxDebtLoad);
 public sealed record WhatIfRequest(long Amount, int Term);
 
 public sealed record WhatIfResponse(
-    ScoringDto Scoring,
+    ScoringDto? Scoring,
     DecisionKind? Outlook,
     bool NeedsAnalyst,
     long? CounterAmount,

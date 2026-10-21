@@ -4,7 +4,7 @@ namespace CreditCabinet.Api.Contracts;
 
 public static class ApplicationMapper
 {
-    public static ApplicationDto ToDto(LoanApplication a, Guid viewerId) => new(
+    public static ApplicationDto ToDto(LoanApplication a, Guid viewerId, NavigatorDto? navigator = null) => new(
         a.Id,
         a.Number,
         a.OwnerUserId == viewerId ? "client" : "other",
@@ -26,7 +26,7 @@ public static class ApplicationMapper
         a.Enrichment is { } e ? ToDto(e) : null,
         a.AiDraft is { } ai ? ToDto(ai) : null,
         a.Processing is { } p ? new ProcessingDto(p.Message, p.Attempts, p.NextAttemptAt) : null,
-        a.DecisionTrace.Count > 0 ? a.DecisionTrace : null);
+        a.DecisionTrace.Count > 0 ? a.DecisionTrace : null, navigator);
 
     public static ApplicationFormDto ToDto(ApplicationForm f) => new(
         f.Amount, f.Term, f.Purpose, f.What, f.Inn, f.Company is { } c ? ToDto(c) : null,
