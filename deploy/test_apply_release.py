@@ -31,6 +31,39 @@ class ApplyReleaseTests(unittest.TestCase):
             self.assertNotIn(' up ', trace.read_text())
             self.assertEqual(os.readlink(root / 'current'), str(previous))
 
+    def test_failed_health_after_restart_does_not_mark_release_current(self):
+        with tempfile.TemporaryDirectory(prefix='alpha-restart-check-') as temporary:
+            root = Path(temporary)
+            release = root / 'releases/candidate'
+            (release / 'deploy').mkdir(parents=True)
+            (release / 'deploy/compose.vps.yml').write_text('services: {}')
+            (root / '.env.vps').write_text('synthetic test env')
+            previous = root / 'releases/previous'
+            (root / 'current').symlink_to(previous)
+            tools = root / 'tools'
+            tools.mkdir()
+            docker = tools / 'docker'
+            docker.write_text('''#!/bin/sh
+printf "%s\\n" "$*" >> "$TRACE_FILE"
+case "$*" in
+  *"restart frontend") touch "$RESTART_MARKER";;
+  *" up "*) if test -f "$RESTART_MARKER"; then exit 17; fi;;
+esac
+''')
+            docker.chmod(0o755)
+            curl = tools / 'curl'
+            curl.write_text('#!/bin/sh\nprintf "unexpected curl\\n" >> "$TRACE_FILE"\n')
+            curl.chmod(0o755)
+            trace = root / 'trace'
+            env = {**os.environ, 'DEPLOY_ROOT': str(root), 'TRACE_FILE': str(trace),
+                   'RESTART_MARKER': str(root / 'restarted'),
+                   'PATH': str(tools) + os.pathsep + os.environ['PATH']}
+            result = subprocess.run(['bash', str(SCRIPT), str(release)], env=env, capture_output=True, text=True)
+            self.assertEqual(result.returncode, 17)
+            self.assertIn('restart frontend', trace.read_text())
+            self.assertNotIn('unexpected curl', trace.read_text())
+            self.assertEqual(os.readlink(root / 'current'), str(previous))
+
     def test_rejects_directory_outside_release_root(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)

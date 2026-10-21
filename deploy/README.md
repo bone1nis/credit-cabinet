@@ -72,9 +72,10 @@ docker compose --env-file /opt/alpha-hack/.env.vps -f "$release_dir/deploy/compo
 ```sh
 docker compose --env-file /opt/alpha-hack/.env.vps -f "$release_dir/deploy/compose.vps.yml" build backend
 docker compose --env-file /opt/alpha-hack/.env.vps -f "$release_dir/deploy/compose.vps.yml" build frontend
-docker compose --env-file /opt/alpha-hack/.env.vps -f "$release_dir/deploy/compose.vps.yml" up -d --wait
+docker compose --env-file /opt/alpha-hack/.env.vps -f "$release_dir/deploy/compose.vps.yml" up -d --wait --wait-timeout 180
 docker compose --env-file /opt/alpha-hack/.env.vps -f "$release_dir/deploy/compose.vps.yml" restart frontend
-curl --fail http://127.0.0.1/health
+docker compose --env-file /opt/alpha-hack/.env.vps -f "$release_dir/deploy/compose.vps.yml" up -d --wait --wait-timeout 180
+curl --fail --retry 10 --retry-delay 2 --retry-all-errors --connect-timeout 5 --max-time 10 --retry-max-time 60 http://127.0.0.1/health
 ln -sfnT "$release_dir" /opt/alpha-hack/current
 ```
 
