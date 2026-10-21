@@ -112,7 +112,7 @@ docker compose --env-file /opt/alpha-hack/.env.vps -f /opt/alpha-hack/current/de
 
 У workflow только чтение репозитория, публикация не запускается из PR; `.env.vps` не передаётся в Actions. Одна выкладка выполняется за раз. Если сборка не прошла, `apply_release.sh` не начинает `up` и не меняет ссылку current; если ошибка после переключения контейнеров, workflow завершается с ошибкой, возврат кода — по разделу выше. Это не транзакционный откат БД.
 
-Состояние на этапе 5: YAML/Bash и локальные проверки подготовлены; настройки GitHub secrets, первый запуск Actions и SSH-публикация не подтверждены. gh CLI и подключённого GitHub-инструмента в сессии нет. Нельзя объявлять CD успешно выполненным по одному файлу workflow. После публикации коммита и настройки secrets Run workflow выполняет конкретную выкладку; в этой сессии коммит/push/Run workflow не выполнялись.
+Состояние после первого запуска Actions: frontend (19 e2e), backend (106 тестов) и проверки доставки прошли. Integration остановилась на первом входе с nginx 502: корневой Compose ещё не проверял готовность HTTP. Добавлены healthcheck frontend через `/health` (проверяет и API), ограниченное ожидание готовности и логи стека при сбое. Для подтверждения публикации нужен новый успешный Actions-run; SSH-публикация в этом запуске не выполнялась.
 
 Официальные справки: [workflow syntax](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax) и [Actions secrets](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-secrets).
 

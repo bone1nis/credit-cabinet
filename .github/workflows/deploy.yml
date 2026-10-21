@@ -66,14 +66,19 @@ jobs:
           set -euo pipefail
           docker compose -p alpha-ci build backend
           docker compose -p alpha-ci build frontend
-          docker compose -p alpha-ci up -d --wait
+          docker compose -p alpha-ci up -d --wait --wait-timeout 180
       - name: Verify outcomes, file bytes and restart persistence
         run: |
           set -euo pipefail
           python3 deploy/smoke_api.py --base-url http://localhost:8081 --record "$RUNNER_TEMP/alpha-state.json"
           docker compose -p alpha-ci restart
-          docker compose -p alpha-ci up -d --wait
+          docker compose -p alpha-ci up -d --wait --wait-timeout 180
           python3 deploy/smoke_api.py --base-url http://localhost:8081 --verify-state "$RUNNER_TEMP/alpha-state.json"
+      - name: Show disposable stack diagnostics on failure
+        if: failure()
+        run: |
+          docker compose -p alpha-ci ps -a
+          docker compose -p alpha-ci logs --no-color --tail=100 backend frontend db
       - name: Remove only disposable CI stack
         if: always()
         run: docker compose -p alpha-ci down --volumes

@@ -128,7 +128,7 @@ Backend — C# / ASP.NET Core ([`../backend`](../backend/README.md)), контр
 
 ## CI/CD
 
-[`.github/workflows/frontend.yml`](../.github/workflows/frontend.yml) на каждый push и pull request: `pnpm install --frozen-lockfile`, lint, typecheck, unit-тесты, e2e, сборка; `dist` сохраняется артефактом. Публикация полного продукта подготовлена в [deploy.yml](../.github/workflows/deploy.yml): отдельные проверки обеих частей, ZIP и SSH на VPS; нужны Actions secrets из [deploy/README.md](../deploy/README.md#публикация-из-github-actions). Первый реальный запуск CD ещё не выполнен. `VITE_API_BASE_URL` задаёт адрес API (по умолчанию `/api`, как Docker/VPS). Для SPA на статике нужен fallback всех путей на `index.html` (в `Dockerfile` это делает `nginx.conf`, он же проксирует `/api` на backend).
+[`.github/workflows/frontend.yml`](../.github/workflows/frontend.yml) на каждый push и pull request: `pnpm install --frozen-lockfile`, lint, typecheck, unit-тесты, e2e, сборка; `dist` сохраняется артефактом. Публикация полного продукта подготовлена в [deploy.yml](../.github/workflows/deploy.yml): отдельные проверки обеих частей, ZIP и SSH на VPS; нужны Actions secrets из [deploy/README.md](../deploy/README.md#публикация-из-github-actions). Первый запуск остановился на integration до публикации; frontend-проверки прошли. `VITE_API_BASE_URL` задаёт адрес API (по умолчанию `/api`, как Docker/VPS). Для SPA на статике нужен fallback всех путей на `index.html` (в `Dockerfile` это делает `nginx.conf`, он же проксирует `/api` на backend).
 
 ## Автозаполнение из выписки
 

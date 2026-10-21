@@ -124,7 +124,7 @@ pnpm preview                    # обычно http://localhost:4173
 
 ## CI/CD
 
-[`.github/workflows/frontend.yml`](.github/workflows/frontend.yml) и [`.github/workflows/backend.yml`](.github/workflows/backend.yml) проверяют и собирают frontend и backend на каждый push и pull request. Добавлен [deploy-vps](.github/workflows/deploy.yml): push в main или ручной запуск → проверки frontend/backend → ZIP → SSH на известный VPS → Docker build/up/health. Для выполнения нужны GitHub Actions secrets VPS_SSH_KEY и VPS_KNOWN_HOSTS; пользователь сообщил, что оба секрета добавлены; первый запуск ещё не проверен. Локальный ключ на Mac не становится секретом runner автоматически. Workflow подготовлен, но ещё не запущен/опубликован. Настройка — [deploy/README.md](deploy/README.md#публикация-из-github-actions).
+[`.github/workflows/frontend.yml`](.github/workflows/frontend.yml) и [`.github/workflows/backend.yml`](.github/workflows/backend.yml) проверяют и собирают frontend и backend на каждый push и pull request. Добавлен [deploy-vps](.github/workflows/deploy.yml): push в main или ручной запуск → проверки frontend/backend → ZIP → SSH на известный VPS → Docker build/up/health. Для выполнения нужны GitHub Actions secrets VPS_SSH_KEY и VPS_KNOWN_HOSTS; пользователь сообщил, что оба секрета добавлены; первый запуск остановился на integration до публикации. Локальный ключ на Mac не становится секретом runner автоматически. Проверка готовности API в Compose исправлена; успешную публикацию нужно подтвердить следующим запуском. Настройка — [deploy/README.md](deploy/README.md#публикация-из-github-actions).
 
 ## Функция с документами
 
