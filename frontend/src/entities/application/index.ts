@@ -5,7 +5,6 @@ export {
   finishedStatuses,
   analystDeclineReasons,
   formSteps,
-  goals,
   offerReasons,
   productOrder,
   products,
@@ -19,6 +18,7 @@ export {
   companyAge,
   debtLoad,
   monthlyNetFlow,
+  applicationRate,
   requestedPayment,
 } from './model/calc'
 export { COMMENT_MIN, splitServerFields, validateDecision, validateStep } from './model/validation'
@@ -48,12 +48,15 @@ export type {
   OfferResponse,
   ProductId,
 } from './model/types'
-export { ACCEPTED_EXTENSIONS, MAX_FILE_SIZE, checkFile } from './api/file-repository'
+export { ACCEPTED_EXTENSIONS, MAX_FILE_SIZE, STATEMENT_EXTENSIONS, checkFile } from './api/file-repository'
 export { allocateApplicationId, fileRepository, supportsAiDraft } from './api'
 export { loadCatalog } from './api/catalog'
 export { HistoryList } from './ui/HistoryList'
 export { StatusBadge } from './ui/StatusBadge'
+export { RateBreakdown } from './ui/RateBreakdown'
 export { extractStatement } from './api/statement'
+export { HINT_MIN_CONFIDENCE, recommendProduct } from './api/recommend'
+export type { ProductHint } from './api/recommend'
 export { calculateWhatIf } from './api/what-if'
 export type { WhatIfResponse } from './api/what-if'
 export { statementPatch } from './model/statement'

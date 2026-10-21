@@ -71,3 +71,7 @@
 | reportlab | BSD-3-Clause | Создание PDF |
 | pypdf | BSD-3-Clause | Проверка текстового слоя |
 | matplotlib (только шрифт DejaVu Sans) | PSF-подобная; DejaVu — свободная лицензия Bitstream Vera/Public Domain | Кириллица в PDF; встроено подмножество шрифта |
+
+## Разбор выписки формата обмена 1С
+
+Реализован собственным кодом (`ClientBankStatementParser`) по публичному описанию текстового формата обмена «1CClientBankExchange»; сторонние библиотеки не добавлялись. Кодировки Windows-1251/cp866 подключаются через `System.Text.Encoding.CodePages` из состава .NET (MIT). Демонстрационный файл `demo-documents/statement-1c.txt` — полностью синтетический.

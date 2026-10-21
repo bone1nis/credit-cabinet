@@ -27,7 +27,7 @@ public class ManualDecisionTests
         await AssertUnchanged(analyst, submitted);
 
         var valid = new DecisionRequest(DecisionKind.CounterOffer, "Предлагаем проверенные условия с посильным платежом",
-            3_700_000, 48, OfferReason.Dti, null, null);
+            3_600_000, 48, OfferReason.Dti, null, null);
         var offered = await (await analyst.SendAsync(HttpMethod.Post, path, valid, submitted.Version, "decision-key")).ReadAsync<ApplicationDto>();
         Assert.Equal(ApplicationStatus.CounterOffer, offered.Status);
         var replay = await (await analyst.SendAsync(HttpMethod.Post, path, valid, submitted.Version, "decision-key")).ReadAsync<ApplicationDto>();
@@ -60,7 +60,7 @@ public class ManualDecisionTests
         var analyst = await app.AnalystAsync();
         var submitted = await Scenario.SubmitAsync(client);
         var request = new DecisionRequest(DecisionKind.CounterOffer, "Проверяем ограничение суммы относительно выручки",
-            3_700_000, 48, OfferReason.Revenue, null, null);
+            3_600_000, 48, OfferReason.Revenue, null, null);
         var error = await (await analyst.SendAsync(HttpMethod.Post, $"/api/applications/{submitted.Id}/decision", request, submitted.Version)).ErrorAsync(400);
         Assert.Contains("Сумма к выручке", error.Fields!["conditions"]);
         await AssertUnchanged(analyst, submitted);

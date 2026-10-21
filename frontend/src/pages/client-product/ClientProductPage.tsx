@@ -1,22 +1,24 @@
 import { useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 import { Button } from '@alfalab/core-components-button'
-import { Radio } from '@alfalab/core-components-radio'
+import { Input } from '@alfalab/core-components-input'
 import { Status } from '@alfalab/core-components-status'
-import { Tag } from '@alfalab/core-components-tag'
+import { Radio } from '@alfalab/core-components-radio'
 import { Typography } from '@alfalab/core-components-typography'
 import { ChevronLeftMIcon } from '@alfalab/icons-glyph/ChevronLeftMIcon'
 import {
   applicationCommands,
   allocateApplicationId,
-  goals,
+  HINT_MIN_CONFIDENCE,
+  recommendProduct,
+  type ProductHint,
   productOrder,
   products,
   useApplication,
   type ProductId,
 } from '@/entities/application'
 import { useOperation } from '@/shared/lib'
-import { Card, FieldError, Hint, Page, PageHead, SubTitle, useLinkProps } from '@/shared/ui'
+import { Card, FieldError, Hint, Note, Page, PageHead, SubTitle, useLinkProps } from '@/shared/ui'
 import './client-product.css'
 
 export function ClientProductPage() {
@@ -26,16 +28,30 @@ export function ClientProductPage() {
   const link = useLinkProps()
   const { application: draft } = useApplication(draftId)
 
-  const [goal, setGoal] = useState<ProductId | null>(null)
   const [picked, setPicked] = useState<ProductId | null>(null)
   const [showError, setShowError] = useState(false)
+  const [what, setWhat] = useState('')
+  const [hint, setHint] = useState<ProductHint | null>(null)
+  const [hintMiss, setHintMiss] = useState(false)
   const selected = picked ?? draft?.product ?? null
+
+  const suggest = useOperation(async () => {
+    const text = what.trim()
+    setHint(null)
+    setHintMiss(false)
+    if (text.length < 3) throw new Error('Опишите цель в нескольких словах')
+    const result = await recommendProduct(text)
+    if (result.confidence >= HINT_MIN_CONFIDENCE && products[result.productCode]) setHint(result)
+    else setHintMiss(true)
+  })
+  const hinted = hint?.productCode ?? null
 
   const change = useOperation(async (operationId, product: ProductId) => {
     if (!draft) {
       if (draftId) throw new Error('Дождитесь загрузки черновика. Если он недоступен, вернитесь к списку заявок.')
       const id = await allocateApplicationId()
-      void navigate(`/client/applications/${id}/edit?product=${product}`)
+      const description = what.trim().slice(0, 300)
+      void navigate(`/client/applications/${id}/edit?product=${product}${description ? `&what=${encodeURIComponent(description)}` : ''}`)
       return
     }
     if (draft.product !== product) {
@@ -63,22 +79,45 @@ export function ClientProductPage() {
       </Button>
       <PageHead
         title="Выберите кредит"
-        subtitle="Условия получены от банка. В прототипе используются демонстрационные тарифы."
+        subtitle="Выберите один продукт — сменить его можно при заполнении заявки. Тарифы демонстрационные."
       />
 
-      <Card className="product__goals">
-        <div>
-          <SubTitle>На что нужны деньги?</SubTitle>
-          <Hint>Подскажем подходящий продукт. Можно сразу выбрать его ниже.</Hint>
-        </div>
-        <div className="product__chips" role="group" aria-label="Цель">
-          {goals.map((g) => (
-            <Tag key={g.productId} size={40} shape="rounded" checked={goal === g.productId} onClick={() => setGoal(goal === g.productId ? null : g.productId)} aria-pressed={goal === g.productId}>
-              {g.label}
-            </Tag>
-          ))}
-        </div>
-      </Card>
+      {!draftId && (
+        <Card className="product__hint">
+          <div>
+            <SubTitle>На что нужны деньги? (необязательно)</SubTitle>
+            <Hint>Подскажем подходящий продукт и перенесём описание в заявку. Выбор остаётся за вами.</Hint>
+          </div>
+          <div className="row-wrap">
+            <div className="product__hint-input">
+              <Input
+                block
+                size={56}
+                label="Опишите цель"
+                value={what}
+                maxLength={300}
+                onChange={(e) => setWhat(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') void suggest.run()
+                }}
+              />
+            </div>
+            <Button view="secondary" size={56} loading={suggest.pending} onClick={() => void suggest.run()}>
+              Подобрать продукт
+            </Button>
+          </div>
+          <FieldError>{suggest.error ?? undefined}</FieldError>
+          <div role="status">
+            {hint && (
+              <Note>
+                <b>Подходит: {products[hint.productCode].name}.</b> {hint.reason}.{' '}
+                {hint.source === 'stub' ? 'Подсказка по ключевым словам (демонстрация), не оценка заявки.' : 'Это подсказка, не одобрение.'}
+              </Note>
+            )}
+            {hintMiss && <Hint>Не удалось определить продукт по описанию — выберите ниже вручную.</Hint>}
+          </div>
+        </Card>
+      )}
 
       <div className="product__grid" role="radiogroup" aria-label="Продукт">
         {productOrder.map((id) => {
@@ -108,9 +147,9 @@ export function ClientProductPage() {
                     </Typography.Text>
                   }
                 />
-                {goal === id && (
+                {hinted === id && (
                   <Status view="muted-alt" color="green" uppercase={false} className="cabinet-status-green">
-                    Подходит под цель
+                    Подходит под описание
                   </Status>
                 )}
               </div>
@@ -145,9 +184,6 @@ export function ClientProductPage() {
         <Button view="accent" size={56} loading={change.pending} onClick={next}>
           Продолжить
         </Button>
-        <Typography.Text view="primary-medium" color="secondary">
-          {selected ? `Выбрано: ${products[selected].name}` : 'Продукт можно будет сменить при заполнении'}
-        </Typography.Text>
       </div>
     </Page>
   )

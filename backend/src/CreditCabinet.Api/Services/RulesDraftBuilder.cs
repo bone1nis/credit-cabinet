@@ -13,7 +13,8 @@ public static class RulesDraftBuilder
     public static AiDraft Build(LoanApplication app, LoanProduct product, DecisionRules rules, DateTime now)
     {
         var form = app.Form;
-        var payment = LoanMath.RequestedPayment(form, product);
+        var priced = ApplicationFacts.Priced(app, product, rules, now);
+        var payment = LoanMath.RequestedPayment(form, priced);
         var load = LoanMath.DebtLoad(payment, form);
         var ratio = LoanMath.AmountToRevenue(form);
         var overLoad = load is null || load > rules.MaxDebtLoad;
@@ -43,7 +44,7 @@ public static class RulesDraftBuilder
             draft.Verify.Add("Нет оценки риска — допустимость условий не подтверждена");
             return Unconfirmed(draft);
         }
-        var input = ApplicationFacts.BuildDecisionInput(app, product, scoring, now);
+        var input = ApplicationFacts.BuildDecisionInput(app, product, scoring, now, rules: rules);
         var decision = DecisionEngine.Decide(input, rules);
         if (decision.Outcome is { Kind: DecisionKind.Decline } decline)
         {
@@ -57,7 +58,7 @@ public static class RulesDraftBuilder
 
         if (overLoad || overRevenue)
         {
-            var (amount, term) = LoanMath.SuggestCounterOffer(form, product, rules.MaxDebtLoad);
+            var (amount, term) = LoanMath.SuggestCounterOffer(form, priced, rules.MaxDebtLoad);
             var violations = DecisionEngine.ValidateCandidate(input, rules, amount, term, forAnalyst: true);
             if (amount < (form.Amount ?? 0) && amount >= product.MinAmount && violations.Count == 0)
             {

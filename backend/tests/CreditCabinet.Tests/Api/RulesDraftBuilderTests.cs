@@ -7,17 +7,17 @@ namespace CreditCabinet.Tests.Api;
 public class RulesDraftBuilderTests
 {
     [Theory]
-    [InlineData(64)]
-    [InlineData(80)]
-    public void Affordable_candidate_is_a_draft_for_the_analyst(int score)
+    [InlineData(64, 3_600_000)] // пограничная зона: ставка 21%
+    [InlineData(80, 3_800_000)] // высокая зона: ставка 18%
+    public void Affordable_candidate_is_a_draft_for_the_analyst(int score, long expectedAmount)
     {
         var app = Application(score);
         var draft = Build(app);
         Assert.Equal(DecisionKind.CounterOffer, draft.Recommendation);
-        Assert.Equal(3_700_000, draft.Amount);
+        Assert.Equal(expectedAmount, draft.Amount);
         Assert.Equal(48, draft.Term);
         Assert.Empty(DecisionEngine.ValidateCandidate(
-            ApplicationFacts.BuildDecisionInput(app, TestData.Equipment, app.Scoring!, TestData.Now),
+            ApplicationFacts.BuildDecisionInput(app, TestData.Equipment, app.Scoring!, TestData.Now, rules: new DecisionRules()),
             new DecisionRules(), draft.Amount!.Value, draft.Term!.Value, forAnalyst: true));
         if (score == 64) Assert.Contains(draft.Verify, v => v.Contains("Пограничная оценка"));
         Assert.Equal(ApplicationStatus.Draft, app.Status); // построение подсказки не принимает решение

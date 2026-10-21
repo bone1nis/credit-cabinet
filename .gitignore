@@ -40,3 +40,8 @@
 /docs/ml-schemas/check_contract.py
 
 /docs/ml-schemas/fixture_server.py
+
+# Task handoffs, drafts and work notes; kept locally, not tracked.
+/COMMIT-NOTES.md
+/docs/CLAUDE-HANDOFF-*.md
+/docs/webinar-answers.md

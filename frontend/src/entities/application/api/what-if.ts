@@ -1,5 +1,5 @@
 import { request } from '@/shared/api'
-import type { BankDecision, Scoring } from '../model/types'
+import type { BankDecision, RateQuote, Scoring } from '../model/types'
 
 export interface WhatIfResponse {
   scoring: Scoring | null
@@ -11,6 +11,7 @@ export interface WhatIfResponse {
   debtLoad: number | null
   explanation: string
   trace: string[]
+  pricing?: RateQuote | null
 }
 
 export async function calculateWhatIf(id: string, amount: number, term: number, signal?: AbortSignal): Promise<WhatIfResponse> {

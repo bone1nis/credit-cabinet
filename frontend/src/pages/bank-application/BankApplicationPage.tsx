@@ -10,6 +10,7 @@ import {
   amountToRevenue,
   products,
   debtLoadLimit,
+  applicationRate,
   requestedPayment,
   debtLoad,
   useApplication,
@@ -60,7 +61,7 @@ export function BankApplicationPage() {
 
   const form = application.form
   const product = products[application.product]
-  const load = debtLoad(requestedPayment(form, application.product), form)
+  const load = debtLoad(requestedPayment(form, application.product, applicationRate(application, false)), form)
 
   if (application.status === 'draft') {
     return (

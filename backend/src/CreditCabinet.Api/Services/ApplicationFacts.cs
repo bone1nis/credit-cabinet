@@ -65,9 +65,23 @@ public static class ApplicationFacts
             reg.Status);
     }
 
-    public static DecisionInput BuildDecisionInput(
-        LoanApplication app, LoanProduct product, ScoringSnapshot? scoring, DateTime now, long? amount = null, int? term = null)
+    /// <summary>Ставка заявки по ценовой политике; при неполных данных помечена Complete=false.</summary>
+    public static RateQuote Quote(LoanApplication app, LoanProduct product, DecisionRules rules, DateTime now, ScoringSnapshot? scoring = null)
     {
+        var age = BusinessAge(app, now);
+        return PricingEngine.Quote(product.Rate, app.Form, age.Known ? age.Months : null, app.Scoring ?? scoring, rules);
+    }
+
+    /// <summary>Продукт со ставкой по ценовой политике — для расчёта платежа и нагрузки.</summary>
+    public static LoanProduct Priced(LoanApplication app, LoanProduct product, DecisionRules rules, DateTime now, ScoringSnapshot? scoring = null) =>
+        product with { Rate = Quote(app, product, rules, now, scoring).Rate };
+
+    /// <param name="rules">Если задан, продукт во входе получает ставку по ценовой политике — платёж и нагрузка считаются по ней.</param>
+    public static DecisionInput BuildDecisionInput(
+        LoanApplication app, LoanProduct product, ScoringSnapshot? scoring, DateTime now, long? amount = null, int? term = null,
+        DecisionRules? rules = null)
+    {
+        if (rules is not null) product = Priced(app, product, rules, now, scoring);
         var form = ApplicationFacts.Clone(app.Form);
         if (amount is not null) form.Amount = amount;
         if (term is not null) form.Term = term;

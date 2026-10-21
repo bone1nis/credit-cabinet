@@ -1,6 +1,6 @@
 import { products } from './catalog'
 import { plural } from '@/shared/lib'
-import type { ApplicationForm, ProductId } from './types'
+import type { Application, ApplicationForm, ProductId } from './types'
 
 /** Аннуитетный платёж. rate — годовая ставка (0.19). */
 export function annuityPayment(amount: number, termMonths: number, rate: number) {
@@ -27,8 +27,12 @@ export function amountToRevenue(form: ApplicationForm) {
   return form.revenue && form.amount ? form.amount / form.revenue : null
 }
 
-export const requestedPayment = (form: ApplicationForm, productId: ProductId) =>
-  annuityPayment(form.amount ?? 0, form.term ?? 0, products[productId].rate)
+export const requestedPayment = (form: ApplicationForm, productId: ProductId, rate: number = products[productId].rate) =>
+  annuityPayment(form.amount ?? 0, form.term ?? 0, rate)
+
+/** Ставка для расчётов по заявке: оффер → ставка заявки по политике банка → ставка каталога. */
+export const applicationRate = (application: Pick<Application, 'product' | 'offer' | 'pricing'>, preferOffer = true) =>
+  (preferOffer ? application.offer?.rate : null) ?? application.pricing?.rate ?? products[application.product].rate
 
 /** «5 лет 7 месяцев» по дате ДД.ММ.ГГГГ. Пустая строка, если дата не разобрана. */
 export function companyAge(registeredAt: string, now: Date = new Date()) {

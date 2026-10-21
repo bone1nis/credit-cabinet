@@ -136,7 +136,7 @@ public sealed class ApplicationPipeline(
 
     private async Task DecideAsync(LoanApplication app, LoanProduct product, DateTime now, CancellationToken ct)
     {
-        var input = ApplicationFacts.BuildDecisionInput(app, product, app.Scoring, now);
+        var input = ApplicationFacts.BuildDecisionInput(app, product, app.Scoring, now, rules: rules.Value);
         var result = DecisionEngine.Decide(input, rules.Value);
         app.SetNavigator(await NavigatorEvaluation.CaptureWithCandidateChecksAsync(app, product, rules.Value, scoring, now, ct));
         app.SetDecisionTrace(result.Trace);
@@ -144,7 +144,7 @@ public sealed class ApplicationPipeline(
             app.Advance(ApplicationStatus.ManualReview, RulesActor,
                 $"Направлена специалисту: {Lower(result.Trace[^1])}", now);
         else
-            app.ApplyOutcome(result.Outcome, RulesActor, rules.Value, now);
+            app.ApplyOutcome(result.Outcome, RulesActor, rules.Value, now, ApplicationFacts.Quote(app, product, rules.Value, now));
     }
 
     private void MarkUnavailable(LoanApplication app, string what, MlUnavailableException e, DateTime now)

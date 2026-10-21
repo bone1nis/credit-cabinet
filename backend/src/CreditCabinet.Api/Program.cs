@@ -157,9 +157,9 @@ if (extraction.Mode == "Http")
         c.BaseAddress = new Uri(extraction.BaseUrl);
         c.Timeout = TimeSpan.FromSeconds(extraction.TimeoutSeconds);
     });
-    services.AddTransient<IStatementExtractor>(sp => sp.GetRequiredService<StatementExtractionHttpClient>());
+    services.AddTransient<IStatementExtractor>(sp => new FormatAwareStatementExtractor(sp.GetRequiredService<StatementExtractionHttpClient>()));
 }
-else services.AddSingleton<IStatementExtractor, DisabledStatementExtractor>();
+else services.AddSingleton<IStatementExtractor>(new FormatAwareStatementExtractor(new DisabledStatementExtractor()));
 
 // ---------- Сервисы приложения ----------
 

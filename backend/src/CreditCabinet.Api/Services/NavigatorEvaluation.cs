@@ -10,7 +10,7 @@ public static class NavigatorEvaluation
 {
     public static NavigatorSnapshot Capture(LoanApplication app, LoanProduct product, DecisionRules rules, DateTime now) =>
         new(Guid.NewGuid(), now, InputFingerprint(app, now), PolicyFingerprint(product, rules),
-            DecisionEngine.Diagnose(ApplicationFacts.BuildDecisionInput(app, product, app.Scoring, now), rules));
+            DecisionEngine.Diagnose(ApplicationFacts.BuildDecisionInput(app, product, app.Scoring, now, rules: rules), rules));
 
     public static async Task<NavigatorSnapshot> CaptureWithCandidateChecksAsync(LoanApplication app, LoanProduct product,
         DecisionRules rules, IScoringClient scoring, DateTime now, CancellationToken ct)
@@ -21,7 +21,7 @@ public static class NavigatorEvaluation
             || snapshot.Diagnosis.Obstacles.Any(f => f.Confirmation == "unknown")
             || ApplicationFacts.BuildScoreRequest(app, now) is null)
             return snapshot;
-        var original = ApplicationFacts.BuildDecisionInput(app, product, app.Scoring, now);
+        var original = ApplicationFacts.BuildDecisionInput(app, product, app.Scoring, now, rules: rules);
         var candidates = DecisionEngine.EvaluateAlternatives(original, rules, forAnalyst: true);
         var checks = new List<CheckedAlternative>();
         try
@@ -32,7 +32,7 @@ public static class NavigatorEvaluation
                 var request = ApplicationFacts.BuildScoreRequest(app, now, candidate.Amount, candidate.Term);
                 if (request is null) return snapshot with { CandidateRiskState = "incomplete" };
                 var candidateScore = await scoring.ScoreAsync(request, ct);
-                var input = ApplicationFacts.BuildDecisionInput(app, product, candidateScore, now, candidate.Amount, candidate.Term);
+                var input = ApplicationFacts.BuildDecisionInput(app, product, candidateScore, now, candidate.Amount, candidate.Term, rules);
                 checks.Add(new(candidate.Kind, candidate.Amount, candidate.Term, candidateScore,
                     DecisionEngine.ValidateCandidate(input, rules, candidate.Amount, candidate.Term, forAnalyst: true)));
             }

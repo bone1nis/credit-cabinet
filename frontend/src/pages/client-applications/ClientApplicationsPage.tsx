@@ -11,6 +11,7 @@ import {
   isInProgress,
   needsClientAction,
   products,
+  stepProgress,
   useApplications,
   type Application,
 } from '@/entities/application'
@@ -40,7 +41,8 @@ const actionLabel: Partial<Record<Application['status'], string>> = {
 const note = (a: Application): string | null => {
   switch (a.status) {
     case 'draft':
-      return `Заполнено шагов: ${Math.max(0, a.maxStep - 1)} из 5`
+      // По фактическим данным, а не по тому, какие шаги открывались; пятый шаг — проверка и согласие.
+      return `Заполнено шагов: ${[1, 2, 3, 4].filter((n) => stepProgress(n, a.product, a.form, a.documents) === 'complete').length} из 4`
     case 'need_docs':
       return 'Банк запросил документы'
     case 'counter_offer':

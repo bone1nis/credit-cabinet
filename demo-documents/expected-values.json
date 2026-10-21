@@ -12,6 +12,12 @@
     "closingBalance": 1910000,
     "ownerWithdrawals": 3600000
   },
+  "statement-1c.txt": {
+    "revenue": 18000000,
+    "expenses": 12600000,
+    "paymentsPerMonth": 45000,
+    "source": "parser"
+  },
   "invoice.pdf": {
     "total": 4500000,
     "vat": 750000

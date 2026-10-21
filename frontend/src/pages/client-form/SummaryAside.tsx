@@ -3,7 +3,7 @@ import { ClockMIcon } from '@alfalab/icons-glyph/ClockMIcon'
 import { MinusCircleMIcon } from '@alfalab/icons-glyph/MinusCircleMIcon'
 import { Button } from '@alfalab/core-components-button'
 import { Plate } from '@alfalab/core-components-plate'
-import { debtLoadLimit, documentCatalog, requestedPayment, type ApplicationForm, type Attachment, type DocumentKey, type Product } from '@/entities/application'
+import { debtLoadLimit, documentCatalog, RateBreakdown, requestedPayment, type ApplicationForm, type Attachment, type DocumentKey, type Product } from '@/entities/application'
 import { Caption, Card, DefList, Money, SectionTitle } from '@/shared/ui'
 import { months, rub } from '@/shared/lib'
 import type { WhatIfState } from './model/use-what-if'
@@ -21,7 +21,9 @@ export function SummaryAside({
   step: number
   whatIf: WhatIfState
 }) {
-  const localPayment = form.amount && form.term ? requestedPayment(form, product.id) : null
+  const quote = step === 1 && whatIf.status === 'ready' ? whatIf.result?.pricing ?? null : null
+  const rate = quote?.rate ?? product.rate
+  const localPayment = form.amount && form.term ? requestedPayment(form, product.id, rate) : null
   const payment = step !== 1 || whatIf.status === 'idle' ? localPayment : whatIf.result?.monthlyPayment
   const load = whatIf.result?.debtLoad
   const high = load !== null && load !== undefined && load > debtLoadLimit
@@ -66,8 +68,9 @@ export function SummaryAside({
                 <Caption>Оценка нагрузки при пороге {new Intl.NumberFormat('ru-RU').format(debtLoadLimit * 100)}%. Это не одобрение кредита.</Caption>
               </> : <Caption>{whatIf.message ?? 'Недостаточно данных для расчёта нагрузки'}</Caption>}
         </div>}
+        {quote && <RateBreakdown rate={quote.rate} baseRate={quote.baseRate} adjustments={quote.adjustments} preliminary={!quote.complete} />}
         <Caption>
-          {step === 1 && whatIf.status === 'ready' ? 'Расчёт сервера:' : 'Ориентировочный расчёт:'} аннуитет по ставке {Math.round(product.rate * 100)}% годовых. Ставка демонстрационная — итоговые условия будут в решении банка.
+          {step === 1 && whatIf.status === 'ready' ? 'Расчёт сервера:' : 'Ориентировочный расчёт:'} аннуитет по ставке {new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 2 }).format(rate * 100)}% годовых. Ставка демонстрационная — итоговые условия будут в решении банка.
         </Caption>
       </Card>
       <Card aria-label="Что понадобится">

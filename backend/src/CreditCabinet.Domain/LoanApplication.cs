@@ -166,7 +166,7 @@ public sealed class LoanApplication
     // ---------- Решение: аналитик или система ----------
 
     /// <summary>Применяет решение. Допустимо из «Ручной проверки» (аналитик) и «Кредитного решения» (система).</summary>
-    public void ApplyOutcome(DecisionOutcome outcome, string actor, DecisionRules rules, DateTime now)
+    public void ApplyOutcome(DecisionOutcome outcome, string actor, DecisionRules rules, DateTime now, RateQuote? quote = null)
     {
         RequireStatus("Заявка уже обработана. Обновите данные.", ApplicationStatus.ManualReview, ApplicationStatus.Decision);
         var comment = outcome.Comment.Trim();
@@ -179,7 +179,7 @@ public sealed class LoanApplication
                 {
                     Amount = outcome.Amount ?? 0, Term = outcome.Term ?? 0, Reason = outcome.OfferReason,
                     Comment = comment, ValidUntil = validUntil,
-                };
+                }.WithRate(quote);
                 Advance(ApplicationStatus.CounterOffer, actor,
                     $"Предложены другие условия: {ApplicationValidator.Rub(Offer.Amount)} на {Offer.Term} мес."
                     + (outcome.OfferReason is { } r ? $" Причина: {OfferReasonText(r).ToLowerInvariant()}" : ""), now);
@@ -188,7 +188,7 @@ public sealed class LoanApplication
                 Offer = new Offer
                 {
                     Amount = Form.Amount ?? 0, Term = Form.Term ?? 0, Reason = null, Comment = comment, ValidUntil = validUntil,
-                };
+                }.WithRate(quote);
                 Advance(ApplicationStatus.Approved, actor,
                     $"Заявка одобрена на запрошенных условиях: {ApplicationValidator.Rub(Offer.Amount)} на {Offer.Term} мес.", now);
                 break;

@@ -4,7 +4,7 @@ namespace CreditCabinet.Api.Contracts;
 
 public static class ApplicationMapper
 {
-    public static ApplicationDto ToDto(LoanApplication a, Guid viewerId, NavigatorDto? navigator = null) => new(
+    public static ApplicationDto ToDto(LoanApplication a, Guid viewerId, NavigatorDto? navigator = null, RateQuoteDto? pricing = null) => new(
         a.Id,
         a.Number,
         a.OwnerUserId == viewerId ? "client" : "other",
@@ -19,14 +19,15 @@ public static class ApplicationMapper
         a.UpdatedAt,
         a.SubmittedAt,
         a.History.OrderBy(h => h.Id).Select(h => new HistoryEntryDto(h.At, h.Actor, h.From, h.To, h.Text)).ToList(),
-        a.Offer is { } o ? new OfferDto(o.Amount, o.Term, o.Reason, o.Comment, o.ValidUntil) : null,
+        a.Offer is { } o ? new OfferDto(o.Amount, o.Term, o.Reason, o.Comment, o.ValidUntil, o.Rate,
+            o.RateBasis?.Select(x => new RateAdjustmentDto(x.Code, x.Delta, x.Text)).ToList(), o.PricingVersion) : null,
         a.Decline is { } d ? new DeclineDto(d.Reasons, d.Comment) : null,
         a.DocumentRequest is { } r ? new DocumentRequestDto(r.Documents, r.Comment, r.RequestedAt) : null,
         a.Scoring is { } s ? ToDto(s) : null,
         a.Enrichment is { } e ? ToDto(e) : null,
         a.AiDraft is { } ai ? ToDto(ai) : null,
         a.Processing is { } p ? new ProcessingDto(p.Message, p.Attempts, p.NextAttemptAt) : null,
-        a.DecisionTrace.Count > 0 ? a.DecisionTrace : null, navigator);
+        a.DecisionTrace.Count > 0 ? a.DecisionTrace : null, navigator, pricing);
 
     public static ApplicationFormDto ToDto(ApplicationForm f) => new(
         f.Amount, f.Term, f.Purpose, f.What, f.Inn, f.Company is { } c ? ToDto(c) : null,
@@ -59,6 +60,9 @@ public static class ApplicationMapper
     public static ProductDto ToDto(LoanProduct p, string forText, string note) => new(
         p.Id, p.Name, forText, p.MinAmount, p.MaxAmount, p.MinTerm, p.MaxTerm, p.Rate,
         p.RequiredDocuments.ToList(), p.OptionalDocuments.ToList(), p.Purposes.ToList(), note);
+
+    public static RateQuoteDto ToDto(RateQuote q) => new(
+        q.BaseRate, q.Rate, q.Adjustments.Select(x => new RateAdjustmentDto(x.Code, x.Delta, x.Text)).ToList(), q.PolicyVersion, q.Complete);
 
     // ---------- Входящие ----------
 

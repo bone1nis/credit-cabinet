@@ -17,7 +17,7 @@ test('Docker HTTP: what-if, реальные файлы, проверенные 
   const purpose = page.getByRole('radio', { name: 'Покупка нового оборудования', exact: true })
   await purpose.focus()
   await purpose.press('Space')
-  await page.getByRole('textbox', { name: 'На что пойдут деньги' }).fill('Печь и тестомес для второго цеха')
+  await page.getByRole('textbox', { name: 'Уточните цель одним предложением' }).fill('Печь и тестомес для второго цеха')
   const id = new URL(page.url()).pathname.split('/')[3]
   const calculation = (amount: number, term: number) => page.waitForResponse(response => {
     if (!response.url().endsWith(`/api/applications/${id}/what-if`) || response.status() !== 200) return false
@@ -57,10 +57,14 @@ test('Docker HTTP: what-if, реальные файлы, проверенные 
   await page.getByLabel('Должность', { exact: true }).fill('Генеральный директор')
   await page.getByLabel('Телефон', { exact: true }).fill('+79165552341')
   await page.getByRole('button', { name: 'Далее', exact: true }).click()
-  await page.getByLabel('Выручка за 12 месяцев', { exact: true }).fill('18000000')
-  await page.getByLabel('Расходы за 12 месяцев', { exact: true }).fill('12600000')
+  // Выписка в формате обмена 1С разбирается встроенным парсером без ML по фактическому содержимому файла.
+  await page.getByTestId('file-input-autofill').setInputFiles('../demo-documents/statement-1c.txt')
+  await expect(page.getByText('Разобрано по формату обмена 1С (без ML)')).toBeVisible()
+  await page.getByRole('button', { name: 'Применить выбранные' }).click()
+  await expect(page.getByLabel('Выручка за 12 месяцев', { exact: true })).toHaveValue(/18\D?000\D?000/)
+  await expect(page.getByLabel('Расходы за 12 месяцев', { exact: true })).toHaveValue(/12\D?600\D?000/)
+  await expect(page.getByLabel('Платежи по ним в месяц', { exact: true })).toHaveValue(/45\D?000/)
   await page.getByLabel('Остаток долга по кредитам и лизингу', { exact: true }).fill('800000')
-  await page.getByLabel('Платежи по ним в месяц', { exact: true }).fill('45000')
   await page.getByRole('button', { name: 'Далее', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Документы', exact: true })).toBeVisible()
   // Возврат с сохранёнными финансами: нагрузка реально меняется, сама заявка остаётся прежней.
@@ -105,7 +109,7 @@ test('Docker HTTP: what-if, реальные файлы, проверенные 
   await expect(page).toHaveURL(new RegExp(`/bank/applications/${id}$`))
   await page.getByRole('button', { name: 'Предложить другие условия', exact: true }).click()
   const dialog = page.getByRole('dialog')
-  await dialog.getByLabel('Сумма', { exact: true }).fill('3700000')
+  await dialog.getByLabel('Сумма', { exact: true }).fill('3600000')
   await dialog.getByLabel('Срок, мес.', { exact: true }).fill('48')
   const reason = dialog.getByRole('radio', { name: 'Высокая долговая нагрузка', exact: true })
   await reason.focus()

@@ -73,9 +73,29 @@ export interface ApplicationForm {
   consent: boolean
 }
 
+/** Фактор ставки: delta — изменение годовой ставки долей (0.01 = +1 п. п.). */
+export interface RateAdjustment {
+  code: string
+  delta: number
+  text: string
+}
+
+/** Ставка заявки с основанием. complete=false — часть фактов неизвестна, ставка предварительная. */
+export interface RateQuote {
+  baseRate: number
+  rate: number
+  adjustments: RateAdjustment[]
+  policyVersion: string
+  complete: boolean
+}
+
 export interface Offer {
   amount: number
   term: number
+  /** Итоговая годовая ставка оффера; у старых предложений нет — действует ставка продукта. */
+  rate?: number | null
+  rateBasis?: RateAdjustment[] | null
+  pricingVersion?: string | null
   /** null для одобрения на запрошенных условиях. */
   reason: OfferReason | null
   comment: string
@@ -198,6 +218,8 @@ export interface Application {
   processing?: Processing | null
   decisionTrace?: string[] | null
   navigator?: NavigatorDiagnosis | null
+  /** Ставка заявки (только при чтении заявки). */
+  pricing?: RateQuote | null
   /** Служебное поле ответа backend. */
   operationIds: string[]
 }

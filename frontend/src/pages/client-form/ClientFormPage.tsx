@@ -25,6 +25,7 @@ export function ClientFormPage() {
   const { id } = useParams()
   const [params] = useSearchParams()
   const productParam = params.get('product')
+  const whatParam = params.get('what')?.slice(0, 300) ?? ''
   const link = useLinkProps()
   const { application, loading, notFound, error, reload } = useApplication(id)
   const { items, status: listStatus, error: listError, reload: reloadList } = useApplications('client')
@@ -42,7 +43,8 @@ export function ClientFormPage() {
           phone: previous.form.phone,
         }
       : undefined
-    return createDraft(productParam, new Date(), prefill, id)
+    // Описание цели, введённое на выборе продукта, не вводится повторно.
+    return createDraft(productParam, new Date(), whatParam ? { ...prefill, what: whatParam } : prefill, id)
     // items намеренно не в зависимостях: черновик создаётся один раз.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, notFound, productParam, listStatus])

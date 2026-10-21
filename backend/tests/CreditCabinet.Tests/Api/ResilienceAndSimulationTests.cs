@@ -180,7 +180,7 @@ public class SimulationTests
 
         var seen = await (await client.GetAsync($"/api/applications/{submitted.Id}")).ReadAsync<ApplicationDto>();
         Assert.Equal(ApplicationStatus.CounterOffer, seen.Status);
-        Assert.Equal(3_700_000, seen.Offer!.Amount);
+        Assert.Equal(3_600_000, seen.Offer!.Amount);
         Assert.StartsWith("Симулятор аналитика", seen.History.Last().Actor);
 
         // повторный запуск ничего не делает: заявка уже не в ручной проверке

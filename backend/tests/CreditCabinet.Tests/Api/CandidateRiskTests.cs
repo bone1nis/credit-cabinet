@@ -45,7 +45,7 @@ public class CandidateRiskTests
         Assert.Collection(snapshot.CandidateChecks!,
             smaller =>
             {
-                Assert.Equal(3_000_000, smaller.Amount);
+                Assert.Equal(3_100_000, smaller.Amount);
                 Assert.Equal(36, smaller.Term);
                 Assert.Equal(30, smaller.Scoring.Score);
                 Assert.False(smaller.PassesRules);
@@ -58,7 +58,7 @@ public class CandidateRiskTests
                 Assert.Equal(95, longer.Scoring.Score);
                 Assert.True(longer.PassesRules);
             });
-        Assert.Equal(new long[] { 3_000_000, 4_000_000 }, scorer.Requests.Select(r => r.RequestedAmount));
+        Assert.Equal(new long[] { 3_100_000, 4_000_000 }, scorer.Requests.Select(r => r.RequestedAmount));
         Assert.Equal(new[] { 36, 60 }, scorer.Requests.Select(r => r.TermMonths));
         Assert.Equal(before, JsonSerializer.Serialize(app));
     }

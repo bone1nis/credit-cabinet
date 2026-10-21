@@ -150,8 +150,11 @@ public static class ApiEndpoints
             LoanCatalog catalog, IOptions<DecisionRules> decisionRules, TimeProvider clock, CancellationToken ct) =>
         {
             var app = await apps.GetAsync(id, user, ct);
+            var now = clock.GetUtcNow().UtcDateTime;
+            var product = catalog.Require(app.Product);
             return Results.Ok(ApplicationMapper.ToDto(app, user.UserId(),
-                NavigatorEvaluation.Project(app, catalog.Require(app.Product), decisionRules.Value, clock.GetUtcNow().UtcDateTime)));
+                NavigatorEvaluation.Project(app, product, decisionRules.Value, now),
+                ApplicationMapper.ToDto(ApplicationFacts.Quote(app, product, decisionRules.Value, now))));
         })
             .RequireAuthorization(AnyPolicy);
 

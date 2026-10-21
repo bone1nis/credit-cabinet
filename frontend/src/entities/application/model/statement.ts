@@ -8,7 +8,8 @@ export interface StatementField {
   confidence: number | null
 }
 export interface StatementExtraction {
-  source: 'model' | 'demo'
+  /** parser — встроенный разбор формата обмена 1С без ML; model — внешний ML-обработчик. */
+  source: 'model' | 'demo' | 'parser'
   model: string
   periodFrom: string | null
   periodTo: string | null

@@ -30,7 +30,8 @@ public sealed class InsightsService(
             errors["term"] = $"Срок — от {product.MinTerm} до {product.MaxTerm} месяцев";
         if (errors.Count > 0) throw DomainException.Validation(errors);
         var now = clock.GetUtcNow().UtcDateTime;
-        var payment = LoanMath.Annuity(request.Amount, request.Term, product.Rate);
+        var quote = ApplicationFacts.Quote(app, product, rules.Value, now);
+        var payment = LoanMath.Annuity(request.Amount, request.Term, quote.Rate);
         var form = app.Form;
         var scoreRequest = ApplicationFacts.BuildScoreRequest(app, now, request.Amount, request.Term);
         if (form.Revenue is null or <= 0 || form.Expenses is null || form.Debt is null || form.Payments is null
@@ -41,11 +42,13 @@ public sealed class InsightsService(
                 null, stop?.Outcome?.Kind, stop is null, null, null,
                 Math.Round(payment), LoanMath.DebtLoad(payment, form),
                 stop?.Outcome?.Comment ?? "Предварительный расчёт платежа. Недостаточно данных для проверки условий кредита.",
-                stop?.Trace.ToList() ?? []);
+                stop?.Trace.ToList() ?? [], ApplicationMapper.ToDto(quote));
         }
 
         var snapshot = await scoring.ScoreAsync(scoreRequest, ct);
-        var input = ApplicationFacts.BuildDecisionInput(app, product, snapshot, now, request.Amount, request.Term);
+        quote = ApplicationFacts.Quote(app, product, rules.Value, now, snapshot);
+        payment = LoanMath.Annuity(request.Amount, request.Term, quote.Rate);
+        var input = ApplicationFacts.BuildDecisionInput(app, product, snapshot, now, request.Amount, request.Term, rules.Value);
         var result = DecisionEngine.Decide(input, rules.Value);
         var load = LoanMath.DebtLoad(payment, input.Form);
 
@@ -58,7 +61,8 @@ public sealed class InsightsService(
             Math.Round(payment),
             load,
             result.Outcome?.Comment ?? "Автоматическое решение не подтверждено. Требуется проверка специалистом банка.",
-            result.Trace.ToList());
+            result.Trace.ToList(),
+            ApplicationMapper.ToDto(quote));
     }
 
     /// <summary>
@@ -77,15 +81,16 @@ public sealed class InsightsService(
             {
                 var target = net.Value * rules.Value.MaxDebtLoad - form.Payments.Value;
                 if (target <= 0) continue;
-                var byLoad = LoanMath.PrincipalForPayment(target, product.MaxTerm, product.Rate);
+                var rate = ApplicationFacts.Quote(app, product, rules.Value, now).Rate;
+                var byLoad = LoanMath.PrincipalForPayment(target, product.MaxTerm, rate);
                 var byRevenue = form.Revenue!.Value * rules.Value.MaxAmountToRevenue;
                 var amount = (long)(Math.Floor(Math.Min(Math.Min(byLoad, byRevenue), product.MaxAmount) / 100_000) * 100_000);
                 if (amount < product.MinAmount) continue;
-                var input = ApplicationFacts.BuildDecisionInput(app, product, snapshot, now, amount, product.MaxTerm);
+                var input = ApplicationFacts.BuildDecisionInput(app, product, snapshot, now, amount, product.MaxTerm, rules.Value);
                 if (DecisionEngine.ValidateCandidate(input, rules.Value, amount, product.MaxTerm, forAnalyst: true).Count > 0)
                     continue;
                 limits.Add(new AdviceLimitDto(product.Id, product.Name, amount, product.MaxTerm,
-                    Math.Round(LoanMath.Annuity(amount, product.MaxTerm, product.Rate))));
+                    Math.Round(LoanMath.Annuity(amount, product.MaxTerm, rate))));
             }
         }
 
@@ -120,7 +125,7 @@ public sealed class InsightsService(
         var items = new List<AdviceItemDto>();
         var form = app.Form;
         var product = catalog.Require(app.Product);
-        var load = LoanMath.DebtLoad(LoanMath.RequestedPayment(form, product), form);
+        var load = LoanMath.DebtLoad(LoanMath.RequestedPayment(form, ApplicationFacts.Priced(app, product, rules.Value, clock.GetUtcNow().UtcDateTime)), form);
         if (load > rules.Value.MaxDebtLoad)
         {
             var candidate = limits.FirstOrDefault(l => l.Product == product.Id);

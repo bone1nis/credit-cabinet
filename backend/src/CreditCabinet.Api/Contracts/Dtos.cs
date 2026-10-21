@@ -24,7 +24,12 @@ public sealed record AttachmentDto(
 
 public sealed record HistoryEntryDto(DateTime At, string Actor, ApplicationStatus? From, ApplicationStatus To, string Text);
 
-public sealed record OfferDto(long Amount, int Term, OfferReason? Reason, string Comment, DateTime ValidUntil);
+public sealed record RateAdjustmentDto(string Code, double Delta, string Text);
+/// <summary>Ставка с основанием. Rate — годовая доля (0.2 = 20%). Complete=false — часть фактов неизвестна, ставка предварительная.</summary>
+public sealed record RateQuoteDto(double BaseRate, double Rate, IReadOnlyList<RateAdjustmentDto> Adjustments, string PolicyVersion, bool Complete);
+/// <summary>Rate/RateBasis/PricingVersion отсутствуют у предложений, созданных до ценовой политики: тогда действует ставка продукта.</summary>
+public sealed record OfferDto(long Amount, int Term, OfferReason? Reason, string Comment, DateTime ValidUntil,
+    double? Rate = null, IReadOnlyList<RateAdjustmentDto>? RateBasis = null, string? PricingVersion = null);
 public sealed record DeclineDto(List<DeclineReason> Reasons, string Comment);
 public sealed record DocumentRequestDto(List<DocumentKey> Documents, string Comment, DateTime RequestedAt);
 
@@ -76,7 +81,8 @@ public sealed record ApplicationDto(
     AiDraftDto? AiDraft,
     ProcessingDto? Processing,
     List<string>? DecisionTrace,
-    NavigatorDto? Navigator = null);
+    NavigatorDto? Navigator = null,
+    RateQuoteDto? Pricing = null);
 
 public sealed record DraftRequest(
     string Product, ApplicationFormDto Form, Dictionary<string, AttachmentDto>? Documents, int Step, int MaxStep);
@@ -108,7 +114,8 @@ public sealed record WhatIfResponse(
     double MonthlyPayment,
     double? DebtLoad,
     string Explanation,
-    List<string> Trace);
+    List<string> Trace,
+    RateQuoteDto? Pricing = null);
 
 public sealed record ProductDto(
     string Id, string Name, string ForText, long MinAmount, long MaxAmount, int MinTerm, int MaxTerm, double Rate,

@@ -7,6 +7,7 @@ import {
   companyAge,
   debtLoad,
   products,
+  applicationRate,
   requestedPayment,
   type Application,
 } from '@/entities/application'
@@ -34,7 +35,7 @@ const companyStatusText = {
 function buildChecks(a: Application): Check[] {
   const form = a.form
   const product = products[a.product]
-  const load = debtLoad(requestedPayment(form, a.product), form)
+  const load = debtLoad(requestedPayment(form, a.product, applicationRate(a, false)), form)
   const docs = Object.keys(a.documents).length
   const required = product.requiredDocuments
   const requiredHave = required.filter((k) => a.documents[k]).length

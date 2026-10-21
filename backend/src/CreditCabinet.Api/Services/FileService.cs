@@ -1,6 +1,7 @@
 using CreditCabinet.Api.Configuration;
 using CreditCabinet.Api.Contracts;
 using CreditCabinet.Api.Data;
+using CreditCabinet.Api.Integrations;
 using CreditCabinet.Domain;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
@@ -10,7 +11,7 @@ namespace CreditCabinet.Api.Services;
 public sealed class FileService(
     AppDbContext db, IOptions<StorageOptions> storage, IOptions<DemoOptions> demo, TimeProvider clock)
 {
-    private static readonly string[] Extensions = ["pdf", "jpg", "jpeg", "png"];
+    private static readonly string[] Extensions = ["pdf", "jpg", "jpeg", "png", "txt"];
 
     private string Root
     {
@@ -29,7 +30,7 @@ public sealed class FileService(
         var ext = Path.GetExtension(name).TrimStart('.').ToLowerInvariant();
         if (!Extensions.Contains(ext))
             throw new ApiException(StatusCodes.Status415UnsupportedMediaType, "file_rejected",
-                $"Ошибка загрузки: формат {(ext.Length > 0 ? ext.ToUpperInvariant() : "файла")} не поддерживается. Сохраните файл в PDF, JPG или PNG");
+                $"Ошибка загрузки: формат {(ext.Length > 0 ? ext.ToUpperInvariant() : "файла")} не поддерживается. Сохраните файл в PDF, JPG или PNG (выписка — также файл обмена 1С .txt)");
         if (file.Length == 0)
             throw new ApiException(StatusCodes.Status415UnsupportedMediaType, "file_rejected", "Файл пустой. Выберите другой файл");
         if (file.Length > storage.Value.MaxFileBytes)
@@ -50,7 +51,7 @@ public sealed class FileService(
         var stored = new StoredFile
         {
             Id = id, OwnerUserId = userId, FileName = name, Size = file.Length, StoragePath = path,
-            MimeType = ext switch { "pdf" => "application/pdf", "png" => "image/png", _ => "image/jpeg" },
+            MimeType = ext switch { "pdf" => "application/pdf", "png" => "image/png", "txt" => "text/plain", _ => "image/jpeg" },
             UploadedAt = clock.GetUtcNow().UtcDateTime,
         };
         db.Files.Add(stored);
@@ -60,13 +61,15 @@ public sealed class FileService(
 
     private static async Task<bool> LooksLikeExpectedType(string path, string ext, CancellationToken ct)
     {
-        var head = new byte[8];
+        var head = new byte[24];
         await using var stream = File.OpenRead(path);
         var read = await stream.ReadAsync(head, ct);
         return ext switch
         {
             "pdf" => read >= 4 && head[0] == '%' && head[1] == 'P' && head[2] == 'D' && head[3] == 'F',
             "png" => read >= 4 && head[0] == 0x89 && head[1] == 'P' && head[2] == 'N' && head[3] == 'G',
+            // Текстовый файл принимается только как выписка формата обмена 1С; произвольный .txt не сохраняется.
+            "txt" => ClientBankStatementParser.LooksLike(head.AsSpan(0, read)),
             _ => read >= 3 && head[0] == 0xFF && head[1] == 0xD8 && head[2] == 0xFF,
         };
     }

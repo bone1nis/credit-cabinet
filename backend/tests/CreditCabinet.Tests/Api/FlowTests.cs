@@ -48,13 +48,19 @@ public class FlowTests
         var withDraft = await (await analyst.SendAsync(HttpMethod.Post, $"/api/applications/{id}/ai-draft")).ReadAsync<ApplicationDto>();
         Assert.Equal("rules", withDraft.AiDraft!.Source);
         Assert.Equal(DecisionKind.CounterOffer, withDraft.AiDraft.Recommendation);
-        Assert.Equal(3_700_000, withDraft.AiDraft.Amount);
+        Assert.Equal(3_600_000, withDraft.AiDraft.Amount);
         Assert.Equal(submitted.Version, withDraft.Version); // черновик не ломает версию, на которой работает аналитик
 
-        var decision = new DecisionRequest(DecisionKind.CounterOffer, withDraft.AiDraft.CommentForClient, 3_700_000, 48, OfferReason.Dti, null, null);
+        var decision = new DecisionRequest(DecisionKind.CounterOffer, withDraft.AiDraft.CommentForClient, 3_600_000, 48, OfferReason.Dti, null, null);
         var offered = await (await analyst.SendAsync(HttpMethod.Post, $"/api/applications/{id}/decision", decision, withDraft.Version, "dec1")).ReadAsync<ApplicationDto>();
         Assert.Equal(ApplicationStatus.CounterOffer, offered.Status);
-        Assert.Equal(3_700_000, offered.Offer!.Amount);
+        Assert.Equal(3_600_000, offered.Offer!.Amount);
+        // Ставка и основание фиксируются в оффере вместе с версией политики.
+        Assert.Equal(0.21, offered.Offer.Rate);
+        Assert.Equal("demo-1", offered.Offer.PricingVersion);
+        Assert.Equal("risk_borderline_zone", Assert.Single(offered.Offer.RateBasis!).Code);
+        var read = await (await analyst.GetAsync($"/api/applications/{id}")).ReadAsync<ApplicationDto>();
+        Assert.Equal(0.19, read.Pricing!.BaseRate);
         Assert.Contains("Котова Мария, кредитный аналитик", offered.History.Last().Actor);
 
         // клиент видит предложение и принимает
@@ -251,7 +257,7 @@ public class FlowTests
         var client = await app.ClientAsync();
         var analyst = await app.AnalystAsync();
         var submitted = await Scenario.SubmitAsync(client);
-        var offer = new DecisionRequest(DecisionKind.CounterOffer, "Меньше сумма и длиннее срок — так платёж посильнее", 3_700_000, 48, OfferReason.Dti, null, null);
+        var offer = new DecisionRequest(DecisionKind.CounterOffer, "Меньше сумма и длиннее срок — так платёж посильнее", 3_600_000, 48, OfferReason.Dti, null, null);
         var offered = await (await analyst.SendAsync(HttpMethod.Post, $"/api/applications/{submitted.Id}/decision", offer, submitted.Version)).ReadAsync<ApplicationDto>();
         var closed = await (await client.SendAsync(HttpMethod.Post, $"/api/applications/{submitted.Id}/offer-response", new OfferResponseRequest(OfferAnswer.Decline), offered.Version)).ReadAsync<ApplicationDto>();
         Assert.Equal(ApplicationStatus.Closed, closed.Status);
@@ -267,7 +273,7 @@ public class FlowTests
         var client = await app.ClientAsync();
         var analyst = await app.AnalystAsync();
         var submitted = await Scenario.SubmitAsync(client);
-        var offer = new DecisionRequest(DecisionKind.CounterOffer, "Предлагаем меньшую сумму с посильным платежом", 3_700_000, 48, OfferReason.Dti, null, null);
+        var offer = new DecisionRequest(DecisionKind.CounterOffer, "Предлагаем меньшую сумму с посильным платежом", 3_600_000, 48, OfferReason.Dti, null, null);
         var approved = await (await analyst.SendAsync(HttpMethod.Post, $"/api/applications/{submitted.Id}/decision", offer, submitted.Version)).ReadAsync<ApplicationDto>();
         app.Clock.Advance(TimeSpan.FromDays(8));
         var late = await client.SendAsync(HttpMethod.Post, $"/api/applications/{submitted.Id}/offer-response", new OfferResponseRequest(OfferAnswer.Accept), approved.Version);

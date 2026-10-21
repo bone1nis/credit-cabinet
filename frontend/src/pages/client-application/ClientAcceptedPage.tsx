@@ -3,7 +3,7 @@ import { Navigate, useParams } from 'react-router'
 import { Button } from '@alfalab/core-components-button'
 import { Typography } from '@alfalab/core-components-typography'
 import { CheckmarkMIcon } from '@alfalab/icons-glyph/CheckmarkMIcon'
-import { annuityPayment, products, useApplication } from '@/entities/application'
+import { annuityPayment, applicationRate, useApplication } from '@/entities/application'
 import { dateTime, months, rub } from '@/shared/lib'
 import { Caption, Card, DefList, Money, Note, Page, SectionTitle, useLinkProps } from '@/shared/ui'
 import './client-application.css'
@@ -26,7 +26,7 @@ export function ClientAcceptedPage() {
 
   const offer = application.offer
   const accepted = application.history.findLast((h) => h.to === 'signing')
-  const rate = products[application.product].rate
+  const rate = applicationRate(application)
   const payment = annuityPayment(offer.amount, offer.term, rate)
 
   return (

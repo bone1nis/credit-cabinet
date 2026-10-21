@@ -1,10 +1,10 @@
 import { Typography } from '@alfalab/core-components-typography'
 import {
   annuityPayment,
+  applicationRate,
   declineReasons,
   documentCatalog,
   offerReasons,
-  products,
   type Application,
 } from '@/entities/application'
 import { dateLong, dateTime, months, rub } from '@/shared/lib'
@@ -13,7 +13,7 @@ import { Caption, DefList, Eyebrow, Money, Note, SectionTitle } from '@/shared/u
 /** Блок справа для статусов, в которых решение за клиентом или уже принято. */
 export function StatusAside({ application }: { application: Application }) {
   const { status, offer, decline, documentRequest } = application
-  const rate = products[application.product].rate
+  const rate = applicationRate(application)
 
   if (status === 'need_docs' && documentRequest)
     return (
@@ -39,6 +39,7 @@ export function StatusAside({ application }: { application: Application }) {
             { label: 'Предложено', value: <Money>{rub(offer.amount)}</Money> },
             { label: 'Срок', value: months(offer.term) },
             { label: 'Платёж в месяц', value: <Money>≈ {rub(annuityPayment(offer.amount, offer.term, rate))}</Money> },
+            ...(offer.rate != null ? [{ label: 'Ставка', value: `${new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 2 }).format(offer.rate * 100)}% годовых` }] : []),
             { label: 'Действует до', value: dateLong(offer.validUntil) },
           ]}
         />

@@ -22,7 +22,7 @@ public static class DecisionValidation
             errors["conditions"] = "Укажите сумму и срок кредита.";
             return errors;
         }
-        var input = ApplicationFacts.BuildDecisionInput(app, product, scoring, now);
+        var input = ApplicationFacts.BuildDecisionInput(app, product, scoring, now, rules: rules);
         var violations = DecisionEngine.ValidateCandidate(input, rules, amount.Value, term.Value, forAnalyst: true);
         if (violations.Count > 0)
             errors["conditions"] = "Условия не прошли проверку: " + string.Join("; ", violations);

@@ -6,7 +6,7 @@ import { Status } from '@alfalab/core-components-status'
 import { Typography } from '@alfalab/core-components-typography'
 import { DocumentMIcon } from '@alfalab/icons-glyph/DocumentMIcon'
 import {
-  ACCEPTED_EXTENSIONS,
+  STATEMENT_EXTENSIONS,
   checkFile,
   extractStatement,
   statementPatch,
@@ -41,7 +41,7 @@ export function FinanceStep({ form, errors, update, setDocument, documents }: St
 
   async function start(file: File | undefined) {
     if (!file || busy.current) return
-    const problem = checkFile(file)
+    const problem = checkFile(file, STATEMENT_EXTENSIONS)
     if (problem) return setFileError(problem)
     setFileError(null)
     setResult(null)
@@ -98,7 +98,7 @@ export function FinanceStep({ form, errors, update, setDocument, documents }: St
         className="sr-only"
         tabIndex={-1}
         aria-hidden="true"
-        accept={ACCEPTED_EXTENSIONS.map((e) => `.${e}`).join(',')}
+        accept={STATEMENT_EXTENSIONS.map((e) => `.${e}`).join(',')}
         data-testid="file-input-autofill"
         onChange={(e) => {
           void start(e.target.files?.[0])
@@ -119,7 +119,7 @@ export function FinanceStep({ form, errors, update, setDocument, documents }: St
               </Status>
             </div>
             <Hint>
-              Загрузите выписку за 12 месяцев и проверьте найденные значения. Файл появится на шаге «Документы». Поля можно заполнить и вручную.
+              Загрузите выписку за 12 месяцев (PDF, фото или файл обмена 1С .txt) и проверьте найденные значения. Файл появится на шаге «Документы». Поля можно заполнить и вручную.
             </Hint>
           </div>
           <Button view="secondary" size={40} onClick={() => inputRef.current?.click()}>
@@ -146,7 +146,7 @@ export function FinanceStep({ form, errors, update, setDocument, documents }: St
           <div>
             <SubTitle>Проверьте значения из выписки</SubTitle>
             <Hint>Отметьте, что подставить в анкету. Остальное останется как есть.</Hint>
-            <Caption>{result.source === 'demo' ? 'Демонстрационные значения' : `Извлечено моделью ${result.model}`} · период: {result.periodFrom ?? 'не определён'} — {result.periodTo ?? 'не определён'}</Caption>
+            <Caption>{result.source === 'demo' ? 'Демонстрационные значения' : result.source === 'parser' ? 'Разобрано по формату обмена 1С (без ML)' : `Извлечено моделью ${result.model}`} · период: {result.periodFrom ?? 'не определён'} — {result.periodTo ?? 'не определён'}</Caption>
           </div>
           {result.warnings.length > 0 && <Plate view="attention" rounded>{result.warnings.join(' ')}</Plate>}
           <table className="autofill__table">

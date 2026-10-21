@@ -42,7 +42,7 @@ public class AnalystSimulatorValidationTests
         app.SetAiDraft(new AiDraft
         {
             Source = source, Recommendation = fault == "approve" ? DecisionKind.Approve : DecisionKind.CounterOffer,
-            Amount = fault == "load" ? 4_000_000 : 3_700_000, Term = 48, OfferReason = OfferReason.Dti,
+            Amount = fault == "load" ? 4_000_000 : 3_600_000, Term = 48, OfferReason = OfferReason.Dti,
             CommentForClient = "Предлагаем условия после проверки исходных сведений.",
         });
         var before = JsonSerializer.Serialize(app);
@@ -59,13 +59,13 @@ public class AnalystSimulatorValidationTests
         app.SetAiDraft(new AiDraft
         {
             Source = "rules", Recommendation = DecisionKind.CounterOffer,
-            Amount = 3_700_000, Term = 48, OfferReason = OfferReason.Dti,
+            Amount = 3_600_000, Term = 48, OfferReason = OfferReason.Dti,
             CommentForClient = "Меньшая сумма на больший срок проходит проверку нагрузки.",
         });
         var simulator = Simulator(new DecisionRules());
         Assert.True(simulator.TryDecide(app));
         Assert.Equal(ApplicationStatus.CounterOffer, app.Status);
-        Assert.Equal(3_700_000, app.Offer!.Amount);
+        Assert.Equal(3_600_000, app.Offer!.Amount);
         Assert.Equal(48, app.Offer.Term);
         var applied = JsonSerializer.Serialize(app);
         Assert.False(simulator.TryDecide(app));

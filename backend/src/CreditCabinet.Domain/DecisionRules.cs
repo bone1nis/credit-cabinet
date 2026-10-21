@@ -25,4 +25,7 @@ public sealed class DecisionRules
 
     /// <summary>Срок ответа клиента на предложение, дней.</summary>
     public int OfferValidDays { get; set; } = 7;
+
+    /// <summary>Демонстрационная ценовая политика: смещение ставки каталога по подтверждённым фактам.</summary>
+    public PricingPolicy Pricing { get; set; } = new();
 }

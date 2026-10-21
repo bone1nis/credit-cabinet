@@ -5,6 +5,8 @@ import { Plate } from '@alfalab/core-components-plate'
 import { Typography } from '@alfalab/core-components-typography'
 import {
   annuityPayment,
+  applicationRate,
+  RateBreakdown,
   applicationCommands,
   debtLoad,
   declineReasons,
@@ -124,8 +126,8 @@ export function OfferBlock({ application, onAccepted }: { application: Applicati
   const product = products[application.product]
   const form = application.form
   const approved = application.status === 'approved'
-  const requestedPay = requestedPayment(form, application.product)
-  const offerPay = annuityPayment(offer.amount, offer.term, product.rate)
+  const requestedPay = requestedPayment(form, application.product, applicationRate(application, false))
+  const offerPay = annuityPayment(offer.amount, offer.term, applicationRate(application))
   const requestedLoad = debtLoad(requestedPay, form)
   const offerLoad = debtLoad(offerPay, form)
   const diffPay = requestedPay - offerPay
@@ -163,6 +165,10 @@ export function OfferBlock({ application, onAccepted }: { application: Applicati
           <div className="compare__big nowrap">{rub(offer.amount)}</div>
           <DefList variant="rows" items={[{ label: 'Срок', value: months(offer.term) }, { label: 'Платёж в месяц', value: <Money>≈ {rub(offerPay)}</Money> }]} />
         </div>
+      )}
+
+      {offer.rate != null && (
+        <RateBreakdown rate={offer.rate} baseRate={product.rate} adjustments={offer.rateBasis} />
       )}
 
       {!approved && offer.reason && (

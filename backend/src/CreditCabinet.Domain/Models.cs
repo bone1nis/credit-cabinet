@@ -65,6 +65,20 @@ public sealed class Offer
     public OfferReason? Reason { get; set; }
     public string Comment { get; set; } = "";
     public DateTime ValidUntil { get; set; }
+    /// <summary>Итоговая годовая ставка оффера; null у предложений, созданных до ценовой политики (тогда действует ставка каталога).</summary>
+    public double? Rate { get; set; }
+    public List<RateAdjustment>? RateBasis { get; set; }
+    public string? PricingVersion { get; set; }
+
+    /// <summary>Фиксирует ставку и основание в оффере.</summary>
+    public Offer WithRate(RateQuote? quote)
+    {
+        if (quote is null) return this;
+        Rate = quote.Rate;
+        RateBasis = quote.Adjustments.Select(a => new RateAdjustment { Code = a.Code, Delta = a.Delta, Text = a.Text }).ToList();
+        PricingVersion = quote.PolicyVersion;
+        return this;
+    }
 }
 
 public sealed class Decline

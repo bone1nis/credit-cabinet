@@ -119,7 +119,7 @@ export function ParametersStep({ product, form, errors, update }: StepProps) {
         value={form.what}
         error={errors.what}
         aria-invalid={errors.what ? true : undefined}
-        hint={errors.what ? undefined : 'Например: ротационная печь и тестомес для второго цеха. Специалисту так проще принять решение'}
+        hint={errors.what ? undefined : 'Например: ротационная печь и тестомес для второго цеха'}
         onChange={(e) => update({ what: e.target.value }, 'what')}
       />
     </>

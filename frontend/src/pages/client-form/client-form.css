@@ -3,7 +3,12 @@
 .review { display: flex; flex-direction: column; gap: 12px; padding-top: 20px; border-top: 1px solid var(--color-light-border-primary); }
 .needs { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
 .needs li { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; line-height: 20px; }
-.needs__title { flex: 1 1 auto; }
+.needs__title { flex: 1 1 auto; min-width: 0; overflow-wrap: break-word; }
+.needs li > .muted { flex: none; white-space: nowrap; }
+/* Новые строки появляются плавно; у остальных key не меняется, поэтому они не мигают. */
+.needs li { animation: needs-in 0.18s ease-out; }
+@keyframes needs-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .needs li { animation: none; } }
 .needs__ok { color: var(--cabinet-graphic-positive); }
 .autofill { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; padding: 16px 20px; border-radius: 12px; background: var(--color-light-base-bg-secondary); }
 .autofill--review { flex-direction: column; align-items: stretch; padding: 20px; }

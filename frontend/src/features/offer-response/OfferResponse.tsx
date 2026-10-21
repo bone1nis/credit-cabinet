@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Button } from '@alfalab/core-components-button'
 import { Modal } from '@alfalab/core-components-modal'
 import { Typography } from '@alfalab/core-components-typography'
-import { annuityPayment, applicationCommands, products, type Application } from '@/entities/application'
+import { annuityPayment, applicationCommands, applicationRate, RateBreakdown, products, type Application } from '@/entities/application'
 import { months, rub, useOperation } from '@/shared/lib'
 import { DefList, FieldError, Money, Note, useToast } from '@/shared/ui'
 
@@ -27,7 +27,7 @@ export function OfferResponse({ application, onAccepted }: { application: Applic
   })
 
   if (!offer) return null
-  const payment = annuityPayment(offer.amount, offer.term, products[application.product].rate)
+  const payment = annuityPayment(offer.amount, offer.term, applicationRate(application))
 
   return (
     <>
@@ -53,6 +53,7 @@ export function OfferResponse({ application, onAccepted }: { application: Applic
                   { label: 'Платёж в месяц', value: <Money>≈ {rub(payment)}</Money> },
                 ]}
               />
+              {offer.rate != null && <RateBreakdown rate={offer.rate} baseRate={products[application.product].rate} adjustments={offer.rateBasis} />}
             </Note>
             <Typography.Text view="primary-medium" color="secondary">
               После принятия банк подготовит договор. Подписывать его сейчас не нужно.

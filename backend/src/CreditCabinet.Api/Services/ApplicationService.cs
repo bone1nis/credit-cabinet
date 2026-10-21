@@ -111,7 +111,7 @@ public sealed class ApplicationService(
             var now = Now;
             var errors = DecisionValidation.Validate(app, catalog.Require(app.Product), outcome, rules.Value, now);
             if (errors.Count > 0) throw DomainException.Validation(errors);
-            app.ApplyOutcome(outcome, ActorOf(user), rules.Value, now);
+            app.ApplyOutcome(outcome, ActorOf(user), rules.Value, now, ApplicationFacts.Quote(app, catalog.Require(app.Product), rules.Value, now));
         }, ct);
 
     public static string ActorOf(ClaimsPrincipal user) => user.FindFirstValue("actor") ?? user.Identity?.Name ?? "Сотрудник банка";

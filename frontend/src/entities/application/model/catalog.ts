@@ -29,7 +29,6 @@ export interface Product {
 /** Снимок справочника backend. AppShell загружает его до открытия экранов. */
 export let products: Record<ProductId, Product> = {} as Record<ProductId, Product>
 export let productOrder: ProductId[] = []
-export let goals: { productId: ProductId; label: string }[] = []
 export let debtLoadLimit: number
 
 export interface ProductDto {
@@ -65,12 +64,11 @@ export function setCatalog(items: ProductDto[], policy: { maxDebtLoad: number })
       termText: `${p.minTerm}–${p.maxTerm} мес.`,
       docsText: p.requiredDocuments.map(k => documentCatalog[k].short).join(', '),
       purposes: p.purposes, documents: [...new Set([...p.requiredDocuments, ...p.optionalDocuments])],
-      requiredDocuments: p.requiredDocuments, whatLabel: 'На что пойдут деньги', note: p.note,
+      requiredDocuments: p.requiredDocuments, whatLabel: 'Уточните цель одним предложением', note: p.note,
     }
   }
   products = next
   productOrder = items.map(p => p.id)
-  goals = items.map(p => ({ productId: p.id, label: p.name }))
   debtLoadLimit = policy.maxDebtLoad
 }
 
@@ -89,7 +87,7 @@ export const documentCatalog: Record<DocumentKey, DocumentInfo> = {
   statement: {
     title: 'Выписка по расчётному счёту за 12 месяцев',
     short: 'Выписка по счёту',
-    hint: 'Из любого банка, в PDF',
+    hint: 'Из любого банка: PDF или файл обмена 1С',
   },
   reports: {
     title: 'Бухгалтерская отчётность за 2025 год',

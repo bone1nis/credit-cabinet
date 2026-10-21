@@ -28,7 +28,7 @@ public sealed class AnalystSimulator(
             return false;
         }
         var source = draft.Source == "llm" ? "черновик ИИ" : "черновик по правилам";
-        app.ApplyOutcome(outcome, $"{Actor} ({source})", rules.Value, now);
+        app.ApplyOutcome(outcome, $"{Actor} ({source})", rules.Value, now, ApplicationFacts.Quote(app, catalog.Require(app.Product), rules.Value, now));
         return true;
     }
 }

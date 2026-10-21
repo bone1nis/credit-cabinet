@@ -6,6 +6,7 @@ import { Status } from '@alfalab/core-components-status'
 import { Typography } from '@alfalab/core-components-typography'
 import {
   ACCEPTED_EXTENSIONS,
+  STATEMENT_EXTENSIONS,
   documentCatalog,
   fileRepository,
   type Attachment,
@@ -95,7 +96,7 @@ export function DocumentSlot({ documentKey, attachment, error, disabled, require
         ref={inputRef}
         type="file"
         className="sr-only"
-        accept={ACCEPTED_EXTENSIONS.map((e) => `.${e}`).join(',')}
+        accept={(documentKey === 'statement' ? STATEMENT_EXTENSIONS : ACCEPTED_EXTENSIONS).map((e) => `.${e}`).join(',')}
         tabIndex={-1}
         aria-hidden="true"
         data-testid={`file-input-${documentKey}`}

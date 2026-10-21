@@ -103,7 +103,7 @@ def run(base, output):
     client.call('/demo/reset', {'emptyClient': True}, expected=403)
     app = client.submit()
     client.call('/files/' + app['documents']['statement']['id'] + '/extract-statement', method='POST', expected=503)
-    offered = bank.command(app, 'decision', {'kind': 'counter_offer', 'amount': 3700000, 'term': 48, 'reason': 'dti',
+    offered = bank.command(app, 'decision', {'kind': 'counter_offer', 'amount': 3600000, 'term': 48, 'reason': 'dti',
                                            'comment': 'Сумма уменьшена, чтобы снизить долговую нагрузку.'})
     accepted = client.command(offered, 'offer-response', {'response': 'accept'})
     assert accepted['status'] == 'signing'
@@ -111,7 +111,7 @@ def run(base, output):
     issued = client.command(accepted, 'sign', key=sign_key)
     replay = client.command(accepted, 'sign', key=sign_key)
     assert issued['status'] == 'issued' and snapshot(issued) == snapshot(replay)
-    assert issued['offer']['amount'] == 3700000 and issued['offer']['term'] == 48
+    assert issued['offer']['amount'] == 3600000 and issued['offer']['term'] == 48
     assert len([h for h in issued['history'] if h['to'] == 'issued']) == 1
     print('Counter-offer -> accepted -> signing -> issued; replay preserved version/history')
 

@@ -165,6 +165,7 @@ public class WhatIfPreviewTests
     private static async Task AssertUnchanged(HttpClient client, ApplicationDto before)
     {
         var after = await (await client.GetAsync($"/api/applications/{before.Id}")).ReadAsync<ApplicationDto>();
-        Assert.Equal(JsonSerializer.Serialize(before, TestApp.Json), JsonSerializer.Serialize(after, TestApp.Json));
+        // Ставка (pricing) — проекция чтения: ответ на сохранение черновика её не содержит.
+        Assert.Equal(JsonSerializer.Serialize(before with { Pricing = after.Pricing }, TestApp.Json), JsonSerializer.Serialize(after, TestApp.Json));
     }
 }

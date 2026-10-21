@@ -10,6 +10,7 @@ import { Typography } from '@alfalab/core-components-typography'
 import {
   analystDeclineReasons,
   annuityPayment,
+  applicationRate,
   applicationCommands,
   debtLoad,
   declineReasons,
@@ -169,9 +170,9 @@ export function CounterOfferDialog(props: DialogProps) {
   const decision = useDecision(props, 'Предложение отправлено клиенту')
 
   const termNum = Number(digits(term)) || 0
-  const payment = amount && termNum ? annuityPayment(amount, termNum, product.rate) : 0
+  const payment = amount && termNum ? annuityPayment(amount, termNum, applicationRate(application, false)) : 0
   const load = payment ? debtLoad(payment, form) : null
-  const requestedLoad = debtLoad(annuityPayment(form.amount ?? 0, form.term ?? 0, product.rate), form)
+  const requestedLoad = debtLoad(annuityPayment(form.amount ?? 0, form.term ?? 0, applicationRate(application, false)), form)
 
   function submit() {
     const d: BankDecision = { kind: 'counter_offer', amount: amount ?? 0, term: termNum, reason, comment }
@@ -306,7 +307,7 @@ export function ApproveDialog(props: DialogProps) {
   const [comment, setComment] = useState(draft?.commentForClient ?? '')
   const [errors, setErrors] = useState<Record<string, string>>({})
   const decision = useDecision(props, 'Заявка одобрена, клиент увидит условия')
-  const payment = annuityPayment(form.amount ?? 0, form.term ?? 0, products[application.product].rate)
+  const payment = annuityPayment(form.amount ?? 0, form.term ?? 0, applicationRate(application, false))
 
   function submit() {
     const d: BankDecision = { kind: 'approve', comment }

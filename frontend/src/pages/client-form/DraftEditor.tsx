@@ -256,6 +256,7 @@ export function DraftEditor({ initial }: { initial: Application }) {
           activeStep={draft.step}
           interactive
           ordered
+          isMarkCompletedSteps={false}
           fullWidth
           checkIsStepDisabled={(n) => n > draft.maxStep}
           checkIsStepPositive={(n) => progress[n - 1] === 'complete'}

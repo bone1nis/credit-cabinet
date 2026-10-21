@@ -78,6 +78,7 @@ public sealed class AiDraftService(
     private AssistantReviewRequest BuildRequest(LoanApplication app, LoanProduct product, ScoringSnapshot scoring, DateTime now)
     {
         var form = app.Form;
+        product = ApplicationFacts.Priced(app, product, rules.Value, now);
         var payment = LoanMath.RequestedPayment(form, product);
         var (amount, term) = LoanMath.SuggestCounterOffer(form, product, rules.Value.MaxDebtLoad);
         return new AssistantReviewRequest(
