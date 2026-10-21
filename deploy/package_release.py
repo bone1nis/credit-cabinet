@@ -25,6 +25,8 @@ MANIFEST = 'RELEASE-MANIFEST.json'
 
 def excluded(name):
     path = PurePosixPath(name)
+    if name in {'docs/ml-schemas/check_contract.py', 'docs/ml-schemas/fixture_server.py'}:
+        return True
     if name == 'CONTEXT.md' or name == 'docs/screenshots' or name.startswith('docs/screenshots/'):
         return True
     if name.startswith('docs/') and path.suffix == '.md' and name not in {

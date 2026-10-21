@@ -30,3 +30,13 @@
 /docs/test-scenarios.md
 /docs/screenshots/
 /*.pdf
+
+# Local obsolete notes, retained for reference.
+/docs/archive/
+
+# Local plan for removing legacy ML integrations.
+/docs/ml-cleanup-plan.md
+
+/docs/ml-schemas/check_contract.py
+
+/docs/ml-schemas/fixture_server.py

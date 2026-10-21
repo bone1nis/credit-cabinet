@@ -23,6 +23,7 @@ class ReleaseTests(unittest.TestCase):
                      'backend/data/test.db', 'backend/src/CreditCabinet.Api/Data/files/file.pdf',
                      'frontend/node_modules/a/index.js', 'backend/bin/app.dll',
                      'docs/ml-schemas/__pycache__/test.pyc', '.git/config',
+                     'docs/ml-schemas/check_contract.py', 'docs/ml-schemas/fixture_server.py',
                      'CONTEXT.md', 'docs/improvement-plan.md', 'docs/improvement-progress.md',
                      'docs/ml-tasks.md', 'docs/ml-summary.md', 'docs/screenshots/finance-review.png',
                      'product-brief.pdf']:
