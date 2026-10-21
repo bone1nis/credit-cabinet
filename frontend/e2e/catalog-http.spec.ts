@@ -58,7 +58,6 @@ test('банковский экран показывает настроенны�
   await expect(page.getByText('Платежи к чистому потоку, ориентир до 22%')).toBeVisible()
   await expect(page.getByText(/при ориентире до 22%/)).toBeVisible()
 })
-<<<<<<< HEAD
 
 
 for (const status of ['draft', 'manual_review', 'signing'] as const) {
@@ -83,5 +82,3 @@ for (const status of ['draft', 'manual_review', 'signing'] as const) {
     expect(state.application.status).toBe(status)
   })
 }
-=======
->>>>>>> 77609ec0dee38a7e54cd9210ed79f59ddd797af4
