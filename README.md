@@ -6,6 +6,39 @@
 
 В репозитории: **frontend** (React, настоящие Core Components) и **backend** (C# / ASP.NET Core, PostgreSQL). Демонстрационные скоринг и моки ЕГРЮЛ/БКИ работают внутри C#. ML-команде подготовлены задание и подключение необязательного автозаполнения из документов; сам обработчик PDF/LLM ещё не реализован. Основной сценарий проходит без него.
 
+### Жизненный цикл кредитной заявки
+
+```mermaid
+flowchart TD
+    Draft([Черновик]) -->|Отправка в банк| Submitted[Заявка подана]
+    
+    Submitted --> Completeness[Проверка полноты]
+    Completeness -->|Не хватает данных| NeedDocs[Запрос документов]
+    NeedDocs -->|Документы загружены| Completeness
+    
+    Completeness -->|Пройдена| CompanyCheck[Проверка данных компании]
+    CompanyCheck -->|ЕГРЮЛ и БКИ| Risk[Оценка риска]
+    Risk --> Decision[Кредитное решение]
+    
+    Decision -->|Одобрено| Approved[Одобрено]
+    Decision -->|Отказ| Declined[Отказ]
+    Decision -->|Пограничная зона| ManualReview[Ручная проверка]
+    
+    ManualReview -->|Аналитик одобрил| Approved
+    ManualReview -->|Аналитик отказал| Declined
+    ManualReview -->|Аналитик изменил условия| CounterOffer[Другие условия]
+    
+    CounterOffer -->|Клиент принял| Accepted[Условия приняты]
+    CounterOffer -->|Клиент отказался| Closed[Закрыта]
+    
+    Approved -->|Клиент принял| Accepted
+    
+    Accepted --> Signing[Подписание договора]
+    Signing -->|POST /sign| Issued([Выдача])
+    
+    Declined --> End([Заявка закрыта])
+    Closed --> End
+
 ## Структура
 
 ```
