@@ -1,5 +1,5 @@
 export {
-  DTI_LIMIT,
+  debtLoadLimit,
   declineReasons,
   documentCatalog,
   finishedStatuses,
@@ -20,12 +20,11 @@ export {
   debtLoad,
   monthlyNetFlow,
   requestedPayment,
-  suggestCounterOffer,
 } from './model/calc'
 export { COMMENT_MIN, validateDecision, validateStep } from './model/validation'
 export type { FieldErrors } from './model/validation'
 export { blankForm, createDraft, isDraft, isInProgress, isSystemStage, needsClientAction } from './model/transitions'
-export { applicationCommands, invalidateApplications, useApplication, useApplications } from './model/store'
+export { applicationCommands, useApplication, useApplications } from './model/store'
 export type {
   Application,
   ApplicationForm,
@@ -48,8 +47,8 @@ export type {
   ProductId,
 } from './model/types'
 export { ACCEPTED_EXTENSIONS, MAX_FILE_SIZE, checkFile } from './api/file-repository'
-export { fileRepository, resetDemoData, supportsAiDraft } from './api'
-export { demoAttachment, demoClientForm, demoCompany, demoStatementValues } from './api/seed'
+export { allocateApplicationId, fileRepository, supportsAiDraft } from './api'
+export { loadCatalog } from './api/catalog'
 export { HistoryList } from './ui/HistoryList'
 export { StatusBadge } from './ui/StatusBadge'
 export { extractStatement } from './api/statement'

@@ -1,0 +1,60 @@
+import { expect, test } from '@playwright/test'
+import { applicationId, setupResponsiveApi } from './fixtures/responsive-cabinet'
+import { catalogFixture } from './fixtures/catalog'
+
+const edit = `/client/applications/${applicationId}/edit`
+
+test('каталог и форма используют изменённые серверные условия, цели и ставку', async ({ page }) => {
+  await setupResponsiveApi(page)
+  const changed = catalogFixture.map(p => p.id === 'equipment' ? {
+    ...p, name: 'Оборудование по условиям API', minAmount: 750000, maxAmount: 9000000,
+    minTerm: 10, maxTerm: 50, rate: 0, purposes: ['Новая цель из API'],
+  } : p)
+  await page.route('**/api/products', route => route.fulfill({ json: changed }))
+  await page.goto('/client/new')
+  await expect(page.getByRole('radio', { name: 'Оборудование по условиям API', exact: true })).toBeVisible()
+  await expect(page.getByText('0% годовых', { exact: true })).toBeVisible()
+  await page.goto(edit)
+  await expect(page.getByRole('radio', { name: 'Новая цель из API' })).toBeVisible()
+  await expect(page.getByRole('group', { name: 'Сумма кредита, ползунок' }).getByRole('slider')).toHaveAttribute('aria-valuemin', /^750000(?:\.0+)?$/)
+  await expect(page.getByRole('group', { name: 'Срок, ползунок' }).getByRole('slider')).toHaveAttribute('aria-valuemax', /^50(?:\.0+)?$/)
+  await expect(page.getByText('Ориентировочный расчёт:', { exact: false })).toContainText('0%')
+  await expect(page.getByRole('button', { name: 'Заполнить тестовыми данными' })).toHaveCount(0)
+})
+
+test('сбой каталога блокирует форму без локальной подмены, повтор восстанавливает экран', async ({ page }) => {
+  await setupResponsiveApi(page)
+  let down = true
+  await page.route('**/api/products', route => down
+    ? route.fulfill({ status: 503, json: { message: 'Каталог банка недоступен' } })
+    : route.fulfill({ json: catalogFixture }))
+  await page.goto('/client/new')
+  await expect(page.getByText('Каталог банка недоступен')).toBeVisible()
+  await expect(page.getByRole('radiogroup', { name: 'Продукт' })).toHaveCount(0)
+  down = false
+  await page.getByRole('button', { name: 'Повторить', exact: true }).click()
+  await expect(page.getByRole('radiogroup', { name: 'Продукт' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Сбросить демо-данные' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Клиент без заявок' })).toHaveCount(0)
+})
+
+test('обязательность документов берётся из продукта API, а не названия документа', async ({ page }) => {
+  await setupResponsiveApi(page)
+  await page.route('**/api/products', route => route.fulfill({ json: catalogFixture.map(p => p.id === 'equipment'
+    ? { ...p, requiredDocuments: ['reports'], optionalDocuments: ['statement'] } : p) }))
+  await page.goto(`${edit}?step=4`)
+  await expect(page.getByRole('group', { name: /Бухгалтерская отчётность/ })).toContainText('Обязательно')
+  await expect(page.getByRole('group', { name: /Выписка по расчётному счёту/ })).toContainText('Необязательно')
+  await page.getByRole('button', { name: /^(Далее|К проверке)$/ }).click()
+  await expect(page.getByRole('group', { name: /Бухгалтерская отчётность/ })).toContainText('Загрузите документ')
+  await expect(page.getByRole('group', { name: /Выписка по расчётному счёту/ })).not.toContainText('Загрузите документ')
+})
+
+test('банковский экран показывает настроенный сервером порог нагрузки', async ({ page }) => {
+  const state = await setupResponsiveApi(page)
+  state.application.status = 'manual_review'
+  await page.route('**/api/credit-policy', route => route.fulfill({ json: { maxDebtLoad: 0.22 } }))
+  await page.goto(`/bank/applications/${applicationId}`)
+  await expect(page.getByText('Платежи к чистому потоку, ориентир до 22%')).toBeVisible()
+  await expect(page.getByText(/при ориентире до 22%/)).toBeVisible()
+})

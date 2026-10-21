@@ -7,7 +7,6 @@
 .apps__status { flex: 0 0 220px; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
 .apps__action { flex: 1 0 200px; display: flex; justify-content: flex-end; }
 .apps__attn { margin-bottom: 24px; }
-.apps__skeleton { height: 96px; border-radius: 16px; }
 .apps__empty-icon { width: 64px; height: 64px; border-radius: 50%; background: var(--color-light-base-bg-secondary); display: flex; align-items: center; justify-content: center; }
 .apps__empty-icon svg { width: 28px; height: 28px; }
 @media (max-width: 720px) { .apps__amount, .apps__status { flex-basis: 100%; } .apps__action { justify-content: flex-start; } .apps__row { padding: 16px; } }

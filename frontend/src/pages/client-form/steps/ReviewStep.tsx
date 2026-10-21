@@ -47,7 +47,7 @@ export function ReviewStep({ product, form, documents, errors, update, goStep }:
       step: 4,
       rows: product.documents.map((key) => [
         documentCatalog[key].short,
-        documents[key]?.name ?? (documentCatalog[key].required ? 'Не загружен' : 'Не загружен — необязательно'),
+        documents[key]?.name ?? (product.requiredDocuments.includes(key) ? 'Не загружен' : 'Не загружен — необязательно'),
       ]),
     },
   ]

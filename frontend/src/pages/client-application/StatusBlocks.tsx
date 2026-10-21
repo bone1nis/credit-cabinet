@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { Button } from '@alfalab/core-components-button'
+import { Modal } from '@alfalab/core-components-modal'
 import { Plate } from '@alfalab/core-components-plate'
 import { Typography } from '@alfalab/core-components-typography'
 import {
@@ -9,6 +10,7 @@ import {
   declineReasons,
   offerReasons,
   products,
+  debtLoadLimit,
   requestedPayment,
   type Application,
   type Attachment,
@@ -55,7 +57,7 @@ export function ReviewBlock() {
   return (
     <Block eyebrow="Что сейчас происходит" title="Заявку рассматривает специалист банка">
       <Typography.Text view="primary-large" tag="p">
-        Автоматические проверки пройдены. Запрошенной сумме нужно решение специалиста — обычно это занимает до одного рабочего дня (срок условный).
+        Заявка передана специалисту. Он проверит сведения и документы и подготовит решение. В демонстрации его работу можно выполнить в роли «Сотрудник банка».
       </Typography.Text>
       <Note title="Что делать дальше">
         <Typography.Text view="primary-large" tag="p">Ничего делать не нужно. Решение появится на этой странице и в списке заявок.</Typography.Text>
@@ -170,7 +172,7 @@ export function OfferBlock({ application, onAccepted }: { application: Applicati
             <b>{offerReasons[offer.reason]}.</b>{' '}
             {offer.reason === 'history'
               ? 'У компании пока немного погашенных кредитов, поэтому банк начинает с меньшей суммы.'
-              : `Платежи по запрошенной сумме вместе с действующим кредитом заняли бы ${percent(requestedLoad)} денег, которые остаются у компании после расходов. По предложенным условиям — ${percent(offerLoad)}. Банк ориентируется на нагрузку до 35% (ориентир демонстрационный).`}
+              : `Платежи по запрошенной сумме вместе с действующим кредитом заняли бы ${percent(requestedLoad)} денег, которые остаются у компании после расходов. По предложенным условиям — ${percent(offerLoad)}. Банк ориентируется на нагрузку до ${Math.round(debtLoadLimit * 100)}% (ориентир демонстрационный).`}
           </Typography.Text>
         </div>
       )}
@@ -198,14 +200,53 @@ export function OfferBlock({ application, onAccepted }: { application: Applicati
 }
 
 export function SigningBlock({ application }: { application: Application }) {
+  const [open, setOpen] = useState(false)
+  const sign = useOperation(async (operationId) => {
+    await applicationCommands.sign(application.id, { expectedVersion: application.version, operationId })
+    setOpen(false)
+  })
   const offer = application.offer
   return (
-    <Block eyebrow="Что сейчас происходит" title="Вы приняли предложение банка">
-      {offer && <Typography.Text view="primary-large" tag="p">Готовим договор на {rub(offer.amount)} на {months(offer.term)}.</Typography.Text>}
-      <Note title="Что делать дальше">
-        <Typography.Text view="primary-large" tag="p">Подписать договор в кабинете — кнопка появится на этой странице, когда договор будет готов.</Typography.Text>
+    <>
+      <Block eyebrow="Нужно ваше действие" title="Подписание договора">
+        {offer && <Typography.Text view="primary-large" tag="p">Вы приняли предложение на {rub(offer.amount)} на {months(offer.term)}.</Typography.Text>}
+        <Note title="Что делать дальше">
+          <Typography.Text view="primary-large" tag="p">Подтвердите подписание, чтобы завершить демонстрацию выдачей кредита.</Typography.Text>
+        </Note>
+        <Caption>Подписание и зачисление денег имитируются. Юридический договор и реальный перевод не создаются.</Caption>
+        <div><Button view="accent" size={56} onClick={() => setOpen(true)}>Подписать договор</Button></div>
+      </Block>
+      <Modal open={open} onClose={() => !sign.pending && setOpen(false)} size={500}>
+        <Modal.Header hasCloser title="Подписать договор в демо?" />
+        <Modal.Content>
+          <div className="stack">
+            {offer && <DefList variant="rows" items={[
+              { label: 'Сумма кредита', value: <Money>{rub(offer.amount)}</Money> },
+              { label: 'Срок', value: months(offer.term) },
+            ]} />}
+            <Typography.Text view="primary-medium">После подтверждения заявка перейдёт в статус «Выдано». Подпись и перевод денег — имитация.</Typography.Text>
+            <FieldError>{sign.error ?? undefined}</FieldError>
+          </div>
+        </Modal.Content>
+        <Modal.Footer className="cabinet-dialog-actions">
+          <Button view="secondary" size={56} disabled={sign.pending} onClick={() => setOpen(false)}>Отмена</Button>
+          <Button view="accent" size={56} loading={sign.pending} onClick={() => void sign.run()}>Подписать и получить кредит</Button>
+        </Modal.Footer>
+      </Modal>
+    </>
+  )
+}
+
+export function IssuedBlock({ application }: { application: Application }) {
+  const link = useLinkProps()
+  const offer = application.offer
+  return (
+    <Block eyebrow="Сценарий завершён" title="Кредит выдан">
+      {offer && <Typography.Text view="primary-large" tag="p">{rub(offer.amount)} на {months(offer.term)} — по принятым вами условиям.</Typography.Text>}
+      <Note title="Подписание и выдача — имитация">
+        <Typography.Text view="primary-large" tag="p">Демонстрационный договор подписан, выдача отмечена в истории заявки. Реальные деньги не переводились.</Typography.Text>
       </Note>
-      <Caption>Подписание и выдача в демо не показаны.</Caption>
+      <div><Button view="primary" size={56} {...link('/client')}>Все заявки</Button></div>
     </Block>
   )
 }

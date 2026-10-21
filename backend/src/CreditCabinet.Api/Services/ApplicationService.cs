@@ -63,7 +63,8 @@ public sealed class ApplicationService(
 
         if (existing is null)
         {
-            // Первое сохранение создаёт черновик под id, который выдал клиент.
+            // Первое сохранение создаёт черновик под id из адреса. Frontend получает его у API.
+            // ID не даёт прав доступа: владелец определяется по JWT, существующий проверен выше.
             if (meta.ExpectedVersion is not (null or 0))
                 throw new DomainException(DomainErrorKind.NotFound, "Заявка не найдена.");
             var product = catalog.Require(request.Product);

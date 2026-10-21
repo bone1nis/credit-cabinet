@@ -1,0 +1,46 @@
+"""Deployment must not switch containers/current after a failed build."""
+import os
+from pathlib import Path
+import subprocess
+import tempfile
+import unittest
+
+SCRIPT = Path(__file__).resolve().parent / 'apply_release.sh'
+
+
+class ApplyReleaseTests(unittest.TestCase):
+    def test_failed_build_keeps_previous_release_and_does_not_call_up(self):
+        with tempfile.TemporaryDirectory(prefix='alpha-apply-check-') as temporary:
+            root = Path(temporary)
+            release = root / 'releases/candidate'
+            (release / 'deploy').mkdir(parents=True)
+            (release / 'deploy/compose.vps.yml').write_text('services: {}')
+            (root / '.env.vps').write_text('synthetic test env')
+            previous = root / 'releases/previous'
+            (root / 'current').symlink_to(previous)
+            tools = root / 'tools'
+            tools.mkdir()
+            docker = tools / 'docker'
+            docker.write_text('#!/bin/sh\nprintf "%s\\n" "$*" >> "$TRACE_FILE"\ncase "$*" in *"build frontend") exit 9;; esac\n')
+            docker.chmod(0o755)
+            trace = root / 'trace'
+            env = {**os.environ, 'DEPLOY_ROOT': str(root), 'TRACE_FILE': str(trace),
+                   'PATH': str(tools) + os.pathsep + os.environ['PATH']}
+            result = subprocess.run(['bash', str(SCRIPT), str(release)], env=env, capture_output=True, text=True)
+            self.assertEqual(result.returncode, 9)
+            self.assertNotIn(' up ', trace.read_text())
+            self.assertEqual(os.readlink(root / 'current'), str(previous))
+
+    def test_rejects_directory_outside_release_root(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            unrelated = root / 'unrelated'
+            unrelated.mkdir()
+            result = subprocess.run(['bash', str(SCRIPT), str(unrelated)],
+                                    env={**os.environ, 'DEPLOY_ROOT': str(root)}, capture_output=True, text=True)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn('Release must be inside', result.stderr)
+
+
+if __name__ == '__main__':
+    unittest.main()

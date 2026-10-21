@@ -1,11 +1,12 @@
+import { useEffect, useState } from 'react'
+import { loadCatalog } from '@/entities/application'
 import { Outlet, useLocation, useNavigate } from 'react-router'
 import { Button } from '@alfalab/core-components-button'
 import { Plate } from '@alfalab/core-components-plate'
-import { Skeleton } from '@alfalab/core-components-skeleton'
 import { Tab, Tabs } from '@alfalab/core-components-tabs'
 import { Typography } from '@alfalab/core-components-typography'
 import { useDemoSession } from '@/entities/session'
-import { Page } from '@/shared/ui'
+import { LoadingSkeleton, Page } from '@/shared/ui'
 import { DemoBar } from './DemoBar'
 import './app-shell.css'
 
@@ -16,16 +17,35 @@ const identity = {
   bank: { brand: 'Кредитный кабинет · Банк', nav: 'Очередь заявок', home: '/bank', name: 'Котова Мария', sub: 'Кредитный аналитик' },
 } as const
 
-/** Шапка кабинета выбранной роли + демонстрационная панель. Роль определяется адресом, а не авторизацией. */
+/** Пользователь уже в кабинете. Демо-панель выбирает тестовую сессию, доступ к API проверяет backend. */
 export function AppShell({ role }: { role: Role }) {
   const navigate = useNavigate()
   const { pathname } = useLocation()
   const who = identity[role]
   const session = useDemoSession(role)
+  const [catalog, setCatalog] = useState<{ role: Role; error?: string } | null>(null)
+  const [attempt, setAttempt] = useState(0)
+  useEffect(() => {
+    if (session.status !== 'ready') return
+    let active = true
+    loadCatalog().then(
+      () => active && setCatalog({ role }),
+      (e: unknown) => active && setCatalog({ role, error: e instanceof Error ? e.message : 'Не удалось загрузить условия' }),
+    )
+    return () => { active = false }
+  }, [role, session.status, attempt])
+  const catalogError = catalog?.role === role ? catalog.error : undefined
+  const ready = session.status === 'ready' && catalog?.role === role && !catalogError
+  const error = session.status === 'error' ? session.message : catalogError
+  const retry = () => {
+    setCatalog(null)
+    setAttempt(n => n + 1)
+    if (session.status === 'error') session.retry()
+  }
 
   return (
     <div className="shell">
-      <DemoBar role={role} pathname={pathname} ready={session.status === 'ready'} />
+      <DemoBar role={role} pathname={pathname} ready={ready} />
       <header className="shell__top">
         <div className="shell__top-in">
           <Typography.Text view="primary-large" weight="bold" className="shell__brand">
@@ -46,27 +66,28 @@ export function AppShell({ role }: { role: Role }) {
           </div>
         </div>
       </header>
-      {session.status === 'ready' && <Outlet />}
-      {session.status === 'loading' && (
+      {ready && <Outlet />}
+      {!ready && !error && (
         <Page>
-          <Skeleton visible>
-            <div style={{ height: 160, borderRadius: 16 }} role="status" aria-label="Выполняем вход" />
-          </Skeleton>
+          <LoadingSkeleton
+            variant={pathname.endsWith('/new') ? 'catalog' : pathname.endsWith('/edit') ? 'form' : pathname === '/client' || pathname === '/bank' ? 'list' : 'detail'}
+            label="Открываем кабинет"
+          />
         </Page>
       )}
-      {session.status === 'error' && (
+      {error && (
         <Page>
           <Plate
             view="negative"
             rounded
-            title="Не удалось войти в систему"
+            title="Не удалось открыть кабинет"
             buttons={[
-              <Button key="retry" view="primary" size={40} onClick={session.retry}>
+              <Button key="retry" view="primary" size={40} onClick={retry}>
                 Повторить
               </Button>,
             ]}
           >
-            {session.message}
+            {error}
           </Plate>
         </Page>
       )}

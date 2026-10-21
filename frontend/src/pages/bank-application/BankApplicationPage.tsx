@@ -1,7 +1,7 @@
+import { LoadingSkeleton } from '@/shared/ui'
 import { useParams } from 'react-router'
 import { Button } from '@alfalab/core-components-button'
 import { Plate } from '@alfalab/core-components-plate'
-import { Skeleton } from '@alfalab/core-components-skeleton'
 import { Typography } from '@alfalab/core-components-typography'
 import { ChevronLeftMIcon } from '@alfalab/icons-glyph/ChevronLeftMIcon'
 import {
@@ -9,6 +9,7 @@ import {
   StatusBadge,
   amountToRevenue,
   products,
+  debtLoadLimit,
   requestedPayment,
   debtLoad,
   useApplication,
@@ -19,10 +20,9 @@ import { Card, Columns, Eyebrow, Money, Page, PageHead, SectionTitle, useLinkPro
 import { ApplicationDetails } from './ApplicationDetails'
 import { ChecksCard } from './ChecksCard'
 import { StatusAside } from './StatusAside'
-import { env } from '@/shared/config'
 import './bank-application.css'
 
-const POLL_MS = env.apiMode === 'http' ? 4000 : 0
+const POLL_MS = 4000
 
 export function BankApplicationPage() {
   const { id } = useParams()
@@ -37,9 +37,7 @@ export function BankApplicationPage() {
     return (
       <Page>
         {loading ? (
-          <Skeleton visible>
-            <div style={{ height: 320, borderRadius: 16 }} />
-          </Skeleton>
+          <LoadingSkeleton variant="detail" />
         ) : (
           <Plate
             view={notFound ? 'attention' : 'negative'}
@@ -92,7 +90,7 @@ export function BankApplicationPage() {
           value={application.scoring ? `${application.scoring.score} из 100` : 'Не рассчитана'}
           sub={application.scoring ? `Модель ${application.scoring.modelVersion}${application.scoring.isStub ? ' (заглушка)' : ''}` : 'Скоринговая модель не подключена'}
         />
-        <Kpi title="Долговая нагрузка" value={percent(load)} sub="Платежи к чистому потоку, ориентир до 35%" />
+        <Kpi title="Долговая нагрузка" value={percent(load)} sub={`Платежи к чистому потоку, ориентир до ${Math.round(debtLoadLimit * 100)}%`} />
         <Kpi title="Сумма к выручке" value={percent(amountToRevenue(form))} sub={`Выручка за 12 мес. ${form.revenue !== null ? rub(form.revenue) : '—'}`} />
       </div>
 

@@ -1,10 +1,9 @@
+import { LoadingSkeleton } from '@/shared/ui'
 import { useNavigate, useParams } from 'react-router'
 import { Button } from '@alfalab/core-components-button'
 import { Plate } from '@alfalab/core-components-plate'
-import { Skeleton } from '@alfalab/core-components-skeleton'
 import { ChevronLeftMIcon } from '@alfalab/icons-glyph/ChevronLeftMIcon'
-import { HistoryList, StatusBadge, isDraft, isSystemStage, products, useApplication } from '@/entities/application'
-import { env } from '@/shared/config'
+import { HistoryList, StatusBadge, isDraft, isInProgress, isSystemStage, products, useApplication } from '@/entities/application'
 import { dateTime, months, rub } from '@/shared/lib'
 import { Caption, Card, Columns, DefList, Money, Page, PageHead, SectionTitle, useLinkProps } from '@/shared/ui'
 import { StageTimeline } from './StageTimeline'
@@ -16,25 +15,24 @@ import {
   ProcessingBlock,
   ReviewBlock,
   SigningBlock,
+  IssuedBlock,
 } from './StatusBlocks'
 
 /** Пока идут автоматические этапы, статус обновляется сам. */
-const POLL_MS = env.apiMode === 'http' ? 3000 : 0
+const POLL_MS = 3000
 import './client-application.css'
 
 export function ClientApplicationPage() {
   const { id } = useParams()
   const navigate = useNavigate()
   const link = useLinkProps()
-  const { application, loading, notFound, error, reload } = useApplication(id, { pollMs: POLL_MS, pollWhile: isSystemStage })
+  const { application, loading, notFound, error, reload } = useApplication(id, { pollMs: POLL_MS, pollWhile: isInProgress })
 
   if (!application) {
     return (
       <Page>
         {loading ? (
-          <Skeleton visible>
-            <div style={{ height: 320, borderRadius: 16 }} />
-          </Skeleton>
+          <LoadingSkeleton variant="detail" />
         ) : (
           <Plate
             view={notFound ? 'attention' : 'negative'}
@@ -58,6 +56,9 @@ export function ClientApplicationPage() {
   const product = products[application.product]
   const form = application.form
   const draft = isDraft(application)
+  const acceptedOffer = application.status === 'signing' || application.status === 'issued' ? application.offer : undefined
+  const amount = acceptedOffer?.amount ?? form.amount
+  const term = acceptedOffer?.term ?? form.term
 
   return (
     <Page>
@@ -67,7 +68,7 @@ export function ClientApplicationPage() {
       <PageHead
         title={`Заявка ${application.number}`}
         badge={<StatusBadge status={application.status} />}
-        subtitle={`${product.name} · ${form.amount ? rub(form.amount) : '—'} на ${form.term ? months(form.term) : '—'}${application.submittedAt ? ` · подана ${dateTime(application.submittedAt)}` : ''}`}
+        subtitle={`${product.name} · ${amount ? rub(amount) : '—'} на ${term ? months(term) : '—'}${application.submittedAt ? ` · подана ${dateTime(application.submittedAt)}` : ''}`}
       />
       <Columns
         main={
@@ -93,6 +94,7 @@ export function ClientApplicationPage() {
               <OfferBlock application={application} onAccepted={() => void navigate(`/client/applications/${application.id}/accepted`)} />
             )}
             {application.status === 'signing' && <SigningBlock application={application} />}
+            {application.status === 'issued' && <IssuedBlock application={application} />}
             {application.status === 'closed' && <ClosedBlock />}
             {application.status === 'declined' && <DeclinedBlock application={application} />}
             {!draft && (
@@ -100,9 +102,7 @@ export function ClientApplicationPage() {
                 <SectionTitle>Этапы рассмотрения</SectionTitle>
                 <StageTimeline application={application} />
                 <Caption>
-                  {env.apiMode === 'http'
-                    ? 'Проверка данных и оценка риска выполняются автоматически. В демо данные компании и оценка — тестовые: источник указан в карточке заявки у сотрудника банка.'
-                    : 'В демо автоматические этапы не выполняются: проверка данных и оценка риска показаны как часть маршрута, но реально не запускаются.'}
+                  Проверка данных и оценка риска выполняются автоматически. В демо данные компании и оценка — тестовые: источник указан в карточке заявки у сотрудника банка.
                 </Caption>
               </Card>
             )}
@@ -111,7 +111,7 @@ export function ClientApplicationPage() {
         aside={
           <>
             <Card aria-label="Параметры заявки">
-              <SectionTitle>Параметры заявки</SectionTitle>
+              <SectionTitle>{application.offer && (application.status === 'signing' || application.status === 'issued') ? 'Изначальный запрос' : 'Параметры заявки'}</SectionTitle>
               <DefList
                 variant="rows"
                 items={[

@@ -1,4 +1,4 @@
-import { documentCatalog, formSteps, products, requestableDocuments } from './catalog'
+import { formSteps, products, requestableDocuments } from './catalog'
 import type {
   Application,
   ApplicationForm,
@@ -59,8 +59,8 @@ export function validateStep(
   }
 
   if (step === 4) {
-    for (const key of product.documents) {
-      if (documentCatalog[key].required && !documents[key])
+    for (const key of product.requiredDocuments) {
+      if (!documents[key])
         e[`doc:${key}`] = 'Загрузите документ — без него заявку не рассмотрят'
     }
   }

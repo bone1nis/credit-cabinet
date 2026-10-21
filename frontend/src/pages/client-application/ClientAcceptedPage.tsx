@@ -1,6 +1,6 @@
+import { LoadingSkeleton } from '@/shared/ui'
 import { Navigate, useParams } from 'react-router'
 import { Button } from '@alfalab/core-components-button'
-import { Skeleton } from '@alfalab/core-components-skeleton'
 import { Typography } from '@alfalab/core-components-typography'
 import { CheckmarkMIcon } from '@alfalab/icons-glyph/CheckmarkMIcon'
 import { annuityPayment, products, useApplication } from '@/entities/application'
@@ -17,9 +17,7 @@ export function ClientAcceptedPage() {
   if (loading) {
     return (
       <Page>
-        <Skeleton visible>
-          <div style={{ height: 320, borderRadius: 16 }} />
-        </Skeleton>
+        <LoadingSkeleton variant="detail" />
       </Page>
     )
   }
@@ -59,12 +57,12 @@ export function ClientAcceptedPage() {
         <div>
           <SectionTitle>Что дальше</SectionTitle>
           <ol className="ul mt8">
-            <li>Банк подготовит договор — он появится в карточке заявки.</li>
-            <li>Вы подпишете договор в кабинете.</li>
-            <li>Деньги поступят на расчётный счёт, и вы сможете оплатить оборудование поставщику.</li>
+            <li>Откройте карточку заявки и нажмите «Подписать договор».</li>
+            <li>Сверьте сумму и срок, затем подтвердите демонстрационное подписание.</li>
+            <li>Заявка перейдёт в статус «Выдано», а результат сохранится в истории.</li>
           </ol>
         </div>
-        <Caption>Подписание и выдача в демо не входят в сценарий.</Caption>
+        <Caption>Подписание и выдача имитируются, реальные деньги не переводятся.</Caption>
         <div className="row-wrap">
           <Button view="primary" size={56} {...link(`/client/applications/${application.id}`)}>
             Перейти к заявке

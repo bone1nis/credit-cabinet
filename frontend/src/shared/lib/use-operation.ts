@@ -1,4 +1,4 @@
-import { uuid } from './uuid'
+import { request } from '@/shared/api'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 export interface Operation<A extends unknown[], R> {
@@ -29,10 +29,10 @@ export function useOperation<A extends unknown[], R>(
   const run = useCallback(async (...args: A) => {
     if (inFlight.current) return undefined
     inFlight.current = true
-    operationId.current ??= uuid()
     setPending(true)
     setError(null)
     try {
+      operationId.current ??= (await request<{ id: string }>('/operations', { method: 'POST' })).id
       const result = await latest.current(operationId.current, ...args)
       operationId.current = null
       return result

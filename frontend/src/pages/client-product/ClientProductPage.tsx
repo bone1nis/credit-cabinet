@@ -8,13 +8,14 @@ import { Typography } from '@alfalab/core-components-typography'
 import { ChevronLeftMIcon } from '@alfalab/icons-glyph/ChevronLeftMIcon'
 import {
   applicationCommands,
+  allocateApplicationId,
   goals,
   productOrder,
   products,
   useApplication,
   type ProductId,
 } from '@/entities/application'
-import { useOperation, uuid } from '@/shared/lib'
+import { useOperation } from '@/shared/lib'
 import { Card, FieldError, Hint, Page, PageHead, SubTitle, useLinkProps } from '@/shared/ui'
 import './client-product.css'
 
@@ -31,7 +32,12 @@ export function ClientProductPage() {
   const selected = picked ?? draft?.product ?? null
 
   const change = useOperation(async (operationId, product: ProductId) => {
-    if (!draft) return
+    if (!draft) {
+      if (draftId) throw new Error('Дождитесь загрузки черновика. Если он недоступен, вернитесь к списку заявок.')
+      const id = await allocateApplicationId()
+      void navigate(`/client/applications/${id}/edit?product=${product}`)
+      return
+    }
     if (draft.product !== product) {
       await applicationCommands.saveDraft(
         draft.id,
@@ -47,8 +53,7 @@ export function ClientProductPage() {
       setShowError(true)
       return
     }
-    if (draftId) void change.run(selected)
-    else void navigate(`/client/applications/${uuid()}/edit?product=${selected}`)
+    void change.run(selected)
   }
 
   return (
@@ -58,7 +63,7 @@ export function ClientProductPage() {
       </Button>
       <PageHead
         title="Выберите кредит"
-        subtitle="Все продукты — без залога. Условия демонстрационные, это не тарифы банка."
+        subtitle="Условия получены от банка. В прототипе используются демонстрационные тарифы."
       />
 
       <Card className="product__goals">
@@ -125,6 +130,7 @@ export function ClientProductPage() {
                   </div>
                 ))}
               </dl>
+              <Hint>{p.note}</Hint>
               <span className={`product__pick${isSelected ? ' product__pick--on' : ''}`} aria-hidden>
                 {isSelected ? 'Выбрано' : 'Выбрать'}
               </span>

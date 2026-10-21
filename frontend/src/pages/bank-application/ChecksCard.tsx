@@ -3,10 +3,9 @@ import { ExclamationCircleMIcon } from '@alfalab/icons-glyph/ExclamationCircleMI
 import { Status } from '@alfalab/core-components-status'
 import { Typography } from '@alfalab/core-components-typography'
 import {
-  DTI_LIMIT,
+  debtLoadLimit,
   companyAge,
   debtLoad,
-  documentCatalog,
   products,
   requestedPayment,
   type Application,
@@ -37,9 +36,9 @@ function buildChecks(a: Application): Check[] {
   const product = products[a.product]
   const load = debtLoad(requestedPayment(form, a.product), form)
   const docs = Object.keys(a.documents).length
-  const required = product.documents.filter((k) => documentCatalog[k].required)
+  const required = product.requiredDocuments
   const requiredHave = required.filter((k) => a.documents[k]).length
-  const withinLimit = load !== null && load <= DTI_LIMIT
+  const withinLimit = load !== null && load <= debtLoadLimit
   const registry = a.enrichment?.registry
   const history = a.enrichment?.creditHistory
   const stub = a.enrichment?.source === 'stub'
@@ -104,7 +103,7 @@ function buildChecks(a: Application): Check[] {
     bureau,
     {
       title: 'Соразмерность суммы',
-      detail: `Платежи с учётом нового кредита — ${percent(load)} чистого денежного потока при ориентире до ${Math.round(DTI_LIMIT * 100)}%`,
+      detail: `Платежи с учётом нового кредита — ${percent(load)} чистого денежного потока при ориентире до ${Math.round(debtLoadLimit * 100)}%`,
       result: withinLimit ? 'Пройдена' : 'Внимание',
       tone: withinLimit ? 'ok' : 'warn',
     },

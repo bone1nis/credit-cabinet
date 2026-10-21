@@ -1,3 +1,4 @@
+import { catalogFixture, policyFixture } from './fixtures/catalog'
 import { expect, test, type Page } from '@playwright/test'
 import type { Application } from '../src/entities/application/model/types'
 
@@ -20,6 +21,9 @@ async function setup(page: Page, failure = false) {
   let calls = 0
   await page.route(/^http:\/\/localhost:\d+\/api\//, async route => {
     const path = new URL(route.request().url()).pathname
+    if (path.endsWith('/operations')) return route.fulfill({ json: { id: 'server-operation-key' } })
+    if (path.endsWith('/products')) return route.fulfill({ json: catalogFixture })
+    if (path.endsWith('/credit-policy')) return route.fulfill({ json: policyFixture })
     if (path.endsWith('/auth/login')) return route.fulfill({ json: { accessToken: 'test-token' } })
     if (path.endsWith('/client/applications')) return route.fulfill({ json: [application] })
     if (path.endsWith(`/applications/${id}/draft`)) {
@@ -99,4 +103,110 @@ test('HTTP: шаги URL работают с серверным черновик
   future.searchParams.set('step', '5')
   await page.goto(future.toString())
   await expect(page).toHaveURL(/[?&]step=4(?:&|$)/)
+})
+
+test('HTTP: создание и сохранение без browser crypto используют серверные ID; повтор команды сохраняет ключ', async ({ page }) => {
+  await page.addInitScript(() => Object.defineProperty(window, 'crypto', { value: undefined, configurable: true }))
+  const state = await setup(page)
+  const newId = '62659574-171b-438f-914f-8a6d3966bf0d'
+  let saved: Application | null = null
+  let keysIssued = 0
+  let failKey = true
+  const commandKeys: string[] = []
+  await page.route('**/api/operations', route => {
+    if (failKey) {
+      failKey = false
+      return route.fulfill({ status: 503, json: { message: 'Не удалось выдать ключ операции' } })
+    }
+    return route.fulfill({ json: { id: `server-key-${++keysIssued}` } })
+  })
+  await page.route('**/api/client/application-identity', route => route.fulfill({ json: { id: newId } }))
+  await page.route('**/api/client/applications', route => route.fulfill({ json: saved ? [saved] : [] }))
+  await page.route(`**/api/applications/${newId}`, route => saved
+    ? route.fulfill({ json: saved })
+    : route.fulfill({ status: 404, json: { message: 'Заявка не найдена' } }))
+  await page.route(`**/api/applications/${newId}/draft`, route => {
+    commandKeys.push(route.request().headers()['idempotency-key'])
+    // Сервер сохранил команду, но первый ответ потерялся. Повтор не меняет версию.
+    saved ??= { ...state.saved(), ...route.request().postDataJSON(), id: newId, version: 1 }
+    if (commandKeys.length === 1) return route.fulfill({ status: 503, json: { message: 'Ответ сохранения потерян' } })
+    return route.fulfill({ json: saved })
+  })
+  await page.goto('/client')
+  await expect(page.getByRole('heading', { name: 'Заявок пока нет' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Сбросить демо-данные' })).toHaveCount(0)
+  await page.getByRole('link', { name: 'Подать заявку' }).click()
+  const product = page.getByRole('radio', { name: 'Кредит на оборудование' })
+  await product.focus()
+  await product.press('Space')
+  await page.getByRole('button', { name: 'Продолжить', exact: true }).click()
+  await expect(page.getByText('Не удалось выдать ключ операции', { exact: true })).toBeVisible()
+  await expect(page).toHaveURL(/\/client\/new$/)
+  await page.getByRole('button', { name: 'Продолжить', exact: true }).click()
+  await expect(page).toHaveURL(new RegExp(`/applications/${newId}/edit`))
+  const save = page.getByRole('button', { name: 'Сохранить черновик' })
+  await save.click()
+  await expect(page.getByText('Ответ сохранения потерян', { exact: true })).toBeVisible()
+  await save.click()
+  await expect(page.getByText('Черновик сохранён — вернуться к нему можно из списка заявок')).toBeVisible()
+  expect(commandKeys).toEqual(['server-key-2', 'server-key-2'])
+  expect(keysIssued).toBe(2)
+  expect(saved!.id).toBe(newId)
+  await page.reload()
+  await expect(page).toHaveURL(new RegExp(`/applications/${newId}/edit`))
+  await expect(save).toBeVisible()
+})
+
+test('HTTP: решение появляется без перезагрузки; принятие, отмена подписания, ошибка и выдача сохраняют условия банка', async ({ page }) => {
+  const state = await setup(page)
+  const offer = { amount: 3700000, term: 48, reason: 'dti' as const, comment: 'Сумма снижена для уменьшения нагрузки', validUntil: '2099-10-28T00:00:00Z' }
+  Object.assign(state.saved(), { status: 'manual_review' })
+  await page.route(`**/api/applications/${id}/offer-response`, route => {
+    Object.assign(state.saved(), { status: 'signing', version: state.saved().version + 1 })
+    return route.fulfill({ json: state.saved() })
+  })
+  let signCalls = 0
+  const signKeys: string[] = []
+  await page.route(`**/api/applications/${id}/sign`, route => {
+    signCalls++
+    signKeys.push(route.request().headers()['idempotency-key'])
+    expect(route.request().headers()['if-match']).toBe('3')
+    if (signCalls === 1) return route.fulfill({ status: 503, json: { message: 'Не удалось завершить выдачу. Повторите подписание.' } })
+    Object.assign(state.saved(), {
+      status: 'issued', version: state.saved().version + 1,
+      history: [{ at: '2026-10-21T00:00:00Z', actor: 'Клиент', from: 'signing', to: 'issued', text: 'Подписание и выдача (имитация)' }],
+    })
+    return route.fulfill({ json: state.saved() })
+  })
+  await page.goto(`/client/applications/${id}`)
+  await expect(page.getByRole('heading', { name: 'Заявку рассматривает специалист банка' })).toBeVisible()
+  // Изменение на стороне банка: открытая карточка должна увидеть его сама.
+  Object.assign(state.saved(), { status: 'counter_offer', offer, version: 2 })
+  await expect(page.getByRole('heading', { name: 'Банк предлагает другие условия' })).toBeVisible({ timeout: 8000 })
+  await page.getByRole('button', { name: 'Принять предложение' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Принять', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Предложение принято' })).toBeVisible()
+  await page.getByRole('link', { name: 'Перейти к заявке' }).click()
+  const sign = page.getByRole('button', { name: 'Подписать договор', exact: true })
+  await sign.click()
+  await expect(page.getByRole('dialog')).toContainText(/3\D?700\D?000/)
+  await expect(page.getByRole('dialog')).toContainText('48 месяцев')
+  await page.getByRole('dialog').getByRole('button', { name: 'Отмена', exact: true }).click()
+  expect(signCalls).toBe(0)
+  await sign.click()
+  const confirm = page.getByRole('dialog').getByRole('button', { name: 'Подписать и получить кредит' })
+  await confirm.click()
+  await expect(page.getByText('Не удалось завершить выдачу. Повторите подписание.', { exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Кредит выдан', exact: true })).toHaveCount(0)
+  await confirm.click()
+  await expect(page.getByRole('heading', { name: 'Кредит выдан', exact: true })).toBeVisible()
+  expect(signKeys).toEqual(['server-operation-key', 'server-operation-key'])
+  expect(state.saved().status).toBe('issued')
+  await page.reload()
+  await expect(page.getByRole('heading', { name: 'Кредит выдан', exact: true })).toBeVisible()
+  await expect(page.locator('.timeline__item--done')).toHaveCount(7)
+  await page.getByRole('link', { name: 'Все заявки', exact: true }).click()
+  await expect(page.getByRole('link', { name: 'Подать заявку', exact: true })).toBeVisible()
+  await expect(page.locator('.apps__row')).toContainText(/3\D?700\D?000/)
+  await expect(page.locator('.apps__row')).toContainText('48 месяцев')
 })

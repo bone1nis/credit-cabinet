@@ -1,7 +1,7 @@
+import { LoadingSkeleton } from '@/shared/ui'
 import { useMemo } from 'react'
 import { Navigate, useParams, useSearchParams } from 'react-router'
 import { Button } from '@alfalab/core-components-button'
-import { Skeleton } from '@alfalab/core-components-skeleton'
 import { Plate } from '@alfalab/core-components-plate'
 import {
   createDraft,
@@ -19,7 +19,7 @@ const isProductId = (value: string | null): value is ProductId => productOrder.i
 
 /**
  * Заявка по шагам: /client/applications/:id/edit?step=1…5.
- * Для нового черновика id выдан клиентом, а запись в хранилище создаётся при первом «Далее» или «Сохранить черновик».
+ * ID новой заявки получен от API. Запись создаётся при первом сохранении.
  */
 export function ClientFormPage() {
   const { id } = useParams()
@@ -27,7 +27,7 @@ export function ClientFormPage() {
   const productParam = params.get('product')
   const link = useLinkProps()
   const { application, loading, notFound, error, reload } = useApplication(id)
-  const { items, status: listStatus } = useApplications('client')
+  const { items, status: listStatus, error: listError, reload: reloadList } = useApplications('client')
 
   const fresh = useMemo<Application | null>(() => {
     if (!id || !notFound || !isProductId(productParam) || listStatus !== 'ready') return null
@@ -56,31 +56,30 @@ export function ClientFormPage() {
   }
   if (fresh) return <DraftEditor key={fresh.id} initial={fresh} />
 
-  if (loading || (notFound && isProductId(productParam) && listStatus !== 'ready')) {
+  if (loading || (notFound && isProductId(productParam) && listStatus !== 'ready' && listStatus !== 'error')) {
     return (
       <Page>
-        <Skeleton visible>
-          <div style={{ height: 320, borderRadius: 16 }} />
-        </Skeleton>
+        <LoadingSkeleton variant="form" />
       </Page>
     )
   }
 
+  const prefillFailed = notFound && isProductId(productParam) && listStatus === 'error'
   return (
     <Page>
       <Plate
-        view={notFound ? 'attention' : 'negative'}
+        view={notFound && !prefillFailed ? 'attention' : 'negative'}
         rounded
-        title={notFound ? 'Заявка не найдена' : 'Не удалось загрузить заявку'}
+        title={notFound && !prefillFailed ? 'Заявка не найдена' : 'Не удалось загрузить заявку'}
         buttons={[
-          notFound ? (
+          notFound && !prefillFailed ? (
             <Button key="back" view="primary" size={40} {...link('/client')}>К списку заявок</Button>
           ) : (
-            <Button key="retry" view="primary" size={40} onClick={() => void reload()}>Повторить</Button>
+            <Button key="retry" view="primary" size={40} onClick={() => void (prefillFailed ? reloadList() : reload())}>Повторить</Button>
           ),
         ]}
       >
-        {notFound ? 'Возможно, данные демонстрации были сброшены. Начните новую заявку из списка.' : error}
+        {prefillFailed ? listError : notFound ? 'Возможно, данные демонстрации были сброшены. Начните новую заявку из списка.' : error}
       </Plate>
     </Page>
   )

@@ -5,6 +5,15 @@
 .queue__table { overflow-x: auto; }
 .queue__row--hl { background: var(--color-light-base-bg-secondary); }
 .queue__status { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
-.queue__loading { display: flex; flex-direction: column; gap: 12px; padding: 16px 24px; }
-.queue__sk { height: 48px; border-radius: 8px; }
 .queue__empty { display: flex; flex-direction: column; gap: 12px; padding: 40px 24px; align-items: center; text-align: center; }
+
+.queue__filters { flex: 1 1 540px; min-width: 0; }
+.queue__cards { display: none; }
+@media (max-width: 720px) {
+  .queue__bar { padding: 16px; }
+  .queue__search { flex-basis: 100%; min-width: 0; }
+  .queue__table { display: none; }
+  .queue__cards { display: flex; flex-direction: column; gap: 0; list-style: none; margin: 0; padding: 0; }
+  .queue__card { display: flex; flex-direction: column; gap: 12px; padding: 20px 16px; min-width: 0; overflow-wrap: anywhere; }
+  .queue__card + .queue__card { border-top: 1px solid var(--color-light-border-primary); }
+}

@@ -6,3 +6,27 @@
 **/.env.*
 !**/.env.example
 *.local
+
+# Generated source delivery archives.
+/release/
+
+# Local discussion drafts; keep the files on disk, outside version control.
+/docs/audit-brief-from-chatgpt.md
+/docs/ml-scope-and-ideas.md
+
+# Local work notes and ML team materials; retained on disk.
+/CONTEXT.md
+/docs/alpha-additional-context.md
+/docs/audit-brief-from-chatgpt.md
+/docs/improvement-plan.md
+/docs/improvement-progress.md
+/docs/ml-examples/README.md
+/docs/ml-frontend-brief.md
+/docs/ml-scope-and-ideas.md
+/docs/ml-summary.md
+/docs/ml-tasks.md
+/docs/organizer-answers.md
+/docs/requirements-review.md
+/docs/test-scenarios.md
+/docs/screenshots/
+/*.pdf

@@ -39,10 +39,14 @@ services:
       Auth__JwtKey: ${JWT_KEY:?Set JWT_KEY in .env.vps}
       Integrations__Mode: Stub
       Integrations__Assistant__Mode: Disabled
-      DocumentExtraction__Mode: Disabled
+      DocumentExtraction__Mode: ${DOCUMENT_EXTRACTION_MODE:-Disabled}
+      DocumentExtraction__BaseUrl: ${DOCUMENT_EXTRACTION_URL:-http://host.docker.internal:8001}
+      DocumentExtraction__TimeoutSeconds: ${DOCUMENT_EXTRACTION_TIMEOUT_SECONDS:-60}
       Simulator__Enabled: "false"
       Demo__SeedDemoData: "true"
       Demo__AllowReset: "false"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     volumes:
       - files:/data
 
@@ -50,7 +54,6 @@ services:
     build:
       context: ../frontend
       args:
-        VITE_API_MODE: http
         VITE_API_BASE_URL: /api
     restart: unless-stopped
     mem_limit: 128m

@@ -1,8 +1,8 @@
+import { LoadingSkeleton } from '@/shared/ui'
 import { useMemo, useState } from 'react'
 import { Button } from '@alfalab/core-components-button'
 import { Input } from '@alfalab/core-components-input'
 import { Plate } from '@alfalab/core-components-plate'
-import { Skeleton } from '@alfalab/core-components-skeleton'
 import { Table } from '@alfalab/core-components-table'
 import { Tab, Tabs } from '@alfalab/core-components-tabs'
 import { Typography } from '@alfalab/core-components-typography'
@@ -14,9 +14,8 @@ import {
   useApplications,
   type Application,
 } from '@/entities/application'
-import { dateTime, rub } from '@/shared/lib'
-import { Card, Hint, Page, PageHead, SectionTitle, useLinkProps } from '@/shared/ui'
-import { env } from '@/shared/config'
+import { dateTime, months, rub } from '@/shared/lib'
+import { Card, DefList, Hint, Page, PageHead, SectionTitle, useLinkProps } from '@/shared/ui'
 import './bank-queue.css'
 
 type Filter = 'all' | 'manual_review' | 'need_docs' | 'counter_offer' | 'done'
@@ -54,7 +53,7 @@ function note(a: Application) {
 }
 
 export function BankQueuePage() {
-  const { items, status, error, reload } = useApplications('bank', { pollMs: env.apiMode === 'http' ? 5000 : 0 })
+  const { items, status, error, reload } = useApplications('bank', { pollMs: 5000 })
   const link = useLinkProps()
   const [filter, setFilter] = useState<Filter>('all')
   const [query, setQuery] = useState('')
@@ -81,6 +80,7 @@ export function BankQueuePage() {
 
       <Card variant="flush">
         <div className="queue__bar">
+          <div className="queue__filters">
           <Tabs view="secondary" size="s" selectedId={filter} onChange={(_, { selectedId }) => setFilter(selectedId as Filter)} aria-label="Фильтр по статусу">
             {tabs.map((t) => (
               <Tab
@@ -91,6 +91,7 @@ export function BankQueuePage() {
               />
             ))}
           </Tabs>
+          </div>
           <div className="queue__search">
             <Input
               block
@@ -105,15 +106,8 @@ export function BankQueuePage() {
         </div>
 
         {loading ? (
-          <div className="queue__loading" aria-busy="true">
-            <span className="sr-only" role="status">Загружаем очередь</span>
-            {[1, 2, 3, 4].map((i) => (
-              <Skeleton key={i} visible>
-                <div className="queue__sk" />
-              </Skeleton>
-            ))}
-          </div>
-        ) : rows.length === 0 ? (
+          <LoadingSkeleton variant="list" label="Загружаем очередь" heading={false} />
+        ) : status === 'error' && items.length === 0 ? null : rows.length === 0 ? (
           <div className="queue__empty">
             <SectionTitle>Заявок не найдено</SectionTitle>
             <Hint>{query.trim() ? `По запросу «${query.trim()}» в этом статусе ничего нет.` : 'Заявок с таким статусом сейчас нет.'}</Hint>
@@ -124,6 +118,25 @@ export function BankQueuePage() {
             </div>
           </div>
         ) : (
+          <>
+          <ul className="queue__cards" aria-label="Заявки">
+            {rows.map(a => (
+              <li key={a.id} className="queue__card">
+                <div className="queue__status">
+                  <StatusBadge status={a.status} />
+                  {note(a) && <Hint>{note(a)}</Hint>}
+                </div>
+                <Typography.Text view="primary-medium" weight="bold">{a.form.company?.name ?? '—'}</Typography.Text>
+                <Hint>{a.number} · ИНН {a.form.inn}</Hint>
+                <DefList variant="single" items={[
+                  { label: 'Продукт', value: products[a.product].name },
+                  { label: 'Запрошено', value: `${rub(a.form.amount ?? 0)} на ${months(a.form.term ?? 0)}` },
+                  { label: 'Поступила', value: dateTime(a.submittedAt ?? a.createdAt) },
+                ]} />
+                <Button view="primary" size={48} {...link(`/bank/applications/${a.id}`)} aria-label={`Открыть заявку ${a.number}, ${a.form.company?.name ?? ''}`}>Открыть заявку</Button>
+              </li>
+            ))}
+          </ul>
           <div className="queue__table">
             <Table wrapper aria-label="Заявки">
               <Table.THead>
@@ -168,6 +181,7 @@ export function BankQueuePage() {
               </Table.TBody>
             </Table>
           </div>
+          </>
         )}
       </Card>
     </Page>

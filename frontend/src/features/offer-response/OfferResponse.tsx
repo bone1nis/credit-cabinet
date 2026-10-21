@@ -60,7 +60,7 @@ export function OfferResponse({ application, onAccepted }: { application: Applic
             <FieldError>{accept.error ?? undefined}</FieldError>
           </div>
         </Modal.Content>
-        <Modal.Footer>
+        <Modal.Footer className="cabinet-dialog-actions">
           <Button view="secondary" size={56} onClick={close} disabled={accept.pending}>
             Отмена
           </Button>
@@ -80,7 +80,7 @@ export function OfferResponse({ application, onAccepted }: { application: Applic
             <FieldError>{decline.error ?? undefined}</FieldError>
           </div>
         </Modal.Content>
-        <Modal.Footer>
+        <Modal.Footer className="cabinet-dialog-actions">
           <Button view="secondary" size={56} loading={decline.pending} onClick={() => void decline.run()}>
             Отказаться
           </Button>
