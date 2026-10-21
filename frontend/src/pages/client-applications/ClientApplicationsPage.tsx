@@ -1,6 +1,6 @@
+import { LoadingSkeleton } from '@/shared/ui'
 import { Button } from '@alfalab/core-components-button'
 import { Plate } from '@alfalab/core-components-plate'
-import { Skeleton } from '@alfalab/core-components-skeleton'
 import { Typography } from '@alfalab/core-components-typography'
 import { ExclamationCircleMIcon } from '@alfalab/icons-glyph/ExclamationCircleMIcon'
 import { DocumentMIcon } from '@alfalab/icons-glyph/DocumentMIcon'
@@ -16,10 +16,9 @@ import {
 } from '@/entities/application'
 import { dateShort, dateTime, months, rub, time } from '@/shared/lib'
 import { Card, Page, PageHead, SectionTitle, Hint, useLinkProps } from '@/shared/ui'
-import { env } from '@/shared/config'
 import './client-applications.css'
 
-const LIST_POLL_MS = env.apiMode === 'http' ? 5000 : 0
+const LIST_POLL_MS = 5000
 
 const actionLabel: Partial<Record<Application['status'], string>> = {
   draft: 'Продолжить',
@@ -32,7 +31,8 @@ const actionLabel: Partial<Record<Application['status'], string>> = {
   need_docs: 'Загрузить документы',
   counter_offer: 'Посмотреть предложение',
   approved: 'Посмотреть условия',
-  signing: 'Открыть',
+  signing: 'Подписать договор',
+  issued: 'Открыть',
   closed: 'Открыть',
   declined: 'Открыть',
 }
@@ -56,9 +56,9 @@ const note = (a: Application): string | null => {
     case 'manual_review':
       return 'Смотрит специалист'
     case 'signing':
-      return 'Готовим договор'
+      return 'Подтвердите подписание в демо'
     case 'issued':
-      return a.form.debt ? `Остаток долга ${rub(a.form.debt)}` : null
+      return a.offer ? 'Кредит выдан · имитация' : a.form.debt ? `Остаток долга ${rub(a.form.debt)}` : null
     default:
       return null
   }
@@ -78,12 +78,9 @@ export function ClientApplicationsPage() {
   const current = items.filter((a) => isDraft(a) || isInProgress(a))
   const done = items.filter((a) => finishedStatuses.includes(a.status) && !isInProgress(a))
   const attention = items.find(needsClientAction)
-  const draft = items.find(isDraft)
-  const canStartNew = !items.some(isInProgress)
-  const startHref = draft ? `/client/applications/${draft.id}/edit` : '/client/new'
 
   const newButton = (
-    <Button view="accent" size={56} {...link(startHref)}>
+    <Button view="accent" size={56} {...link('/client/new')}>
       Подать заявку
     </Button>
   )
@@ -93,7 +90,7 @@ export function ClientApplicationsPage() {
       <PageHead
         title="Заявки на кредит"
         subtitle="ООО «Пекарня Восход» · ИНН 7701234567"
-        actions={items.length > 0 && canStartNew ? newButton : undefined}
+        actions={items.length > 0 ? newButton : undefined}
       />
 
       {status === 'error' && (
@@ -102,10 +99,8 @@ export function ClientApplicationsPage() {
         </Plate>
       )}
 
-      {status === 'loading' && items.length === 0 && (
-        <Skeleton visible>
-          <div className="apps__skeleton" />
-        </Skeleton>
+      {(status === 'idle' || status === 'loading') && items.length === 0 && (
+        <LoadingSkeleton variant="list" label="Загружаем заявки" heading={false} />
       )}
 
       {attention && (
@@ -114,14 +109,16 @@ export function ClientApplicationsPage() {
             view="attention"
             rounded
             leftAddons={<ExclamationCircleMIcon aria-hidden />}
-            title={`${attention.status === 'need_docs' ? 'Банк запросил документы' : attention.status === 'approved' ? 'Банк одобрил заявку' : 'Банк предложил другие условия'} по заявке ${attention.number}`}
+            title={`${attention.status === 'need_docs' ? 'Банк запросил документы' : attention.status === 'signing' ? 'Подпишите договор' : attention.status === 'approved' ? 'Банк одобрил заявку' : 'Банк предложил другие условия'} по заявке ${attention.number}`}
             buttons={[
               <Button key="open" view="primary" size={40} {...link(`/client/applications/${attention.id}`)}>
                 {actionLabel[attention.status]}
               </Button>,
             ]}
           >
-            {attention.status === 'need_docs'
+            {attention.status === 'signing'
+              ? 'Условия приняты. Осталось подтвердить демонстрационное подписание и выдачу.'
+              : attention.status === 'need_docs'
               ? 'Загрузите документы, чтобы специалист закончил рассмотрение'
               : `Посмотрите условия — ответить нужно до ${dateShort(attention.offer?.validUntil ?? attention.updatedAt)}`}
           </Plate>
@@ -159,7 +156,10 @@ function AppSection({ title, items }: { title: string; items: Application[] }) {
         {items.map((a) => {
           const label = actionLabel[a.status]
           const hint = note(a)
-          const primary = a.status === 'need_docs' || a.status === 'counter_offer' || a.status === 'approved'
+          const primary = needsClientAction(a)
+          const acceptedOffer = (a.status === 'signing' || a.status === 'issued') ? a.offer : undefined
+          const amount = acceptedOffer?.amount ?? a.form.amount
+          const term = acceptedOffer?.term ?? a.form.term
           return (
             <li key={a.id} className="apps__row">
               <div className="apps__main">
@@ -172,11 +172,11 @@ function AppSection({ title, items }: { title: string; items: Application[] }) {
               </div>
               <div className="apps__amount">
                 <Typography.Text view="primary-medium" weight="bold" tag="div">
-                  {a.form.amount ? rub(a.form.amount) : 'Сумма не указана'}
+                  {amount ? rub(amount) : 'Сумма не указана'}
                 </Typography.Text>
-                {a.form.term && (
+                {term && (
                   <Typography.Text view="primary-medium" color="secondary">
-                    {months(a.form.term)}
+                    {months(term)}
                   </Typography.Text>
                 )}
               </div>
