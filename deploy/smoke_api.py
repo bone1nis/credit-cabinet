@@ -49,11 +49,11 @@ class Api:
                 + PDF + f'\r\n--{boundary}--\r\n'.encode())
         return self.call('/files', body, headers={'Content-Type': 'multipart/form-data; boundary=' + boundary})
 
-    def submit(self):
+    def submit(self, amount=4500000, term=36):
         identity = self.call('/client/application-identity', method='POST')['id']
         company = self.call('/companies/7701234567')
         documents = {'invoice': self.upload('invoice.pdf'), 'statement': self.upload('statement.pdf')}
-        form = {'amount': 4500000, 'term': 36, 'purpose': 'Покупка нового оборудования', 'what': 'Печь и тестомес для второго цеха',
+        form = {'amount': amount, 'term': term, 'purpose': 'Покупка нового оборудования', 'what': 'Печь и тестомес для второго цеха',
                 'inn': company['inn'], 'company': company, 'contactName': 'Соколова Анна Викторовна',
                 'position': 'Генеральный директор', 'phone': '+7 916 555-23-41', 'revenue': 18000000,
                 'expenses': 12600000, 'debt': 800000, 'payments': 45000, 'fromStatement': {}, 'consent': True}
@@ -115,7 +115,9 @@ def run(base, output):
     assert len([h for h in issued['history'] if h['to'] == 'issued']) == 1
     print('Counter-offer -> accepted -> signing -> issued; replay preserved version/history')
 
-    app = client.submit()
+    # Одобрение на запрошенных условиях допустимо только при долговой нагрузке в пределах порога (35%):
+    # 3,5 млн на 60 месяцев — около 30%; исходные 4,5 млн на 36 месяцев дают ~47% и такому одобрению не подлежат.
+    app = client.submit(amount=3500000, term=60)
     approved = bank.command(app, 'decision', {'kind': 'approve', 'comment': 'Одобрено на запрошенных клиентом условиях.'})
     assert approved['status'] == 'approved'
     closed = client.command(approved, 'offer-response', {'response': 'decline'})

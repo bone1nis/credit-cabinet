@@ -35,6 +35,23 @@ public class ManualDecisionTests
         Assert.Equal(offered.History.Count, replay.History.Count);
     }
 
+    // Сценарий deploy/smoke_api.py: одобрение на запрошенных условиях допустимо при нагрузке в пределах порога.
+    [Fact]
+    public async Task Approval_at_requested_terms_passes_when_debt_load_is_within_the_threshold()
+    {
+        using var app = new TestApp();
+        var client = await app.ClientAsync();
+        var analyst = await app.AnalystAsync();
+        var id = Guid.NewGuid();
+        var draftRequest = Scenario.DraftOf();
+        draftRequest = draftRequest with { Form = draftRequest.Form with { Amount = 3_500_000, Term = 60 } };
+        var draft = await (await client.SendAsync(HttpMethod.Put, $"/api/applications/{id}/draft", draftRequest, 0)).ReadAsync<ApplicationDto>();
+        var submitted = await (await client.SendAsync(HttpMethod.Post, $"/api/applications/{id}/submit", null, draft.Version)).ReadAsync<ApplicationDto>();
+        var approve = new DecisionRequest(DecisionKind.Approve, "Одобрено на запрошенных клиентом условиях.", null, null, null, null, null);
+        var approved = await (await analyst.SendAsync(HttpMethod.Post, $"/api/applications/{id}/decision", approve, submitted.Version)).ReadAsync<ApplicationDto>();
+        Assert.Equal(ApplicationStatus.Approved, approved.Status);
+    }
+
     [Fact]
     public async Task Good_payment_does_not_override_revenue_limit()
     {
