@@ -38,7 +38,7 @@ flowchart TD
     
     Declined --> End([Заявка закрыта])
     Closed --> End
-
+```
 ## Структура
 
 ```
