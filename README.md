@@ -9,35 +9,33 @@
 ### Жизненный цикл кредитной заявки
 
 ```mermaid
-flowchart LR
+flowchart TD
     Draft([Черновик]) -->|Отправка| Submitted[Заявка подана]
+    
     Submitted --> Completeness[Проверка полноты]
+    Completeness <-->|Нет данных| NeedDocs[Запрос документов]
+    Completeness -->|Пройдена| CompanyCheck[Проверка ЕГРЮЛ]
     
-    Completeness -->|Не хватает данных| NeedDocs[Запрос документов]
-    NeedDocs -->|Документы загружены| Completeness
-    
-    Completeness -->|Пройдена| CompanyCheck[Проверка компании]
-    CompanyCheck -->|ЕГРЮЛ и БКИ| Risk[Оценка риска]
-    Risk --> Decision[Кредитное решение]
+    CompanyCheck --> Risk[Оценка риска]
+    Risk --> Decision{Кредитное решение}
     
     Decision -->|Одобрено| Approved[Одобрено]
+    Decision -->|Пограничная зона| Manual[Ручная проверка]
     Decision -->|Отказ| Declined[Отказ]
-    Decision -->|Пограничная зона| ManualReview[Ручная проверка]
     
-    ManualReview -->|Аналитик одобрил| Approved
-    ManualReview -->|Аналитик отказал| Declined
-    ManualReview -->|Изменил условия| CounterOffer[Другие условия]
+    Manual -->|Одобрил| Approved
+    Manual -->|Новые условия| CounterOffer[Другие условия]
+    Manual -->|Отказал| Declined
     
     CounterOffer -->|Клиент принял| Accepted[Условия приняты]
-    CounterOffer -->|Клиент отказался| Closed[Закрыта]
+    CounterOffer -->|Клиент отказался| Closed([Закрыта])
     
     Approved -->|Клиент принял| Accepted
     
     Accepted --> Signing[Подписание]
-    Signing -->|POST /sign| Issued([Выдача])
+    Signing -->|POST /sign| Issued([Кредит выдан])
     
-    Declined --> End([Закрыта])
-    Closed --> End
+    Declined --> Closed
 ```
 ## Структура
 
