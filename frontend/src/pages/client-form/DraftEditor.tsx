@@ -6,8 +6,6 @@ import { Typography } from '@alfalab/core-components-typography'
 import { ChevronLeftMIcon } from '@alfalab/icons-glyph/ChevronLeftMIcon'
 import {
   applicationCommands,
-  demoAttachment,
-  demoClientForm,
   formSteps,
   products,
   validateStep,
@@ -180,26 +178,6 @@ export function DraftEditor({ initial }: { initial: Application }) {
     setAttempted(false)
   }
 
-  function fillDemo() {
-    const demo = demoClientForm()
-    const purpose = product.purposes.includes(demo.purpose) ? demo.purpose : product.purposes[0]
-    const documents: DraftPayload['documents'] = {}
-    for (const key of product.documents) if (key !== 'reports') documents[key] = demoAttachment(key)
-    setDraft((d) => ({
-      ...d,
-      form: {
-        ...demo,
-        purpose,
-        amount: Math.min(Math.max(demo.amount ?? 0, product.min), product.max),
-        term: Math.min(Math.max(demo.term ?? 0, product.termMin), product.termMax),
-      },
-      documents,
-    }))
-    setErrors({})
-    setAttempted(false)
-    toast.show('Подставлены тестовые данные ООО «Пекарня Восход»')
-  }
-
   const activeErrors = errorStep === step ? errors : {}
   const stepProps = { product, form: draft.form, documents: draft.documents, errors: activeErrors, update, setDocument }
   const errorCount = Object.keys(activeErrors).filter((k) => k !== 'formStep' && k !== 'form').length
@@ -233,15 +211,12 @@ export function DraftEditor({ initial }: { initial: Application }) {
             <Typography.Text view="primary-medium" color="secondary" role="status">
               {indicator}
             </Typography.Text>
-            <Button view="secondary" size={40} onClick={fillDemo} aria-describedby="demo-fill-note">
-              Заполнить тестовыми данными
-            </Button>
-            <span id="demo-fill-note" className="sr-only">Демонстрационная функция</span>
           </div>
         }
       />
 
       <nav aria-label="Шаги заявки" className="form__steps">
+        <p className="form__step-caption" aria-live="polite">Шаг {draft.step} из {formSteps.length} · {formSteps[draft.step - 1]}</p>
         <Steps
           activeStep={draft.step}
           interactive

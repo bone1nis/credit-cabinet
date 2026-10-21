@@ -12,3 +12,8 @@
   .demobar__in, .shell__top-in { padding-left: 16px; padding-right: 16px; }
   .shell__who { align-items: flex-start; text-align: left; }
 }
+@media (max-width: 720px) {
+  .shell__top-in { gap: 0 16px; }
+  .shell__brand { padding: 16px 0; }
+  .shell__who { flex-basis: 100%; padding: 8px 0 12px; }
+}

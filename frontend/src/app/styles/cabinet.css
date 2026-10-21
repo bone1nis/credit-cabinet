@@ -29,3 +29,14 @@
   outline: 2px solid var(--color-light-status-info);
   outline-offset: 2px;
 }
+
+/* Core Modal.Footer: кнопки не сжимаются в узкие столбики на телефоне. */
+@media (max-width: 480px) {
+  .cabinet-dialog-actions {
+    --modal-footer-default-gap: 0px;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+  .cabinet-dialog-actions > * { width: 100%; }
+}

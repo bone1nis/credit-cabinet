@@ -17,7 +17,6 @@ import {
 import { Caption, FieldError, Hint, MoneyInput, Note, SectionTitle, SkeletonLines, SubTitle } from '@/shared/ui'
 import { rub } from '@/shared/lib'
 import type { StepProps } from './types'
-import { env } from '@/shared/config'
 
 type Phase = 'idle' | 'processing' | 'review' | 'applied' | 'dismissed'
 
@@ -116,13 +115,13 @@ export function FinanceStep({ form, errors, update, setDocument, documents }: St
             <div className="row-wrap">
               <SubTitle>Заполнить из выписки</SubTitle>
               <Status view="muted-alt" color="grey" uppercase={false} className="cabinet-status-grey">
-                {env.apiMode === 'mock' ? 'Дополнительно · демо' : 'Дополнительно'}
+                Дополнительно
               </Status>
             </div>
             <Hint>
               Загрузите выписку по расчётному счёту за 12 месяцев — проверьте найденные значения перед применением. Поля всегда можно заполнить вручную.
               {' Автозаполнение необязательно. Саму выписку нужно приложить на шаге «Документы»; загруженная здесь появится там автоматически.'}
-              {env.apiMode === 'mock' && ' В демо содержимое не анализируется: показываются тестовые значения.'}
+
             </Hint>
           </div>
           <Button view="secondary" size={40} onClick={() => inputRef.current?.click()}>
@@ -177,8 +176,8 @@ export function FinanceStep({ form, errors, update, setDocument, documents }: St
                     <Typography.Text view="primary-medium" weight="medium" tag="div">{row.label}</Typography.Text>
                     <Caption>{result.fields[row.key].evidence || 'Источник не найден'}{result.fields[row.key].page !== null ? ` · стр. ${result.fields[row.key].page}` : ''}</Caption>
                   </td>
-                  <td className="nowrap">{form[row.key] !== null ? rub(form[row.key] as number) : '—'}</td>
-                  <td className="nowrap"><b>{result.fields[row.key].value !== null ? rub(result.fields[row.key].value!) : 'Не найдено'}</b></td>
+                  <td data-label="Сейчас" className="nowrap">{form[row.key] !== null ? rub(form[row.key] as number) : '—'}</td>
+                  <td data-label="Из выписки" className="nowrap"><b>{result.fields[row.key].value !== null ? rub(result.fields[row.key].value!) : 'Не найдено'}</b></td>
                 </tr>
               ))}
             </tbody>

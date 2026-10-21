@@ -89,6 +89,8 @@ public sealed record DecisionRequest(
 
 public sealed record OfferResponseRequest(OfferAnswer Response);
 
+public sealed record CreditPolicyDto(double MaxDebtLoad);
+
 public sealed record WhatIfRequest(long Amount, int Term);
 
 public sealed record WhatIfResponse(

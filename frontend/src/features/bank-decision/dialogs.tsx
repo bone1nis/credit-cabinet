@@ -17,7 +17,6 @@ import {
   offerReasons,
   products,
   requestableDocuments,
-  suggestCounterOffer,
   validateDecision,
   type AiDraft,
   type Application,
@@ -104,7 +103,7 @@ function Shell({
           <FieldError>{error ?? undefined}</FieldError>
         </form>
       </Modal.Content>
-      <Modal.Footer>
+      <Modal.Footer className="cabinet-dialog-actions">
         <Button view="secondary" size={56} onClick={onClose} disabled={pending}>
           Отмена
         </Button>
@@ -161,10 +160,9 @@ export function CounterOfferDialog(props: DialogProps) {
   const { application } = props
   const product = products[application.product]
   const form = application.form
-  const [suggestion] = useState(() => suggestCounterOffer(form, application.product))
   const draft = props.draft?.recommendation === 'counter_offer' ? props.draft : null
-  const [amount, setAmount] = useState<number | null>(draft?.amount ?? suggestion.amount)
-  const [term, setTerm] = useState(String(draft?.term ?? suggestion.term))
+  const [amount, setAmount] = useState<number | null>(draft?.amount ?? null)
+  const [term, setTerm] = useState(String(draft?.term ?? form.term ?? ''))
   const [reason, setReason] = useState<OfferReason>(draft?.offerReason ?? 'revenue')
   const [comment, setComment] = useState(draft?.commentForClient ?? '')
   const [errors, setErrors] = useState<Record<string, string>>({})
@@ -199,7 +197,7 @@ export function CounterOfferDialog(props: DialogProps) {
           label="Сумма"
           value={amount}
           error={errors.amount || undefined}
-          hint={errors.amount ? undefined : 'Подобрана под нагрузку до 35%'}
+          hint={errors.amount ? undefined : 'Укажите сумму или используйте черновик решения банка'}
           onValueChange={(v) => {
             setAmount(v)
             clear('amount')

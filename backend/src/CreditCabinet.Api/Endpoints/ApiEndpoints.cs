@@ -64,6 +64,10 @@ public static class ApiEndpoints
                 })))
             .RequireAuthorization(AnyPolicy);
 
+        api.MapGet("/credit-policy", (IOptions<DecisionRules> rules) =>
+                Results.Ok(new CreditPolicyDto(rules.Value.MaxDebtLoad)))
+            .RequireAuthorization(AnyPolicy);
+
         api.MapGet("/companies/{inn}", async (string inn, IRegistryClient registry, CancellationToken ct) =>
         {
             var digits = ApplicationValidator.Digits(inn);
@@ -122,6 +126,12 @@ public static class ApiEndpoints
             var file = await files.GetAsync(id, ct);
             return Results.File(files.Open(file), file.MimeType, file.FileName);
         }).AllowAnonymous();
+
+        // Идентификаторы генерирует сервер, в том числе на HTTP-стенде без browser crypto.
+        api.MapPost("/operations", () => Results.Ok(new { id = Guid.NewGuid() }))
+            .RequireAuthorization(AnyPolicy);
+        api.MapPost("/client/application-identity", () => Results.Ok(new { id = Guid.NewGuid() }))
+            .RequireAuthorization(ClientPolicy);
 
         // ---------- Заявки ----------
 

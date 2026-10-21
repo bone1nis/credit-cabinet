@@ -173,7 +173,7 @@ export interface HistoryEntry {
 export interface Application {
   id: string
   number: string
-  /** Чья это заявка. В mock-режиме «чужие» заявки видны только банку. */
+  /** Чья это заявка; принадлежность определяет backend. */
   ownership: 'client' | 'other'
   product: ProductId
   status: ApplicationStatus
@@ -191,13 +191,13 @@ export interface Application {
   offer?: Offer
   decline?: Decline
   documentRequest?: DocumentRequest
-  // Поля ниже заполняет только backend (в mock-режиме их нет).
+  // Результаты проверок backend.
   scoring?: Scoring | null
   enrichment?: Enrichment | null
   aiDraft?: AiDraft | null
   processing?: Processing | null
   decisionTrace?: string[] | null
-  /** Служебное: ключи уже применённых операций (идемпотентность mock-реализации). */
+  /** Служебное поле ответа backend. */
   operationIds: string[]
 }
 

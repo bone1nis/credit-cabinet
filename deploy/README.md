@@ -1,68 +1,136 @@
-# Тестовый VPS
+# VPS: обновление исходниками из ZIP
 
-Адрес: http://95.163.19.9, каталог `/opt/alpha-hack`. Только синтетические данные:
-это HTTP-стенд с демонстрационным переключением ролей, без внешней авторизации.
-Portainer работает отдельно на порту 9000 и не входит в этот Compose-проект.
+Тестовый адрес: http://95.163.19.9. Проект Compose — `alpha-hack`; снаружи frontend на порту 80, `/api` проксируется к backend. PostgreSQL/API не публикуют портов хоста. Portainer :9000 — отдельный сервис, его не трогаем. Это публичное демо с синтетикой и двумя тестовыми ролями, не настоящий банковский кабинет.
 
-Конфигурация: `deploy/compose.vps.yml`, имя проекта `alpha-hack`.
-Снаружи открыт только frontend на порту 80; nginx проксирует `/api` к backend.
-PostgreSQL и backend не публикуют порты хоста. LLM и извлечение документов
-выключены, действуют явно обозначенные заглушки C#. Сброс демо-данных отключён.
-Тестовые роли: `client@demo.local / client-demo` и
-`analyst@demo.local / analyst-demo`; интерфейс входит автоматически при выборе роли.
+## Что именно отправляем
 
-Секреты хранятся только на сервере в `.env.vps` с правами 600: два независимых
-случайных значения `POSTGRES_PASSWORD` и `JWT_KEY`. Не менять пароль уже
-инициализированной БД простым редактированием env: сначала нужна смена пароля в БД.
-Не выводить `docker compose config` или `docker inspect` в общие логи: они содержат секреты.
+Архив содержит текущие исходники, тесты, lock-файл, Dockerfile/Compose, документацию и примеры env. Git при сборке/запуске не нужен. Пакеты и базовые Docker-образы скачиваются обычным образом. Это исходники, не готовые образы для полностью офлайн-машины.
 
-Тома `alpha-hack_pgdata` и `alpha-hack_files` сохраняют БД и загруженные файлы.
-Контейнеры имеют `restart: unless-stopped`, Docker включён в автозапуск.
-Лимиты памяти: БД 512 МБ, backend 768 МБ, nginx 128 МБ; логи ротируются.
-Собирать сервисы последовательно, чтобы уложиться в 4 ГБ ОЗУ.
+Архиватор не использует `git archive`: берёт и новые ещё не закоммиченные файлы из разрешённых папок. Не включает `.git`, node_modules, dist, bin/obj, runtime-БД/файлы, приватные env/ключи и кеши. Исходники `backend/src/CreditCabinet.Api/Data/` сохраняются. Встроены манифест SHA-256 каждого файла и отдельная контрольная сумма ZIP. Проверка исключает известные приватные пути/расширения; она не заменяет проверку, что секрет не был вручную вставлен в исходник.
 
-## Обновление с Mac
+## 1. Создать архив локально
 
-Из корня локального проекта (без `--delete`, чтобы не затронуть серверные файлы):
+Из корня проекта, Python 3.9+ (дополнительные пакеты не нужны):
 
 ```sh
-rsync -az --exclude-from=deploy/sync-excludes.txt \
-  -e 'ssh -F /dev/null -i ~/.ssh/alpha_cloud -o IdentitiesOnly=yes' \
-  ./ root@95.163.19.9:/opt/alpha-hack/
+python3 deploy/package_release.py --output release/credit-cabinet-source.zip
+python3 deploy/package_release.py --verify release/credit-cabinet-source.zip
+```
+
+Если такой ZIP уже есть, скрипт откажется его перезаписывать. Для следующего выпуска выберите новое имя и используйте его во всех командах ниже. `release/` не попадает в Git и в следующий архив. Перед отправкой текущей версии пройдите проверку полного стека из распакованного архива по инструкциям проверки API ниже.
+
+## 2. Передать ZIP на VPS
+
+На сервере нужны Docker Engine + Compose plugin, Python 3.9+ и unzip. Git, Node, pnpm и .NET на самом VPS для сборки не требуются: сборка внутри Docker.
+
+```sh
+ssh -F /dev/null -i ~/.ssh/alpha_cloud root@95.163.19.9 'mkdir -p /opt/alpha-hack/uploads /opt/alpha-hack/releases'
+scp -F /dev/null -i ~/.ssh/alpha_cloud release/credit-cabinet-source.zip release/credit-cabinet-source.zip.sha256 root@95.163.19.9:/opt/alpha-hack/uploads/
 ssh -F /dev/null -i ~/.ssh/alpha_cloud root@95.163.19.9
 ```
 
-На сервере:
+Дальнейшие команды — в этой SSH-сессии. Этот документ сам ничего на VPS не отправляет.
+
+## 3. Проверить и распаковать отдельно от работающих исходников
 
 ```sh
-cd /opt/alpha-hack
-docker compose --env-file .env.vps -f deploy/compose.vps.yml build backend
-docker compose --env-file .env.vps -f deploy/compose.vps.yml build frontend
-docker compose --env-file .env.vps -f deploy/compose.vps.yml up -d --wait
+set -eu
+cd /opt/alpha-hack/uploads
+sha256sum -c credit-cabinet-source.zip.sha256
+release_dir=/opt/alpha-hack/releases/credit-cabinet-20261021
+mkdir "$release_dir"
+unzip -q credit-cabinet-source.zip -d "$release_dir"
+python3 "$release_dir/deploy/package_release.py" --verify /opt/alpha-hack/uploads/credit-cabinet-source.zip
 ```
 
-Перезапуск frontend при обновлении backend обновляет разрешённый nginx адрес
-контейнера backend:
+Имя каталога выпуска должно быть новым. Не распаковываем поверх старого дерева: иначе удалённые исходники, например старый UUID helper, могут остаться на сервере.
+
+## 4. Env и постоянные данные
+
+При обновлении используйте уже существующий `/opt/alpha-hack/.env.vps`, не заменяйте его локальным файлом. В нём `POSTGRES_PASSWORD`, независимый `JWT_KEY` (не менее 32 символов), `HTTP_PORT=80`; права 600. Не меняйте пароль инициализированной БД простым редактированием env.
+
+Только для первого развёртывания, когда `.env.vps` отсутствует:
 
 ```sh
-docker compose --env-file .env.vps -f deploy/compose.vps.yml restart frontend
-curl --fail http://127.0.0.1/health
+test ! -e /opt/alpha-hack/.env.vps
+install -m 600 "$release_dir/deploy/.env.example" /opt/alpha-hack/.env.vps
+nano /opt/alpha-hack/.env.vps
 ```
 
-Не выполнять `down --volumes`, `docker system prune --volumes` или команды,
-затрагивающие чужие контейнеры. До изменения схемы БД делать резервную копию.
-
-## Состояние и логи
+В редакторе заполните два независимых значения пароля/ключа, полученных через `openssl rand -hex 32`. Не оставляйте поля пустыми. Конфигурация проверяется без печати секретов:
 
 ```sh
-cd /opt/alpha-hack
-docker compose --env-file .env.vps -f deploy/compose.vps.yml ps
-docker compose --env-file .env.vps -f deploy/compose.vps.yml logs --tail=100 -f
-docker compose --env-file .env.vps -f deploy/compose.vps.yml logs --tail=100 backend
+docker compose --env-file /opt/alpha-hack/.env.vps -f "$release_dir/deploy/compose.vps.yml" config --quiet
 ```
 
-Для проверки сохранности данных можно перезапустить только этот проект:
+Тома `alpha-hack_pgdata` и `alpha-hack_files` остаются теми же при смене каталога исходников: имя Compose-проекта фиксировано в YAML. Не запускать `down --volumes` или глобальную очистку томов. БД сейчас использует EnsureCreated без EF-миграций: новая версия схемы требует отдельного плана и резервной копии; этот выпуск схему не меняет.
+
+## 5. Собрать и переключить выпуск
+
+Сборки выполняются последовательно: VPS рассчитан на ограниченную память.
 
 ```sh
-docker compose --env-file .env.vps -f deploy/compose.vps.yml restart
+docker compose --env-file /opt/alpha-hack/.env.vps -f "$release_dir/deploy/compose.vps.yml" build backend
+docker compose --env-file /opt/alpha-hack/.env.vps -f "$release_dir/deploy/compose.vps.yml" build frontend
+docker compose --env-file /opt/alpha-hack/.env.vps -f "$release_dir/deploy/compose.vps.yml" up -d --wait --wait-timeout 180
+docker compose --env-file /opt/alpha-hack/.env.vps -f "$release_dir/deploy/compose.vps.yml" restart frontend
+docker compose --env-file /opt/alpha-hack/.env.vps -f "$release_dir/deploy/compose.vps.yml" up -d --wait --wait-timeout 180
+curl --fail --retry 10 --retry-delay 2 --retry-all-errors --connect-timeout 5 --max-time 10 --retry-max-time 60 http://127.0.0.1/health
+ln -sfnT "$release_dir" /opt/alpha-hack/current
 ```
+
+Frontend перезапускается для обновления адреса backend в nginx после замены контейнера. Обновлять frontend/backend вместе: ID выдаются `/api/operations` и `/api/client/application-identity`, банковский порог — `/api/credit-policy`.
+
+Затем открыть сайт и пройти: текущая заявка → подписание → выдача → новая заявка. Проверить также пустой список, дозапрос и обе роли. Статус/логи после успешного переключения:
+
+```sh
+docker compose --env-file /opt/alpha-hack/.env.vps -f /opt/alpha-hack/current/deploy/compose.vps.yml ps
+docker compose --env-file /opt/alpha-hack/.env.vps -f /opt/alpha-hack/current/deploy/compose.vps.yml logs --tail=100 backend
+```
+
+## Локально и на VPS — один путь
+
+Локально: из распакованного корня `docker compose up --build`, сайт `http://localhost:8081`, API :8080. На VPS тот же код и HTTP `/api`, режимы Stub/Assistant Disabled/DocumentExtraction Disabled/Simulator false, одинаковый seed и запрет сброса по умолчанию. Отличаются адрес/порты, секреты, ограничения ресурсов и уже накопленные данные. `pnpm dev` тоже по умолчанию HTTP с прокси на localhost:8080; автономного frontend mock нет.
+
+Когда обработчик выписки будет готов, в обоих env одинаково задаются `DOCUMENT_EXTRACTION_MODE=Http`, `DOCUMENT_EXTRACTION_URL` и таймаут. `host.docker.internal` направлен на хост VPS; указывать нужно адрес обработчика `/documents/statement`, не URL самой Ollama. По умолчанию модель не нужна и ручной путь работает.
+
+## Возврат к прошлому выпуску
+
+Не удаляйте предыдущие каталоги до проверки. Чтобы вернуться, задайте `release_dir` равным прежнему каталогу и повторите последовательные build/backend, build/frontend, up, restart/frontend и health из пункта 5. Это возврат кода с теми же томами, не восстановление БД. Для выпуска с изменением схемы такой откат без отдельного плана недостаточен.
+
+После обновления проверьте health и пользовательский сценарий; наличие инструкции не означает, что новый выпуск уже развёрнут.
+
+## Публикация из GitHub Actions
+
+Прежняя запись «площадка не выбрана» устарела. Репозиторий — `bone1nes/credit-cabinet`, VPS известен; workflow `.github/workflows/deploy.yml` теперь подготовлен. Он запускается при push в main (затрагивающем продукт/документацию/деплой) или через Actions → deploy-vps → Run workflow на main. Сначала проходят lint/typecheck/unit/e2e/build frontend, backend tests и проверки упаковщика; после этого проходит одноразовый Docker/Postgres прогон четырёх исходов и сохранности после перезапуска, затем ZIP доставляется в отдельный каталог VPS и выполняется `deploy/apply_release.sh`. Тома и `.env.vps` остаются на сервере.
+
+В Settings → Secrets and variables → Actions репозитория или environment `vps` нужны:
+
+- `VPS_SSH_KEY` — приватный SSH-ключ, которому сервер разрешает подключение для выкладки. Наличие файла `~/.ssh/alpha_cloud` на Mac не означает, что он доступен GitHub runner. Ключ в код/ZIP не добавляется.
+- `VPS_KNOWN_HOSTS` — доверенная запись ключа хоста VPS для StrictHostKeyChecking. Используйте уже проверенную known_hosts-запись; не отключайте проверку.
+
+Необязательные Actions variables: VPS_HOST (default 95.163.19.9), VPS_USER (root), VPS_PORT (22). Путь /opt/alpha-hack и серверный env соответствуют этой инструкции. Пользователь SSH должен иметь доступ к этому каталогу и Docker. На сервере нужны unzip и Python 3.9+.
+
+У workflow только чтение репозитория, публикация не запускается из PR; `.env.vps` не передаётся в Actions. Одна выкладка выполняется за раз. Если сборка не прошла, `apply_release.sh` не начинает `up` и не меняет ссылку current; если ошибка после переключения контейнеров, workflow завершается с ошибкой, возврат кода — по разделу выше. Это не транзакционный откат БД.
+
+Состояние после первого запуска Actions: frontend (19 e2e), backend (106 тестов) и проверки доставки прошли. Integration остановилась на первом входе с nginx 502: корневой Compose ещё не проверял готовность HTTP. Добавлены healthcheck frontend через `/health` (проверяет и API), ограниченное ожидание готовности и логи стека при сбое. Для подтверждения публикации нужен новый успешный Actions-run; SSH-публикация в этом запуске не выполнялась.
+
+Официальные справки: [workflow syntax](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax) и [Actions secrets](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-secrets).
+
+## Повторить проверку настоящего API локально
+
+Только на одноразовом локальном стеке с PostgreSQL, не на VPS: скрипт создаёт синтетические заявки и файлы.
+
+```sh
+python3 deploy/smoke_api.py --base-url http://localhost:8081 --record /tmp/alpha-smoke-state.json
+# Перезапустить только этот проверочный Compose-проект, дождаться health.
+python3 deploy/smoke_api.py --base-url http://localhost:8081 --verify-state /tmp/alpha-smoke-state.json
+```
+
+Живой браузер (из frontend, после запуска одноразового стека):
+
+```sh
+LIVE_BASE_URL=http://localhost:8081 pnpm test:e2e:live
+```
+
+Это отдельный прогон без подмен ответов; обычный `pnpm test:e2e` проверяет UI на изолированных HTTP-fixture и не запускает живой тест автоматически.

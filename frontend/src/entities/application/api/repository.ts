@@ -12,7 +12,7 @@ export type ListScope = 'client' | 'bank'
 
 /**
  * Единственная точка доступа к заявкам для обеих ролей.
- * Реализации: mock (localStorage) и http (см. docs/api-draft.md).
+ * Данные и операции — HTTP API (см. docs/api-draft.md).
  * Каждая команда принимает версию и ключ идемпотентности.
  */
 export interface ApplicationRepository {
@@ -27,6 +27,8 @@ export interface ApplicationRepository {
   ): Promise<Application>
   decide(id: string, decision: BankDecision, meta: CommandMeta): Promise<Application>
   respondToOffer(id: string, response: OfferResponse, meta: CommandMeta): Promise<Application>
+  /** Имитация подписания и выдачи принятого кредита. */
+  sign(id: string, meta: CommandMeta): Promise<Application>
   /** Подготовить черновик решения для аналитика (ИИ или правила). Есть только у backend. */
   requestAiDraft?(id: string): Promise<Application>
 }
@@ -34,9 +36,4 @@ export interface ApplicationRepository {
 export interface FileRepository {
   upload(file: File): Promise<Attachment>
   download(attachment: Attachment): Promise<void>
-}
-
-export interface DemoControls {
-  /** Возвращает демонстрационные данные к исходным. Только mock-режим. */
-  reset(options?: { emptyClient?: boolean }): Promise<void>
 }

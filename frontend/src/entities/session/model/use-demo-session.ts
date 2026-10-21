@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useState } from 'react'
-import { env } from '@/shared/config'
 import { demoLogin } from '../api/demo-login'
 import type { SessionRole } from './types'
 
@@ -16,7 +15,6 @@ export function useDemoSession(role: SessionRole) {
   const [result, setResult] = useState<{ key: string; error?: string } | null>(null)
 
   useEffect(() => {
-    if (env.apiMode !== 'http') return
     let cancelled = false
     demoLogin(role).then(
       () => !cancelled && setResult({ key }),
@@ -30,9 +28,7 @@ export function useDemoSession(role: SessionRole) {
 
   const retry = useCallback(() => setAttempt((n) => n + 1), [])
   const state: SessionState =
-    env.apiMode !== 'http'
-      ? { status: 'ready' }
-      : result?.key !== key
+    result?.key !== key
         ? { status: 'loading' }
         : result.error
           ? { status: 'error', message: result.error }

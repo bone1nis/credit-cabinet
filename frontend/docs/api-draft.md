@@ -8,11 +8,13 @@
 
 Регистрации нет: клиент «уже заведён». `POST /auth/login` `{ email, password }` → `{ accessToken, expiresAt, user }`, дальше заголовок `Authorization: Bearer …`. Тестовые учётные записи: `client@demo.local` / `client-demo` (клиент), `analyst@demo.local` / `analyst-demo` (сотрудник банка). Переключатель ролей в демо-панели входит под соответствующей записью ([`entities/session`](../src/entities/session)); токен хранится в памяти вкладки. Роли — `client`, `bank_analyst`; клиент видит только свои заявки, банк — все, кроме черновиков (чужая заявка = `404`).
 
+Пользовательский сценарий начинается уже в кабинете: формы входа нет. `/auth/login` — техническая подготовка тестовой сессии, выполняется автоматически при открытии и смене демо-роли. JWT не добавляет шага клиенту. Публичное демо позволяет выбирать обе тестовые роли; это не авторизация для настоящего банковского продукта.
+
 ## Заявка (Application)
 
 | Поле | Тип | Описание |
 |---|---|---|
-| `id` | string (UUID) | Для нового черновика его выдаёт клиент |
+| `id` | string (UUID) | Для нового черновика выдаёт backend: `POST /client/application-identity` |
 | `number` | string | `КЗ-2026-10507`, присваивает backend |
 | `ownership` | `client` \| `other` | `client` — заявка текущего пользователя |
 | `product` | `working` \| `equipment` \| `express` | Продукт (каталог — `GET /products`) |
@@ -32,7 +34,7 @@
 | `processing?` | `{ message, attempts, nextAttemptAt }` | Автоматический этап задерживается: внешний сервис недоступен, backend повторит сам |
 | `decisionTrace?` | string[] | Какие правила сработали в автоматическом решении |
 
-Поля `scoring`…`decisionTrace` заполняет только backend; в mock-режиме их нет. Анкета (`form`), `Attachment`, `Offer`, `HistoryEntry` — как в `types.ts`; `DocumentKey`: `invoice`, `statement`, `reports`, `lease`, `osv`. Причины отказа (`DeclineReason`): выбирает аналитик — `revenue`, `dti`, `history`, `documents`; ставит автоматика — `company_status`, `overdue`, `business_age`, `low_score`.
+Поля `scoring`…`decisionTrace` заполняет backend. Анкета (`form`), `Attachment`, `Offer`, `HistoryEntry` — как в `types.ts`; `DocumentKey`: `invoice`, `statement`, `reports`, `lease`, `osv`. Причины отказа (`DeclineReason`): выбирает аналитик — `revenue`, `dti`, `history`, `documents`; ставит автоматика — `company_status`, `overdue`, `business_age`, `low_score`.
 
 ## Статусы
 
@@ -45,11 +47,13 @@
 Команды изменения принимают заголовки:
 
 - `If-Match: <version>` — версия, на которой основано действие (создание черновика — `0`); несовпадение → `409 version_conflict`; без заголовка → `428 precondition_required`;
-- `Idempotency-Key: <uuid>` — повтор с тем же ключом возвращает результат первого вызова, дубликата не создаёт.
+- `Idempotency-Key: <ключ из POST /operations>` — повтор с тем же ключом возвращает результат первого вызова, дубликата не создаёт.
 
 | Метод и путь | Кто | Назначение |
 |---|---|---|
 | `POST /auth/login` | все | Вход |
+| `POST /operations` | вошедший | Новый серверный ключ команды: `{ "id": "UUID" }` |
+| `POST /client/application-identity` | клиент | Новый серверный ID будущего черновика: `{ "id": "UUID" }` |
 | `GET /products` | вошедший | Каталог продуктов из конфигурации backend |
 | `GET /companies/{inn}` | клиент | Поиск компании (ЕГРЮЛ, мок): `CompanyInfo` / `404` |
 | `POST /recommend` `{ purposeText }` | клиент | Подбор продукта по цели: `{ productCode, confidence, reason, source }` |
@@ -69,6 +73,14 @@
 | `GET /files/{id}/download-url` | владелец / банк | `{ url }` — временная подписанная ссылка |
 | `POST /simulator/run`, `POST /simulator/generate` | банк | Симулятор аналитика и потока заявок (демо) |
 | `POST /demo/reset` `{ emptyClient }` | вошедший | Сброс демо-данных (если разрешён конфигурацией) |
+
+### Выдача идентификаторов
+
+В HTTP-режиме frontend не использует browser crypto/UUID. Перед открытием новой формы вызывает `POST /client/application-identity` без тела. Пример ответа: `{ "id": "0e48d271-4ed2-465f-8036-adfba4610ef7" }`. ID используется в маршруте и первом `PUT /applications/{id}/draft` с `If-Match: 0`. До сохранения `GET /applications/{id}` возвращает 404: запись в БД ещё не создана. Это выдача уникального имени, а не резервирование или токен доступа. Владельца записи определяет JWT при сохранении; доступ к существующей заявке проверяется отдельно. Ранее созданные ссылки продолжают работать.
+
+Перед действием `useOperation` получает ключ через `POST /operations`. Пример ответа: `{ "id": "305ffea5-326f-463d-ac8a-3673e7d804ee" }`. При ошибке выдачи ключа команда не выполняется. При сбое самой команды ключ сохраняется в памяти компонента, повтор использует его же; после успеха следующее действие получает новый ключ. Составное сохранение и отправка используют суффиксы `:save` и `:submit`. Выдача ключа не изменяет заявку и не требует `If-Match`/`Idempotency-Key`. Ключ не заменяет JWT и проверку версии; дедупликация действует в рамках пользователя и заявки. После размонтирования/перезагрузки незавершённый ключ не восстанавливается.
+
+Автономного frontend mock нет. ID файла и постоянный номер заявки присваивает backend.
 
 Решение (`BankDecision`):
 
@@ -98,7 +110,7 @@ Backend проверяет то же, что frontend заранее: сумма
 
 ## Что backend выполняет сам
 
-Автоматические проверки, ЕГРЮЛ/БКИ и скоринг — на стороне backend (встроенные заглушки или ML-сервисы, в `scoring.isStub` и `enrichment.source` указано, что именно). Подпись и выдача — имитация. Работа сотрудника банка — симулятор (`aiDraft`, `/simulator/*`). Подробности — [`../../docs/architecture.md`](../../docs/architecture.md) и [`../../docs/organizer-answers.md`](../../docs/organizer-answers.md).
+Автоматические проверки, ЕГРЮЛ/БКИ и скоринг — на стороне backend (встроенные заглушки или ML-сервисы, в `scoring.isStub` и `enrichment.source` указано, что именно). Подпись и выдача — имитация. Работа сотрудника банка — симулятор (`aiDraft`, `/simulator/*`). Подробности — [`../../docs/architecture.md`](../../docs/architecture.md).
 
 ## Извлечение финансов из документа
 
@@ -107,3 +119,8 @@ Backend проверяет то же, что frontend заранее: сумма
 Годовые показатели принимаются только с полным периодом 12 месяцев; найденные суммы требуют источника. Frontend применяет только подтверждённые поля; прочие значения анкеты сохраняются. Ошибки: `extraction_disabled` / `extraction_unavailable` 503, `document_unreadable` 422, чужой/отсутствующий файл 404. При ошибке исходный файл остаётся и ручной сценарий доступен.
 
 Режим backend `DocumentExtraction:Mode=Disabled` по умолчанию. `Http` вызывает один обработчик ML `POST /documents/statement` (multipart `file`, snake_case ответ). Он ещё не реализован ML-командой. Пример: [statement.response.json](../../docs/ml-examples/statement.response.json); схема: [statement.response.schema.json](../../docs/ml-schemas/statement.response.schema.json).
+
+
+### Каталог и банковский порог
+
+Перед открытием кабинета обе роли запрашивают `GET /api/products` и `GET /api/credit-policy` (JWT обязателен). `/products` возвращает массив `{ id, name, forText, minAmount, maxAmount, minTerm, maxTerm, rate, requiredDocuments, optionalDocuments, purposes, note }`. `rate` — годовая доля (0.19 = 19%). Лимиты, шаги формы и обязательность документов применяются из этого ответа; локальных тарифов нет. `/credit-policy` возвращает `{ "maxDebtLoad": 0.35 }` из `Decision:MaxDebtLoad`; это доля, не процент. При недоступности справочников формы не открываются, доступны сообщение об ошибке и повтор. Данные не заменяются браузерным mock. Существующие локальные расчёты платежа используют ставку API; `/what-if` пока не подключён к слайдерам.

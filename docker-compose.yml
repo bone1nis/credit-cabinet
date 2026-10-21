@@ -43,7 +43,7 @@ services:
       Simulator__Enabled: ${SIMULATOR_ENABLED:-false}
       Simulator__DelaySeconds: ${SIMULATOR_DELAY_SECONDS:-20}
       Demo__SeedDemoData: ${SEED_DEMO_DATA:-true}
-      Demo__AllowReset: ${ALLOW_DEMO_RESET:-true}
+      Demo__AllowReset: ${ALLOW_DEMO_RESET:-false}
     extra_hosts:
       - "host.docker.internal:host-gateway"
     volumes:
@@ -52,11 +52,21 @@ services:
       - "8080:8080"
 
   frontend:
-    build: ./frontend
+    build:
+      context: ./frontend
+      args:
+        VITE_API_BASE_URL: /api
     depends_on:
       - backend
     ports:
       - "8081:80"
+    # Проверяем весь путь nginx -> API, а не только запуск контейнера.
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, "http://127.0.0.1/health"]
+      interval: 3s
+      timeout: 3s
+      start_period: 5s
+      retries: 40
 
 
 volumes:

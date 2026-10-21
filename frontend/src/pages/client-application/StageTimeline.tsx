@@ -54,7 +54,12 @@ export function StageTimeline({ application }: { application: Application }) {
   if (status === 'signing') {
     current = 5
     detail[4] = 'Условия приняты'
-    detail[5] = 'Готовим договор'
+    detail[5] = 'Подтвердите подписание в демо'
+  }
+  if (status === 'issued') {
+    current = stages.length
+    detail[5] = 'Подписание выполнено (имитация)'
+    detail[6] = 'Выдача выполнена (имитация)'
   }
   if (status === 'closed') {
     mode = 'closed'

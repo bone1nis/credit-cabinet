@@ -47,3 +47,11 @@
 .mt8 { margin-top: 8px; }
 .docs { display: flex; flex-direction: column; gap: 20px; }
 .docs > * + * { padding-top: 20px; border-top: 1px solid var(--color-light-border-primary); }
+
+/* Длинные названия компании и файлов не задают минимальную ширину колонке. */
+.pagehead > *, .card > *, .note > *, .deflist > div, .deflist dt, .deflist dd { min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 480px) {
+  .deflist--rows > div { flex-wrap: wrap; gap: 2px 12px; }
+  .deflist--rows dd { max-width: 100%; }
+  .footbar > button, .footbar > a { width: 100%; }
+}

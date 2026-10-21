@@ -1,8 +1,6 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react'
-import { MOCK_STORAGE_KEY } from '../api/mock-repository'
 import { ApiError } from '@/shared/api'
 import { applicationRepository } from '../api'
-import { DomainError } from './transitions'
 import type { ListScope } from '../api/repository'
 import type {
   Application,
@@ -68,25 +66,6 @@ function upsert(app: Application) {
   setState({ client: patch('client'), bank: patch('bank'), single: { ...state.single, [app.id]: app } })
 }
 
-function reloadLoaded() {
-  for (const scope of ['client', 'bank'] as const) if (state[scope].status !== 'idle') void load(scope)
-}
-
-/** Сброс кэша после «Сбросить демо-данные». */
-export function invalidateApplications() {
-  setState({ client: empty(), bank: empty(), single: {} })
-}
-
-if (typeof window !== 'undefined') {
-  // Изменения из другой вкладки (клиент и банк открыты рядом).
-  window.addEventListener('storage', (e) => {
-    if (e.key === MOCK_STORAGE_KEY || e.key === null) {
-      setState({ ...state, single: {} })
-      reloadLoaded()
-    }
-  })
-}
-
 /** pollMs — периодически обновлять список (для backend: статусы меняются без участия пользователя). */
 export function useApplications(scope: ListScope, options: { pollMs?: number } = {}) {
   const { pollMs } = options
@@ -122,7 +101,7 @@ export function useApplication(
       upsert(await applicationRepository.get(id))
       setStatus({ state: 'ready', error: null })
     } catch (e) {
-      const notFound = (e instanceof DomainError && e.code === 'not_found') || (e instanceof ApiError && e.status === 404)
+      const notFound = (e instanceof ApiError && e.status === 404)
       setStatus({ state: notFound ? 'not_found' : 'error', error: messageOf(e) })
     }
   }, [id, setStatus])
@@ -184,6 +163,11 @@ export const applicationCommands = {
   },
   async respondToOffer(id: string, response: OfferResponse, meta: CommandMeta) {
     const app = await applicationRepository.respondToOffer(id, response, meta)
+    upsert(app)
+    return app
+  },
+  async sign(id: string, meta: CommandMeta) {
+    const app = await applicationRepository.sign(id, meta)
     upsert(app)
     return app
   },

@@ -1,0 +1,143 @@
+name: deploy-vps
+
+on:
+  push:
+    branches: [main]
+    paths: ['frontend/**', 'backend/**', 'docs/**', 'deploy/**', 'docker-compose.yml', '.nvmrc', '.github/workflows/deploy.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: alpha-vps-deployment
+  cancel-in-progress: false
+
+jobs:
+  frontend:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: frontend/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm test:e2e
+      - run: pnpm build
+        env:
+          VITE_API_BASE_URL: /api
+
+  backend:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet test -c Release
+        working-directory: backend
+      - run: python3 -m unittest discover -s deploy -p 'test_*.py'
+
+  integration:
+    needs: [frontend, backend]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      POSTGRES_PASSWORD: synthetic-ci-password
+      JWT_KEY: synthetic-ci-key-0123456789abcdef0123456789
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and start disposable PostgreSQL stack
+        run: |
+          set -euo pipefail
+          docker compose -p alpha-ci build backend
+          docker compose -p alpha-ci build frontend
+          docker compose -p alpha-ci up -d --wait --wait-timeout 180
+      - name: Verify outcomes, file bytes and restart persistence
+        run: |
+          set -euo pipefail
+          python3 deploy/smoke_api.py --base-url http://localhost:8081 --record "$RUNNER_TEMP/alpha-state.json"
+          docker compose -p alpha-ci restart
+          docker compose -p alpha-ci up -d --wait --wait-timeout 180
+          python3 deploy/smoke_api.py --base-url http://localhost:8081 --verify-state "$RUNNER_TEMP/alpha-state.json"
+      - name: Show disposable stack diagnostics on failure
+        if: failure()
+        run: |
+          docker compose -p alpha-ci ps -a
+          docker compose -p alpha-ci logs --no-color --tail=100 backend frontend db
+      - name: Remove only disposable CI stack
+        if: always()
+        run: docker compose -p alpha-ci down --volumes
+
+  publish:
+    needs: integration
+    runs-on: ubuntu-latest
+    environment: vps
+    timeout-minutes: 30
+    env:
+      VPS_HOST: ${{ vars.VPS_HOST || '95.163.19.9' }}
+      VPS_USER: ${{ vars.VPS_USER || 'root' }}
+      VPS_PORT: ${{ vars.VPS_PORT || '22' }}
+      VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+      VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate SSH configuration
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$VPS_SSH_KEY" || { echo 'Set VPS_SSH_KEY in Actions secrets'; exit 1; }
+          test -n "$VPS_KNOWN_HOSTS" || { echo 'Set verified VPS_KNOWN_HOSTS in Actions secrets'; exit 1; }
+          [[ "$VPS_HOST" =~ ^[a-zA-Z0-9][a-zA-Z0-9.-]*$ ]]
+          [[ "$VPS_USER" =~ ^[a-zA-Z_][a-zA-Z0-9_-]*$ ]]
+          [[ "$VPS_PORT" =~ ^[0-9]{1,5}$ ]]
+          (( VPS_PORT > 0 && VPS_PORT < 65536 ))
+          mkdir -m 700 "$RUNNER_TEMP/alpha-vps-ssh"
+          printf '%s\n' "$VPS_SSH_KEY" > "$RUNNER_TEMP/alpha-vps-ssh/key"
+          printf '%s\n' "$VPS_KNOWN_HOSTS" > "$RUNNER_TEMP/alpha-vps-ssh/known_hosts"
+          chmod 600 "$RUNNER_TEMP/alpha-vps-ssh/key" "$RUNNER_TEMP/alpha-vps-ssh/known_hosts"
+      - name: Package source without Git
+        run: python3 deploy/package_release.py --output release/credit-cabinet-source.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: source-${{ github.sha }}
+          path: release/*
+          retention-days: 14
+      - name: Transfer and apply release
+        shell: bash
+        run: |
+          set -euo pipefail
+          release_id="run-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          destination="$VPS_USER@$VPS_HOST"
+          ssh_args=(-i "$RUNNER_TEMP/alpha-vps-ssh/key" -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$RUNNER_TEMP/alpha-vps-ssh/known_hosts")
+          ssh "${ssh_args[@]}" -p "$VPS_PORT" "$destination" "mkdir -p /opt/alpha-hack/uploads/$release_id /opt/alpha-hack/releases/$release_id"
+          scp "${ssh_args[@]}" -P "$VPS_PORT" release/credit-cabinet-source.zip release/credit-cabinet-source.zip.sha256 "$destination:/opt/alpha-hack/uploads/$release_id/"
+          ssh "${ssh_args[@]}" -p "$VPS_PORT" "$destination" bash -s -- "$release_id" <<'REMOTE'
+          set -euo pipefail
+          release_id="$1"
+          [[ "$release_id" =~ ^run-[0-9]+-[0-9]+$ ]]
+          cd "/opt/alpha-hack/uploads/$release_id"
+          sha256sum -c credit-cabinet-source.zip.sha256
+          release_dir="/opt/alpha-hack/releases/$release_id"
+          test -z "$(ls -A "$release_dir")"
+          unzip -q credit-cabinet-source.zip -d "$release_dir"
+          python3 "$release_dir/deploy/package_release.py" --verify credit-cabinet-source.zip
+          bash "$release_dir/deploy/apply_release.sh" "$release_dir"
+          REMOTE
+      - name: Remove runner SSH files
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/alpha-vps-ssh"

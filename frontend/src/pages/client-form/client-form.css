@@ -14,3 +14,24 @@
 .autofill__table td { padding: 10px 16px; border-top: 1px solid var(--color-light-border-primary); vertical-align: middle; }
 .range { margin-top: 12px; }
 .range__scale { font-size: 14px; line-height: 20px; color: var(--cabinet-text-secondary); margin-top: 4px; }
+
+.form__step-caption { display: none; }
+@media (max-width: 1023px) {
+  .form__steps { padding: 12px 8px; }
+  .form__step-caption { display: block; margin: 0 8px 8px; font-size: 14px; line-height: 20px; font-weight: 500; }
+  .form__steps [role="button"] { min-height: 44px; }
+  /* Проверенный DOM Core Steps: второй блок — подпись. Оставляем её доступным именем,
+     на узком экране показываем номер и общую подпись текущего шага. */
+  .form__steps [role="button"] > :nth-child(2) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+@media (max-width: 720px) {
+  .autofill--review { padding: 12px; }
+  .autofill__table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .autofill__table, .autofill__table tbody { display: block; }
+  .autofill__table tr { display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: 8px; padding: 12px; border-top: 1px solid var(--color-light-border-primary); }
+  .autofill__table td { padding: 0; border: 0; min-width: 0; }
+  .autofill__table td:first-child { grid-column: 1; grid-row: 1; }
+  .autofill__table td:nth-child(2) { grid-column: 2; }
+  .autofill__table td[data-label] { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 8px; white-space: normal; }
+  .autofill__table td[data-label]::before { content: attr(data-label); color: var(--cabinet-text-secondary); }
+}

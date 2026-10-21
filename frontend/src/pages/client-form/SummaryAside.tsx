@@ -23,7 +23,7 @@ export function SummaryAside({
     ...product.documents.map((key) => ({
       title: documentCatalog[key].short,
       ok: step >= 4 && !!documents[key],
-      optional: !documentCatalog[key].required,
+      optional: !product.requiredDocuments.includes(key),
     })),
   ]
   return (

@@ -20,6 +20,7 @@ interface Props {
   attachment?: Attachment
   /** Ошибка проверки формы (обязательный документ не загружен). */
   error?: string
+  required?: boolean
   disabled?: boolean
   onChange: (attachment: Attachment | undefined) => void
 }
@@ -41,7 +42,7 @@ type Phase =
   | { kind: 'failed'; name: string; message: string }
 
 /** Слот загрузки одного документа: зона, прогресс, успех, ошибка. Файл можно выбрать кнопкой или перетащить. */
-export function DocumentSlot({ documentKey, attachment, error, disabled, onChange }: Props) {
+export function DocumentSlot({ documentKey, attachment, error, disabled, required = true, onChange }: Props) {
   const info = documentCatalog[documentKey]
   const inputRef = useRef<HTMLInputElement>(null)
   const errorId = useId()
@@ -86,7 +87,7 @@ export function DocumentSlot({ documentKey, attachment, error, disabled, onChang
           </Typography.Text>
         </div>
         <Status view="muted-alt" color="grey" uppercase={false} className="cabinet-status-grey">
-          {info.required ? 'Обязательно' : 'Необязательно'}
+          {required ? 'Обязательно' : 'Необязательно'}
         </Status>
       </div>
 

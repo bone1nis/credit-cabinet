@@ -1,10 +1,11 @@
-import { DTI_LIMIT, products } from './catalog'
+import { products } from './catalog'
 import { plural } from '@/shared/lib'
 import type { ApplicationForm, ProductId } from './types'
 
 /** Аннуитетный платёж. rate — годовая ставка (0.19). */
 export function annuityPayment(amount: number, termMonths: number, rate: number) {
   if (!amount || !termMonths) return 0
+  if (rate === 0) return amount / termMonths
   const r = rate / 12
   return (amount * r) / (1 - Math.pow(1 + r, -termMonths))
 }
@@ -28,24 +29,6 @@ export function amountToRevenue(form: ApplicationForm) {
 
 export const requestedPayment = (form: ApplicationForm, productId: ProductId) =>
   annuityPayment(form.amount ?? 0, form.term ?? 0, products[productId].rate)
-
-/**
- * Подсказка аналитику для встречного предложения (docs/04):
- * срок +12 мес. в пределах продукта, сумма под нагрузку до 35%.
- * Аналитик может изменить значения.
- */
-export function suggestCounterOffer(form: ApplicationForm, productId: ProductId) {
-  const product = products[productId]
-  const requested = form.amount ?? 0
-  const term = Math.min(product.termMax, Math.max(product.termMin, (form.term ?? 0) + 12))
-  const net = monthlyNetFlow(form) ?? 0
-  const target = net * DTI_LIMIT - (form.payments ?? 0)
-  const r = product.rate / 12
-  const round = (x: number) => Math.floor(x / 100_000) * 100_000
-  const raw = target > 0 ? round((target * (1 - Math.pow(1 + r, -term))) / r) : round(requested * 0.8)
-  const amount = Math.max(product.min, Math.min(raw, requested - 100_000))
-  return { amount, term }
-}
 
 /** «5 лет 7 месяцев» по дате ДД.ММ.ГГГГ. Пустая строка, если дата не разобрана. */
 export function companyAge(registeredAt: string, now: Date = new Date()) {

@@ -10,6 +10,30 @@ namespace CreditCabinet.Tests.Api;
 public class AccessTests
 {
     [Fact]
+    public async Task Catalog_and_public_credit_policy_use_configured_values_for_both_roles()
+    {
+        using var app = new TestApp(settings: new()
+        {
+            ["Decision:MaxDebtLoad"] = "0.22",
+            ["LoanProducts:1:Rate"] = "0.17",
+            ["LoanProducts:1:MinAmount"] = "600000",
+            ["LoanProducts:1:RequiredDocuments:2"] = "reports"
+        });
+        var anonymous = app.Factory.CreateClient();
+        Assert.Equal(HttpStatusCode.Unauthorized, (await anonymous.GetAsync("/api/credit-policy")).StatusCode);
+        foreach (var actor in new[] { await app.ClientAsync(), await app.AnalystAsync() })
+        {
+            var policy = await (await actor.GetAsync("/api/credit-policy")).ReadAsync<CreditPolicyDto>();
+            Assert.Equal(0.22, policy.MaxDebtLoad);
+            var products = await (await actor.GetAsync("/api/products")).ReadAsync<List<ProductDto>>();
+            var equipment = Assert.Single(products, p => p.Id == "equipment");
+            Assert.Equal(0.17, equipment.Rate);
+            Assert.Equal(600000, equipment.MinAmount);
+            Assert.Contains(DocumentKey.Reports, equipment.RequiredDocuments);
+        }
+    }
+
+    [Fact]
     public async Task Anonymous_requests_and_wrong_credentials_are_rejected_with_json_errors()
     {
         using var app = new TestApp();
@@ -21,6 +45,40 @@ public class AccessTests
         Assert.Equal("invalid_credentials", (await bad.ErrorAsync(401)).Code);
         var unknown = await anonymous.PostAsJsonAsync("/api/auth/login", new LoginRequest("nobody@demo.local", "x"), TestApp.Json);
         Assert.Equal("invalid_credentials", (await unknown.ErrorAsync(401)).Code); // не выдаём, существует ли учётная запись
+    }
+
+    [Fact]
+    public async Task Server_issues_ids_with_role_checks_and_the_draft_can_be_saved_and_replayed()
+    {
+        using var app = new TestApp();
+        var anonymous = app.Factory.CreateClient();
+        var client = await app.ClientAsync();
+        var analyst = await app.AnalystAsync();
+        foreach (var path in new[] { "/api/operations", "/api/client/application-identity" })
+            Assert.Equal(HttpStatusCode.Unauthorized, (await anonymous.PostAsync(path, null)).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await analyst.PostAsync("/api/client/application-identity", null)).StatusCode);
+
+        async Task<Guid> Issue(HttpClient actor, string path)
+        {
+            var json = await (await actor.PostAsync(path, null)).ReadAsync<JsonElement>();
+            var id = json.GetProperty("id").GetGuid();
+            Assert.NotEqual(Guid.Empty, id);
+            return id;
+        }
+        var id = await Issue(client, "/api/client/application-identity");
+        var nextId = await Issue(client, "/api/client/application-identity");
+        var key = await Issue(client, "/api/operations");
+        var bankKey = await Issue(analyst, "/api/operations");
+        Assert.Equal(4, new[] { id, nextId, key, bankKey }.Distinct().Count());
+        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync($"/api/applications/{id}")).StatusCode);
+        Assert.Empty(await (await client.GetAsync("/api/client/applications")).ReadAsync<List<ApplicationDto>>());
+
+        var draft = await (await client.SendAsync(HttpMethod.Put, $"/api/applications/{id}/draft", Scenario.DraftOf(), 0, key.ToString())).ReadAsync<ApplicationDto>();
+        var replay = await (await client.SendAsync(HttpMethod.Put, $"/api/applications/{id}/draft", Scenario.DraftOf(), 0, key.ToString())).ReadAsync<ApplicationDto>();
+        Assert.Equal(id, draft.Id);
+        Assert.Equal(draft.Version, replay.Version);
+        Assert.Single(await (await client.GetAsync("/api/client/applications")).ReadAsync<List<ApplicationDto>>());
+        Assert.Equal(HttpStatusCode.NotFound, (await analyst.GetAsync($"/api/applications/{id}")).StatusCode);
     }
 
     [Fact]
