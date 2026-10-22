@@ -1,4 +1,5 @@
 using CreditCabinet.Api.Configuration;
+using CreditCabinet.Api.Features.Cashflow;
 using CreditCabinet.Api.Integrations.Assistant;
 using CreditCabinet.Api.Integrations.Bureau;
 using CreditCabinet.Api.Integrations.Http;
@@ -17,6 +18,12 @@ public static class IntegrationRegistration
     {
         var integrations = cfg.GetSection("Integrations").Get<IntegrationsOptions>() ?? new();
         var extraction = cfg.GetSection("DocumentExtraction").Get<DocumentExtractionOptions>() ?? new();
+        var cashflow = cfg.GetSection("Cashflow").Get<CashflowOptions>() ?? new();
+        services.AddHttpClient<CashflowService>(c =>
+        {
+            c.BaseAddress = new Uri(cashflow.BaseUrl.TrimEnd('/') + "/");
+            c.Timeout = TimeSpan.FromSeconds(cashflow.TimeoutSeconds);
+        });
 
         if (integrations.Mode.Equals("Http", StringComparison.OrdinalIgnoreCase))
         {

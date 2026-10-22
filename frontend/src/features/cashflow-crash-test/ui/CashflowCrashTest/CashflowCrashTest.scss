@@ -1,0 +1,20 @@
+@use 'tokens' as *;
+
+.cashflow-crash-test {
+  min-width: 0;
+  border-top: 1px solid var(--color-light-border-secondary);
+  padding-top: 20px;
+
+  summary { cursor: pointer; font-weight: 500; padding: 8px 0; }
+  summary:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
+  &__body { margin-top: 16px; }
+  &__metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; }
+  &__metrics b { display: block; font-size: 20px; margin: 8px 0; }
+  &__table { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { padding: 10px 8px; text-align: right; white-space: nowrap; }
+  th:first-child { text-align: left; }
+  caption { text-align: left; margin-bottom: 8px; }
+  li { margin: 8px 0; }
+  details { overflow-wrap: anywhere; }
+}

@@ -39,6 +39,10 @@ services:
       DocumentExtraction__Mode: ${DOCUMENT_EXTRACTION_MODE:-Disabled}
       DocumentExtraction__BaseUrl: ${DOCUMENT_EXTRACTION_URL:-http://host.docker.internal:8001}
       DocumentExtraction__TimeoutSeconds: ${DOCUMENT_EXTRACTION_TIMEOUT_SECONDS:-60}
+      # Краш-тест не участвует в скоринге и не блокирует основной путь при сбое.
+      Cashflow__Mode: ${CASHFLOW_MODE:-Http}
+      Cashflow__BaseUrl: http://ml-cashflow:8000
+      Cashflow__TimeoutSeconds: ${CASHFLOW_TIMEOUT_SECONDS:-10}
       # Симулятор сотрудника банка: сам принимает черновик ИИ, если живой аналитик не успел.
       Simulator__Enabled: ${SIMULATOR_ENABLED:-false}
       Simulator__DelaySeconds: ${SIMULATOR_DELAY_SECONDS:-20}
@@ -50,6 +54,17 @@ services:
       - files:/data
     ports:
       - "8080:8080"
+
+  ml-cashflow:
+    build: ./ml/cashflow
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 256m
+    cpus: 1
+    pids_limit: 64
+    restart: unless-stopped
+    # Без публичного порта и depends_on: основной процесс работает при недоступности ML.
 
   frontend:
     build:

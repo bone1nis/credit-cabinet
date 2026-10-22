@@ -27,6 +27,12 @@ public static class OptionsRegistration
         services.Configure<DatabaseOptions>(cfg.GetSection("Database"));
         services.Configure<AuthOptions>(cfg.GetSection("Auth"));
         services.Configure<IntegrationsOptions>(cfg.GetSection("Integrations"));
+        services.AddOptions<CashflowOptions>().Bind(cfg.GetSection("Cashflow"))
+            .Validate(o => o.Mode is "Disabled" or "Http", "Cashflow:Mode должен быть Disabled или Http.")
+            .Validate(o => o.TimeoutSeconds is >= 1 and <= 60, "Cashflow:TimeoutSeconds должен быть от 1 до 60.")
+            .Validate(o => Uri.TryCreate(o.BaseUrl, UriKind.Absolute, out var uri) && uri.Scheme is "http" or "https",
+                "Cashflow:BaseUrl должен быть HTTP(S)-адресом сервиса краш-теста.")
+            .ValidateOnStart();
         services.AddOptions<DocumentExtractionOptions>().Bind(cfg.GetSection("DocumentExtraction"))
             .Validate(o => o.Mode is "Disabled" or "Http", "DocumentExtraction:Mode должен быть Disabled или Http.")
             .Validate(o => o.TimeoutSeconds is >= 1 and <= 300, "DocumentExtraction:TimeoutSeconds должен быть от 1 до 300.")
