@@ -23,6 +23,7 @@ class ReleaseTests(unittest.TestCase):
                      'backend/data/test.db', 'backend/src/CreditCabinet.Api/Data/files/file.pdf',
                      'frontend/node_modules/a/index.js', 'backend/bin/app.dll',
                      'docs/ml-schemas/__pycache__/test.pyc', '.git/config',
+                     'ml/cashflow/ml_service/__pycache__/engine.pyc', 'ml/cashflow/.venv/config',
                      'docs/ml-schemas/check_contract.py', 'docs/ml-schemas/fixture_server.py',
                      'CONTEXT.md', 'docs/improvement-plan.md', 'docs/improvement-progress.md',
                      'docs/ml-tasks.md', 'docs/ml-summary.md', 'docs/screenshots/finance-review.png',
@@ -39,11 +40,18 @@ class ReleaseTests(unittest.TestCase):
         with zipfile.ZipFile(self.output) as bundle:
             self.assertIn('backend/src/CreditCabinet.Api/Data/AppDbContext.cs', bundle.namelist())
             self.assertIn('frontend/.env.example', bundle.namelist())
+            self.assertIn('ml/cashflow/Dockerfile', bundle.namelist())
+            self.assertIn('ml/cashflow/ml_service/engine.py', bundle.namelist())
             self.assertTrue((bundle.getinfo('backend/dotnet.sh').external_attr >> 16) & 0o111)
             self.assertFalse(any(b'DO NOT SHIP' in bundle.read(name) for name in bundle.namelist()))
         self.assertTrue(self.output.with_suffix('.zip.sha256').is_file())
         verify_release(self.output)
         with self.assertRaises(ValueError):
+            create_release(self.root, self.output)
+
+    def test_missing_cashflow_source_prevents_an_incomplete_release(self):
+        (self.root / 'ml/cashflow/ml_service/engine.py').unlink()
+        with self.assertRaisesRegex(ValueError, 'Required source files missing'):
             create_release(self.root, self.output)
 
     def test_rejects_symlinks_in_source(self):

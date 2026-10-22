@@ -8,7 +8,7 @@ from pathlib import Path, PurePosixPath
 import stat
 import zipfile
 
-ROOTS = ('frontend', 'backend', 'docs', 'deploy', '.github')
+ROOTS = ('frontend', 'backend', 'ml', 'docs', 'deploy', '.github')
 TOP_FILES = ('README.md', 'AGENTS.md', 'THIRD_PARTY_NOTICES.md',
              '.env.example', '.nvmrc', '.gitignore', 'docker-compose.yml')
 EXCLUDED_DIRS = {'.git', '.ssh', '.agents', '.codex', '.idea', '.vs', '__pycache__',
@@ -19,7 +19,9 @@ REQUIRED = {'frontend/package.json', 'frontend/pnpm-lock.yaml', 'frontend/Docker
             'backend/CreditCabinet.slnx', 'backend/Dockerfile',
             'backend/src/CreditCabinet.Api/Data/AppDbContext.cs',
             'backend/src/CreditCabinet.Api/Data/JsonColumns.cs',
-            'deploy/compose.vps.yml', 'docker-compose.yml', 'README.md'}
+            'deploy/compose.vps.yml', 'docker-compose.yml', 'README.md',
+            'ml/cashflow/Dockerfile', 'ml/cashflow/ml_service/engine.py',
+            'ml/cashflow/ml_service/server.py', 'ml/cashflow/docs/openapi.json'}
 MANIFEST = 'RELEASE-MANIFEST.json'
 
 
@@ -106,6 +108,10 @@ def create_release(root, output):
                 name = path.relative_to(root).as_posix()
                 content = path.read_bytes()
                 info = zipfile.ZipInfo.from_file(path, name)
+                if path.suffix == '.sh':
+                    # Windows has no POSIX execute bits; keep release scripts runnable on the Linux VPS.
+                    info.create_system = 3
+                    info.external_attr = (stat.S_IFREG | 0o755) << 16
                 info.compress_type = zipfile.ZIP_DEFLATED
                 bundle.writestr(info, content)
                 manifest['files'][name] = {'bytes': len(content), 'sha256': hashlib.sha256(content).hexdigest()}

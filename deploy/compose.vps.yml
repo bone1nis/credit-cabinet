@@ -42,6 +42,9 @@ services:
       DocumentExtraction__Mode: ${DOCUMENT_EXTRACTION_MODE:-Disabled}
       DocumentExtraction__BaseUrl: ${DOCUMENT_EXTRACTION_URL:-http://host.docker.internal:8001}
       DocumentExtraction__TimeoutSeconds: ${DOCUMENT_EXTRACTION_TIMEOUT_SECONDS:-60}
+      Cashflow__Mode: ${CASHFLOW_MODE:-Http}
+      Cashflow__BaseUrl: http://ml-cashflow:8000
+      Cashflow__TimeoutSeconds: ${CASHFLOW_TIMEOUT_SECONDS:-10}
       Simulator__Enabled: "false"
       Demo__SeedDemoData: "true"
       Demo__AllowReset: "false"
@@ -49,6 +52,17 @@ services:
       - "host.docker.internal:host-gateway"
     volumes:
       - files:/data
+
+  ml-cashflow:
+    build: ../ml/cashflow
+    restart: unless-stopped
+    mem_limit: 256m
+    cpus: 1
+    pids_limit: 64
+    logging: *logging
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
 
   frontend:
     build:
