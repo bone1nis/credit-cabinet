@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { coveragePercent, decisionMapMode, tradeoff } from './decision-map'
+import { compareColumns, coveragePercent, decisionMapMode, tradeoff } from './decision-map'
 import type { NavigatorCandidate, NavigatorDiagnosis } from './types'
 
 const candidate = { candidateId: 'r:1' } as NavigatorCandidate
@@ -36,4 +36,22 @@ describe('coveragePercent', () => {
 describe('tradeoff', () => {
   it('разница по сумме и сроку', () => expect(tradeoff({ amount: 1_000_000, term: 24 }, { amount: 1_300_000, term: 12 })).toEqual({ amountDelta: -300_000, termDelta: 12 }))
   it('нет данных запроса — null', () => expect(tradeoff({ amount: 1, term: 1 }, { amount: null, term: 12 })).toBeNull())
+})
+
+describe('compareColumns', () => {
+  const titles = { lower_amount: 'Меньшая сумма', longer_term: 'Больший срок' } as const
+  const cand = (id: string, kind: 'lower_amount' | 'longer_term', amount: number, term: number) =>
+    ({ candidateId: id, kind, amount, term, annualRate: 0.21, regularPayment: 100, totalRepayment: 1000, interestTotal: 200 }) as NavigatorCandidate
+  it('исходный запрос — без платежа, переплаты и общей выплаты', () => {
+    const [orig] = compareColumns({ amount: 1_300_000, term: 12, rate: null }, [cand('a', 'lower_amount', 1_000_000, 12)], titles)
+    expect(orig).toMatchObject({ payment: null, overpayment: null, total: null, rate: null, amountDelta: null, termDelta: null })
+  })
+  it('варианты — свои значения и разница с запросом; не больше двух', () => {
+    const cols = compareColumns({ amount: 1_300_000, term: 12, rate: 0.21 }, [
+      cand('a', 'lower_amount', 1_000_000, 12), cand('b', 'longer_term', 1_300_000, 24), cand('c', 'longer_term', 1, 1)], titles)
+    expect(cols).toHaveLength(3)
+    expect(cols[1]).toMatchObject({ label: 'Вариант 1 · Меньшая сумма', amountDelta: -300_000, termDelta: 0, payment: 100 })
+    expect(cols[2]).toMatchObject({ label: 'Вариант 2 · Больший срок', amountDelta: 0, termDelta: 12 })
+  })
+  it('без вариантов — только исходный запрос', () => expect(compareColumns({ amount: 1, term: 1, rate: null }, [], titles)).toHaveLength(1))
 })

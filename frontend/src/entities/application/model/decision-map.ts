@@ -27,3 +27,38 @@ export function tradeoff(candidate: Pick<NavigatorCandidate, 'amount' | 'term'>,
   if (requested.amount == null || requested.term == null) return null
   return { amountDelta: candidate.amount - requested.amount, termDelta: candidate.term - requested.term }
 }
+
+/** Колонка сравнения. null — значения нет в данных backend: в интерфейсе «Не рассчитано», а не придуманная цифра. */
+export interface CompareColumn {
+  key: string
+  label: string
+  amount: number
+  term: number
+  rate: number | null
+  payment: number | null
+  overpayment: number | null
+  total: number | null
+  amountDelta: number | null
+  termDelta: number | null
+}
+
+/**
+ * Сравнение «Исходный запрос / Вариант 1 / Вариант 2». У исходного запроса backend не отдаёт платёж, переплату и общую выплату,
+ * поэтому они остаются null; ставка исходного запроса — только если ставка заявки рассчитана полностью.
+ * Не более двух вариантов; порядок — как пришёл от backend.
+ */
+export function compareColumns(
+  original: { amount: number; term: number; rate: number | null },
+  candidates: NavigatorCandidate[],
+  titles: Record<NavigatorCandidate['kind'], string>,
+): CompareColumn[] {
+  const first: CompareColumn = {
+    key: 'original', label: 'Исходный запрос', amount: original.amount, term: original.term, rate: original.rate,
+    payment: null, overpayment: null, total: null, amountDelta: null, termDelta: null,
+  }
+  return [first, ...candidates.slice(0, 2).map((c, i): CompareColumn => ({
+    key: c.candidateId, label: `Вариант ${i + 1} · ${titles[c.kind]}`, amount: c.amount, term: c.term, rate: c.annualRate,
+    payment: c.regularPayment, overpayment: c.interestTotal, total: c.totalRepayment,
+    amountDelta: c.amount - original.amount, termDelta: c.term - original.term,
+  }))]
+}

@@ -17,6 +17,7 @@ import {
 } from '@/entities/application'
 import { dateShort, dateTime, months, rub, time } from '@/shared/lib'
 import { Card, Page, PageHead, SectionTitle, Hint, useLinkProps } from '@/shared/ui'
+import { HowItWorks } from '../HowItWorks'
 import './ClientApplicationsPage.scss'
 
 const LIST_POLL_MS = 5000
@@ -105,6 +106,8 @@ export function ClientApplicationsPage() {
         <LoadingSkeleton variant="list" label="Загружаем заявки" heading={false} />
       )}
 
+      {items.length > 0 && <HowItWorks compact />}
+
       {attention && (
         <div className="client-applications__attn">
           <Plate
@@ -128,17 +131,23 @@ export function ClientApplicationsPage() {
       )}
 
       {status === 'ready' && items.length === 0 && (
-        <Card variant="center">
-          <div className="client-applications__emptyIcon" aria-hidden>
-            <DocumentMIcon />
+        <Card>
+          <div className="client-applications__empty">
+            <div className="client-applications__emptyIcon" aria-hidden>
+              <DocumentMIcon />
+            </div>
+            <div className="client-applications__emptyBody">
+              <SectionTitle>Заявок пока нет</SectionTitle>
+              <Hint>
+                Подайте заявку на кредит для бизнеса — это займёт около 10 минут. Если кредит не проходит по правилам банка, Навигатор покажет, что мешает и какие варианты допустимы. Черновик сохраняется, к нему можно вернуться в любой момент.
+              </Hint>
+              {newButton}
+            </div>
           </div>
-          <SectionTitle>Заявок пока нет</SectionTitle>
-          <Hint>
-            Подайте заявку на кредит для бизнеса — это займёт около 10 минут. Черновик сохраняется, к нему можно вернуться в любой момент.
-          </Hint>
-          {newButton}
         </Card>
       )}
+
+      {status === 'ready' && items.length === 0 && <HowItWorks />}
 
       {current.length > 0 && <AppSection title="Текущие" items={current} />}
       {done.length > 0 && <AppSection title="Завершённые" items={done} />}
@@ -163,7 +172,7 @@ function AppSection({ title, items }: { title: string; items: Application[] }) {
           const amount = acceptedOffer?.amount ?? a.form.amount
           const term = acceptedOffer?.term ?? a.form.term
           return (
-            <li key={a.id} className="client-applications__row" data-testid="application-row">
+            <li key={a.id} className="client-applications__row" data-testid="application-row" data-attention={primary ? '' : undefined}>
               <div className="client-applications__main">
                 <Typography.Text view="primary-large" weight="bold" tag="div">
                   {products[a.product].name}

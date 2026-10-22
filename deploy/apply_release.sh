@@ -12,13 +12,14 @@ compose=(docker compose --env-file "$deploy_root/.env.vps" -f "$release_dir/depl
 "${compose[@]}" config --quiet
 # Registry on the VPS can be briefly unreachable (e.g. IPv6 route): retry the build instead of failing the release.
 build_with_retry() {
-  local attempt
+  local attempt status=0 delay="${BUILD_RETRY_DELAY:-15}"
   for attempt in 1 2 3; do
     "${compose[@]}" build "$1" && return 0
-    echo "Build of $1 failed (attempt $attempt/3); retrying in 15s" >&2
-    sleep 15
+    status=$?
+    echo "Build of $1 failed with code $status (attempt $attempt/3); retrying in ${delay}s" >&2
+    sleep "$delay"
   done
-  return 1
+  return "$status"
 }
 build_with_retry backend
 build_with_retry frontend

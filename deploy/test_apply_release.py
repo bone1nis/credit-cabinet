@@ -2,6 +2,7 @@
 import os
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 import unittest
 
@@ -24,12 +25,40 @@ class ApplyReleaseTests(unittest.TestCase):
             docker.write_text('#!/bin/sh\nprintf "%s\\n" "$*" >> "$TRACE_FILE"\ncase "$*" in *"build frontend") exit 9;; esac\n')
             docker.chmod(0o755)
             trace = root / 'trace'
-            env = {**os.environ, 'DEPLOY_ROOT': str(root), 'TRACE_FILE': str(trace),
+            env = {**os.environ, 'DEPLOY_ROOT': str(root), 'TRACE_FILE': str(trace), 'BUILD_RETRY_DELAY': '0',
                    'PATH': str(tools) + os.pathsep + os.environ['PATH']}
             result = subprocess.run(['bash', str(SCRIPT), str(release)], env=env, capture_output=True, text=True)
             self.assertEqual(result.returncode, 9)
+            self.assertEqual(trace.read_text().count('build frontend'), 3)  # три попытки, код последней сохранён
             self.assertNotIn(' up ', trace.read_text())
             self.assertEqual(os.readlink(root / 'current'), str(previous))
+
+    def test_transient_build_failure_is_retried_and_release_continues(self):
+        with tempfile.TemporaryDirectory(prefix='alpha-retry-check-') as temporary:
+            root = Path(temporary)
+            release = root / 'releases/candidate'
+            (release / 'deploy').mkdir(parents=True)
+            (release / 'deploy/compose.vps.yml').write_text('services: {}')
+            (root / '.env.vps').write_text('synthetic test env')
+            tools = root / 'tools'
+            tools.mkdir()
+            docker = tools / 'docker'
+            # Первая сборка backend падает (сеть реестра), вторая проходит.
+            docker.write_text('#!/bin/sh\nprintf "%s\\n" "$*" >> "$TRACE_FILE"\n'
+                              'case "$*" in *"build backend") if ! test -f "$SEEN"; then touch "$SEEN"; exit 1; fi;; esac\n')
+            docker.chmod(0o755)
+            curl = tools / 'curl'
+            curl.write_text('#!/bin/sh\nexit 0\n')
+            curl.chmod(0o755)
+            trace = root / 'trace'
+            env = {**os.environ, 'DEPLOY_ROOT': str(root), 'TRACE_FILE': str(trace), 'SEEN': str(root / 'seen'), 'BUILD_RETRY_DELAY': '0',
+                   'PATH': str(tools) + os.pathsep + os.environ['PATH']}
+            result = subprocess.run(['bash', str(SCRIPT), str(release)], env=env, capture_output=True, text=True)
+            self.assertEqual(trace.read_text().count('build backend'), 2)  # одна неудача и одна успешная попытка
+            self.assertIn('up -d', trace.read_text())  # после успешной сборки выкладка продолжилась
+            if sys.platform.startswith('linux'):  # финальный `ln -T` есть только в GNU coreutils (VPS, CI)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(os.readlink(root / 'current'), str(release))
 
     def test_failed_health_after_restart_does_not_mark_release_current(self):
         with tempfile.TemporaryDirectory(prefix='alpha-restart-check-') as temporary:

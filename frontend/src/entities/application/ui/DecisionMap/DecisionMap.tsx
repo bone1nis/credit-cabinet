@@ -1,10 +1,11 @@
-import { useState } from 'react'
+import { useId, useState, type ReactNode } from 'react'
 import { Button } from '@alfalab/core-components-button'
+import { CheckmarkMIcon } from '@alfalab/icons-glyph/CheckmarkMIcon'
 import { Typography } from '@alfalab/core-components-typography'
 import { Caption, Card, DefList, Money, SectionTitle } from '@/shared/ui'
 import { months, rub } from '@/shared/lib'
 import { categoryLabel, confirmationLabel, diagnosisCopy, fieldLabel } from '../../model/diagnosis-copy'
-import { coveragePercent, decisionMapMode, tradeoff, type DecisionMapMode } from '../../model/decision-map'
+import { compareColumns, coveragePercent, decisionMapMode, tradeoff, type CompareColumn, type DecisionMapMode } from '../../model/decision-map'
 import type { Application, NavigatorCandidate } from '../../model/types'
 import { coverageText, kindTitle, kopecks, percent } from '../../model/candidate-format'
 import { ClientActions, ResponseSummary, Schedule } from '../CandidatesBlock/CandidatesBlock'
@@ -35,11 +36,11 @@ function tradeoffText(c: NavigatorCandidate, form: Application['form']) {
   return text[0].toUpperCase() + text.slice(1) + '.'
 }
 
-function CandidateDetails({ candidate, application }: { candidate: NavigatorCandidate; application: Application }) {
+function CandidateDetails({ id, candidate, application }: { id: string; candidate: NavigatorCandidate; application: Application }) {
   const share = coveragePercent(candidate.coverage)
   const compromise = tradeoffText(candidate, application.form)
   return (
-    <div className="decision-map__details" role="region" aria-label="Детали выбранного варианта" aria-live="polite">
+    <div id={id} className="decision-map__details" role="region" aria-label="Детали выбранного варианта">
       <Typography.Text view="primary-large" weight="bold" tag="div">{kindTitle[candidate.kind]}: {rub(candidate.amount)} на {months(candidate.term)}</Typography.Text>
       {compromise && <Typography.Text view="primary-medium" tag="p">{compromise}</Typography.Text>}
       <DefList variant="rows" items={[
@@ -56,6 +57,52 @@ function CandidateDetails({ candidate, application }: { candidate: NavigatorCand
   )
 }
 
+const signed = (n: number, unit: (v: number) => string) => `${n > 0 ? '+' : n < 0 ? '−' : ''}${unit(Math.abs(n))}`
+
+/** Ячейка значения: null — «Не рассчитано» (данных нет), а не нулевая или придуманная цифра. */
+function Cell({ value, format, delta }: { value: number | null; format: (v: number) => string; delta?: string | null }) {
+  if (value === null) return <span className="decision-map__none">Не рассчитано</span>
+  return (
+    <>
+      <span className="nowrap">{format(value)}</span>
+      {delta && <span className="decision-map__delta">{delta}</span>}
+    </>
+  )
+}
+
+/** Сравнение с исходным запросом: только значения из данных backend; изменения отмечены нейтрально, оценок «лучше/выгоднее» нет. */
+function CompareTable({ columns }: { columns: CompareColumn[] }) {
+  const rows: Array<{ title: string; cell: (c: CompareColumn) => ReactNode }> = [
+    { title: 'Сумма', cell: (c) => <Cell value={c.amount} format={rub} delta={c.amountDelta ? signed(c.amountDelta, rub) : null} /> },
+    { title: 'Срок', cell: (c) => <Cell value={c.term} format={months} delta={c.termDelta ? signed(c.termDelta, months) : null} /> },
+    { title: 'Ставка', cell: (c) => <Cell value={c.rate} format={percent} /> },
+    { title: 'Платёж в месяц', cell: (c) => <Cell value={c.payment} format={kopecks} /> },
+    { title: 'Переплата', cell: (c) => <Cell value={c.overpayment} format={kopecks} /> },
+    { title: 'Общая выплата', cell: (c) => <Cell value={c.total} format={kopecks} /> },
+  ]
+  return (
+    <div className="decision-map__compare" role="region" aria-label="Сравнение с исходным запросом" tabIndex={0}>
+      <table>
+        <caption className="sr-only">Сравнение исходного запроса и проверенных вариантов</caption>
+        <thead>
+          <tr>
+            <th scope="col">Показатель</th>
+            {columns.map((c) => <th key={c.key} scope="col">{c.label}</th>)}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r) => (
+            <tr key={r.title}>
+              <th scope="row">{r.title}</th>
+              {columns.map((c) => <td key={c.key}>{r.cell(c)}</td>)}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )
+}
+
 /**
  * Карта решений: запрос → ограничения → проверенные варианты → что дальше. Только отображение ответа backend:
  * допустимость вариантов не пересчитывается, при нехватке данных или стоп-факторе вариантов нет.
@@ -64,6 +111,7 @@ function CandidateDetails({ candidate, application }: { candidate: NavigatorCand
 export function DecisionMap({ application }: { application: Application }) {
   const navigator = application.navigator
   const [picked, setPicked] = useState<string | null>(() => (navigator?.response?.kind === 'select' ? navigator.response.candidateId : null))
+  const uid = useId()
   if (!navigator || navigator.state !== 'current') return null
   const mode = decisionMapMode(navigator)
   const form = application.form
@@ -72,22 +120,48 @@ export function DecisionMap({ application }: { application: Application }) {
   const status = requestStatus[mode]
   const canAnswer = mode === 'options' && application.status === 'manual_review'
 
+  // Запрос проходит проверки и альтернатив нет: большая схема из пустых блоков не нужна.
+  if (mode === 'passes') {
+    return (
+      <Card aria-label="Карта решений" className="decision-map decision-map_compact">
+        <div className="decision-map__passes">
+          <span className="decision-map__tick" aria-hidden><CheckmarkMIcon /></span>
+          <div className="decision-map__passesBody">
+            <Typography.Text view="primary-large" weight="bold" tag="div">Проверки по правилам пройдены</Typography.Text>
+            <Typography.Text view="primary-medium" tag="p">
+              Запрос {rub(form.amount ?? 0)} на {months(form.term ?? 0)}: ограничений не выявлено. Альтернативы не требуются.
+            </Typography.Text>
+            <Caption>
+              {application.status === 'approved'
+                ? 'Проверки пройдены, банк одобрил заявку на запрошенных условиях: предложение и срок ответа указаны выше.'
+                : 'Это результат проверки правил, а не предложение банка и не окончательное одобрение: следующий этап определяет статус заявки.'}
+            </Caption>
+          </div>
+        </div>
+      </Card>
+    )
+  }
+
+  const columns = candidates.length > 0
+    ? compareColumns({ amount: form.amount ?? 0, term: form.term ?? 0, rate: application.pricing?.complete ? application.pricing.rate : null }, candidates, kindTitle)
+    : []
+
   return (
-    <Card aria-label="Карта решений">
+    <Card aria-label="Карта решений" className="decision-map">
       <SectionTitle>Карта решений</SectionTitle>
       <div className="decision-map__scope">
       <ol className="decision-map__flow" aria-label="Путь заявки: запрос, ограничения, варианты">
-        <li className="decision-map__node" data-active={active ? '' : undefined}>
+        <li className="decision-map__node" data-node="request" data-active={active ? '' : undefined}>
           <Caption>1 · Ваш запрос</Caption>
           <div className="decision-map__big nowrap">{rub(form.amount ?? 0)}</div>
           <div>на {months(form.term ?? 0)}</div>
           <div className="decision-map__status" data-tone={status.tone}>{status.text}</div>
         </li>
 
-        <li className="decision-map__node" data-active={active ? '' : undefined}>
+        <li className="decision-map__node" data-node="constraints" data-active={active ? '' : undefined}>
           <Caption>{mode === 'data' ? '2 · Что нужно уточнить' : '2 · Ограничения'}</Caption>
           {navigator.obstacles.length === 0 ? (
-            <Typography.Text view="primary-medium" tag="p">{mode === 'passes' ? 'Ограничений не выявлено.' : 'Причины ограничения не указаны.'}</Typography.Text>
+            <Typography.Text view="primary-medium" tag="p">Причины ограничения не указаны.</Typography.Text>
           ) : (
             <ul className="decision-map__obstacles">
               {navigator.obstacles.map((o, i) => {
@@ -113,31 +187,41 @@ export function DecisionMap({ application }: { application: Application }) {
           )}
         </li>
 
-        <li className="decision-map__node" data-active={active ? '' : undefined}>
+        <li className="decision-map__node" data-node="options" data-active={active ? '' : undefined}>
           <Caption>3 · Проверенные варианты</Caption>
           {candidates.length > 0 ? (
-            <ul className="decision-map__candidates">
-              {candidates.map((c) => {
-                const chosen = navigator.response?.kind === 'select' && navigator.response.candidateId === c.candidateId
-                return (
-                  <li key={c.candidateId} className="decision-map__candidate" data-candidate={c.kind}
-                    data-picked={picked === c.candidateId ? '' : undefined} data-dim={active && active.candidateId !== c.candidateId ? '' : undefined}>
-                    <Typography.Text view="primary-medium" color="secondary" weight="medium" tag="div">{kindTitle[c.kind]}</Typography.Text>
-                    <div className="decision-map__big nowrap">{rub(c.amount)}</div>
-                    <div>на {months(c.term)} · <Money>{kopecks(c.regularPayment)}</Money> в месяц</div>
-                    {chosen && <div className="decision-map__status" data-tone="ok">Вы выбрали этот вариант</div>}
-                    <Button view="secondary" size={40} aria-pressed={picked === c.candidateId}
-                      onClick={() => setPicked(picked === c.candidateId ? null : c.candidateId)}>
-                      {picked === c.candidateId ? 'Скрыть детали' : 'Показать детали'}
-                    </Button>
-                  </li>
-                )
-              })}
-            </ul>
+            <>
+              <CompareTable columns={columns} />
+              <Caption><span className="decision-map__scrollHint">Таблицу можно прокрутить вбок.</span></Caption>
+              <ul className="decision-map__candidates">
+                {candidates.map((c) => {
+                  const chosen = navigator.response?.kind === 'select' && navigator.response.candidateId === c.candidateId
+                  const open = picked === c.candidateId
+                  const detailsId = `${uid}-${c.candidateId}`.replace(/[^a-zA-Z0-9_-]/g, '')
+                  return (
+                    <li key={c.candidateId} className="decision-map__candidate" data-candidate={c.kind}
+                      data-picked={open ? '' : undefined} data-dim={active && !open ? '' : undefined}>
+                      <div className="decision-map__candHead">
+                        <div className="decision-map__candMain">
+                          <Typography.Text view="primary-medium" color="secondary" weight="medium" tag="div">{kindTitle[c.kind]}</Typography.Text>
+                          <div className="decision-map__big nowrap">{rub(c.amount)}</div>
+                          <div>на {months(c.term)} · <Money>{kopecks(c.regularPayment)}</Money> в месяц</div>
+                          {chosen && <div className="decision-map__status" data-tone="ok">Вы выбрали этот вариант</div>}
+                        </div>
+                        <Button view="secondary" size={40} aria-expanded={open} aria-controls={open ? detailsId : undefined}
+                          onClick={() => setPicked(open ? null : c.candidateId)}>
+                          {open ? 'Скрыть детали' : 'Показать детали'}
+                        </Button>
+                      </div>
+                      {open && <CandidateDetails id={detailsId} candidate={c} application={application} />}
+                    </li>
+                  )
+                })}
+              </ul>
+            </>
           ) : (
             <Typography.Text view="primary-medium" tag="p">
-              {mode === 'passes' ? 'Альтернативы не требуются: запрос проходит проверки.'
-                : mode === 'stop' ? 'Путей продолжения по текущим условиям нет.'
+              {mode === 'stop' ? 'Путей продолжения по текущим условиям нет.'
                 : mode === 'data' ? 'Варианты появятся после уточнения данных.'
                 : 'Допустимых вариантов нет.'}
             </Typography.Text>
@@ -146,13 +230,9 @@ export function DecisionMap({ application }: { application: Application }) {
       </ol>
       </div>
 
-      {active && <CandidateDetails candidate={active} application={application} />}
-
       <div className="decision-map__next">
         <Caption>Что дальше</Caption>
-        <Typography.Text view="primary-medium" tag="p">
-          {mode === 'passes' && application.status === 'approved' ? 'Проверки пройдены, банк одобрил заявку на запрошенных условиях: предложение и срок ответа указаны выше.' : nextText[mode]}
-        </Typography.Text>
+        <Typography.Text view="primary-medium" tag="p">{nextText[mode]}</Typography.Text>
         {navigator.response && <ResponseSummary response={navigator.response} audience="client" />}
         {canAnswer && !picked && <Caption>Откройте детали варианта на карте, чтобы выбрать его, либо сообщите, что варианты не подходят.</Caption>}
         {canAnswer && <ClientActions application={application} candidates={navigator.candidates} onlyCandidateId={picked} />}

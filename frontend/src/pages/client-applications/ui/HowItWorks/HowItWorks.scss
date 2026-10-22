@@ -1,0 +1,31 @@
+@use 'tokens' as *;
+
+.how-it-works { margin-top: $space-xl; }
+.how-it-works__title { margin: 0 0 $space-sm; }
+.how-it-works__steps {
+  @include reset-list; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: $space-md;
+  @include below(960px) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  @include below($bp-mobile) { grid-template-columns: minmax(0, 1fr); gap: $space-xs; }
+}
+.how-it-works__step {
+  display: flex; align-items: flex-start; gap: $space-sm; padding: $space-md; border-radius: $radius-sm;
+  background: var(--color-light-base-bg-primary); box-shadow: inset 0 0 0 1px var(--color-light-border-primary);
+}
+.how-it-works__num {
+  flex: none; width: 28px; height: 28px; border-radius: $radius-round; display: flex; align-items: center; justify-content: center;
+  background: var(--color-light-base-bg-secondary); font-size: 14px; font-weight: 600;
+}
+.how-it-works__body { display: flex; flex-direction: column; min-width: 0; }
+.how-it-works__stepTitle { line-height: 22px; }
+
+// В кабинете с заявками схема занимает одну строку: список остаётся главным.
+.how-it-works_compact {
+  margin-top: 0; margin-bottom: $space-lg; display: flex; flex-wrap: wrap; align-items: center; gap: $space-xs $space-lg;
+  .how-it-works__title { margin: 0; font-size: 14px; line-height: 20px; color: var(--cabinet-text-secondary); }
+  .how-it-works__steps { display: flex; flex-wrap: wrap; gap: $space-xs $space-md; }
+  .how-it-works__step { padding: 0; background: none; box-shadow: none; align-items: center; gap: $space-xs; }
+  .how-it-works__num { width: 22px; height: 22px; font-size: 12px; }
+  .how-it-works__stepTitle { line-height: 20px; font-size: 14px; }
+}
+
+.how-it-works_compact .how-it-works__num { background: var(--color-light-base-bg-primary); box-shadow: inset 0 0 0 1px var(--color-light-border-primary); }

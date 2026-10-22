@@ -72,3 +72,23 @@ test('мобильная версия: у заявки с диагностико
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
   expect(overflow).toBeLessThanOrEqual(1)
 })
+
+test('доступность (WCAG 2 A/AA): карта с раскрытыми деталями варианта и таблицей сравнения', async ({ page }) => {
+  await mock(page)
+  await page.goto(`/client/applications/${base.id}`)
+  await page.locator('[data-candidate="longer_term"]').getByRole('button', { name: 'Показать детали' }).click()
+  await expect(page.getByRole('region', { name: 'Сравнение с исходным запросом' })).toBeVisible()
+  const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze()
+  const report = result.violations.map(v => `${v.id} (${v.impact}): ${v.help} → ${v.nodes.slice(0, 3).map(n => n.target.join(' ')).join(' | ')}`)
+  expect(report, report.join('\n')).toEqual([])
+})
+
+test('клавиатура: таблица сравнения доступна для прокрутки с клавиатуры, кнопки вариантов — по Tab', async ({ page }) => {
+  await mock(page)
+  await page.goto(`/client/applications/${base.id}`)
+  const compare = page.getByRole('region', { name: 'Сравнение с исходным запросом' })
+  await compare.focus()
+  await expect(compare).toBeFocused()
+  await page.keyboard.press('Tab')
+  await expect(page.locator('[data-candidate]').first().getByRole('button', { name: 'Показать детали' })).toBeFocused()
+})

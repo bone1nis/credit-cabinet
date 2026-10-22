@@ -37,8 +37,8 @@ async function open(page: Page, a: Application, url?: string) {
 test('кандидаты: на карте видны оба варианта, детали — платёж, общая выплата, переплата, график; без «лучший вариант»', async ({ page }) => {
   await open(page, app(nav([candidate('lower_amount', { amount: 3100000 }), candidate('longer_term')])))
   const block = page.getByRole('region', { name: 'Карта решений' })
-  await expect(block.getByText('Меньшая сумма')).toBeVisible()
-  await expect(block.getByText('Больший срок')).toBeVisible()
+  await expect(block.locator('[data-candidate="lower_amount"]')).toContainText('Меньшая сумма')
+  await expect(block.locator('[data-candidate="longer_term"]')).toContainText('Больший срок')
   await expect(block.getByRole('region', { name: 'Детали выбранного варианта' })).toHaveCount(0)
   await block.locator('[data-candidate="longer_term"]').getByRole('button', { name: 'Показать детали' }).click()
   const details = block.getByRole('region', { name: 'Детали выбранного варианта' })
@@ -222,4 +222,73 @@ test('карта: при стоп-факторе советы по другим 
   const block = page.getByRole('region', { name: 'Карта решений' })
   await expect(block.locator('[data-obstacle="confirmed_stop"] details')).toHaveCount(1)
   await expect(block.locator('[data-obstacle="debt_load_limit"] details')).toHaveCount(0)
+})
+
+
+test('сравнение: исходный запрос / вариант 1 / вариант 2 — только достоверные значения, без «лучший» и «выгодный»', async ({ page }) => {
+  await open(page, app(nav([candidate('lower_amount', { amount: 2900000, term: 36 }), candidate('longer_term', { amount: 4500000, term: 60 })])))
+  const table = page.getByRole('region', { name: 'Сравнение с исходным запросом' })
+  const headers = table.getByRole('columnheader')
+  await expect(headers).toHaveText(['Показатель', 'Исходный запрос', 'Вариант 1 · Меньшая сумма', 'Вариант 2 · Больший срок'])
+  const row = (name: string) => table.getByRole('row').filter({ has: page.getByRole('rowheader', { name, exact: true }) })
+  // у исходного запроса backend не отдаёт платёж, переплату и общую выплату — «Не рассчитано», а не цифра
+  for (const name of ['Платёж в месяц', 'Переплата', 'Общая выплата']) {
+    await expect(row(name).getByRole('cell').nth(0)).toHaveText('Не рассчитано')
+    await expect(row(name).getByRole('cell').nth(1)).not.toHaveText('Не рассчитано')
+  }
+  // ставка исходного запроса известна, потому что ставка заявки рассчитана полностью
+  await expect(row('Ставка').getByRole('cell').nth(0)).toContainText('21%')
+  // изменения относительно запроса отмечены, без оценки
+  await expect(row('Сумма').getByRole('cell').nth(1)).toContainText(/−1\D?600\D?000/)
+  await expect(row('Срок').getByRole('cell').nth(2)).toContainText(/\+24\D*мес/)
+  await expect(page.getByRole('region', { name: 'Карта решений' }).getByText(/лучш|выгодн|оптимал/i)).toHaveCount(0)
+})
+
+test('сравнение: ставка исходного запроса «Не рассчитано», если ставка заявки неполная; максимум два варианта', async ({ page }) => {
+  const a = app(nav([candidate('lower_amount', { amount: 2900000, term: 36 }), candidate('longer_term'), candidate('longer_term', { candidateId: 'r1:third' })]))
+  await open(page, { ...a, pricing: { baseRate: 0.19, rate: 0.21, adjustments: [], policyVersion: 'demo-1', complete: false } })
+  const table = page.getByRole('region', { name: 'Сравнение с исходным запросом' })
+  await expect(table.getByRole('columnheader')).toHaveCount(4) // показатель + запрос + не больше двух вариантов
+  await expect(table.getByRole('row').filter({ has: page.getByRole('rowheader', { name: 'Ставка' }) }).getByRole('cell').nth(0)).toHaveText('Не рассчитано')
+})
+
+test('детали раскрываются внутри карточки варианта, а не отдельным блоком ниже; клавиатура работает', async ({ page }) => {
+  await open(page, app(nav([candidate('lower_amount', { amount: 2900000, term: 36 }), candidate('longer_term')])))
+  const card = page.locator('[data-candidate="longer_term"]')
+  const button = card.getByRole('button', { name: 'Показать детали' })
+  await button.focus()
+  await page.keyboard.press('Enter')
+  await expect(card.getByRole('button', { name: 'Скрыть детали' })).toHaveAttribute('aria-expanded', 'true')
+  const details = card.getByRole('region', { name: 'Детали выбранного варианта' })
+  await expect(details).toBeVisible()
+  await expect(details).toContainText('Общая выплата')
+  await expect(page.locator('[data-candidate="lower_amount"]').getByRole('region', { name: 'Детали выбранного варианта' })).toHaveCount(0)
+  // выбор вариантом — клавиатурой, тот же обработчик
+  await page.getByRole('button', { name: /Выбрать:/ }).focus()
+  await expect(page.getByRole('button', { name: /Выбрать:/ })).toBeFocused()
+})
+
+test('успешные проверки: компактный блок без трёх колонок, не «окончательное одобрение», без вариантов', async ({ page }) => {
+  await open(page, app(nav([], { originalRequestStatus: 'passes_checks' })))
+  const block = page.getByRole('region', { name: 'Карта решений' })
+  await expect(block.getByText('Проверки по правилам пройдены')).toBeVisible()
+  await expect(block.getByText(/не окончательное одобрение/)).toBeVisible()
+  await expect(block.locator('.decision-map__flow')).toHaveCount(0)
+  await expect(block.locator('[data-candidate]')).toHaveCount(0)
+  await expect(block.getByRole('region', { name: 'Сравнение с исходным запросом' })).toHaveCount(0)
+  expect((await block.boundingBox())!.height).toBeLessThan(220)
+})
+
+test('без вариантов (стоп-фактор, недостаточно данных, нет допустимых) сравнения нет', async ({ page }) => {
+  await open(page, app(nav([candidate('longer_term')], { candidateState: 'incomplete' })))
+  await expect(page.getByRole('region', { name: 'Сравнение с исходным запросом' })).toHaveCount(0)
+})
+
+test('телефон 390: сравнение прокручивается внутри себя, страница — нет', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 900 })
+  await open(page, app(nav([candidate('lower_amount', { amount: 2900000, term: 36 }), candidate('longer_term')])))
+  await page.locator('[data-candidate="longer_term"]').getByRole('button', { name: 'Показать детали' }).click()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1)
+  const box = await page.locator('[data-candidate="longer_term"]').getByRole('region', { name: 'Детали выбранного варианта' }).boundingBox()
+  expect(box!.x + box!.width).toBeLessThanOrEqual(390)
 })
