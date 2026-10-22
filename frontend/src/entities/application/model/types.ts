@@ -224,6 +224,8 @@ export interface Application {
   navigator?: NavigatorDiagnosis | null
   /** Ставка заявки (только при чтении заявки). */
   pricing?: RateQuote | null
+  /** Есть ответ клиента по текущей ревизии диагностики (выбор варианта или «не подходит»); в очереди банка. */
+  clientResponded?: boolean
   /** Служебное поле ответа backend. */
   operationIds: string[]
 }

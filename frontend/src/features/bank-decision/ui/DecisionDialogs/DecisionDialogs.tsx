@@ -31,6 +31,8 @@ import { FieldError, Hint, MoneyInput, Note, useToast } from '@/shared/ui'
 
 interface DialogProps {
   application: Application
+  /** Для окна «другие условия»: какой источник условий подставить первым. По умолчанию — выбор клиента, если он есть. */
+  prefer?: 'draft'
   /** Черновик решения: если его рекомендация совпадает с этим окном, поля заполняются из него. */
   draft?: AiDraft | null
   onClose: () => void
@@ -160,19 +162,35 @@ const offerTemplate =
 const docsTemplate =
   'Нужен договор аренды помещения, где будет установлена печь: проверим, что срок аренды не короче срока кредита.'
 
+type OfferSource = 'client' | 'draft' | 'form'
+
 export function CounterOfferDialog(props: DialogProps) {
   const { application } = props
   const product = products[application.product]
   const form = application.form
   const draft = props.draft?.recommendation === 'counter_offer' ? props.draft : null
-  // Выбор клиента (запрос рассмотрения) подставляет условия; сервер перепроверяет их как любое решение.
-  const chosen = application.navigator?.state === 'current' && application.navigator.response?.kind === 'select' ? application.navigator.response : null
-  const [amount, setAmount] = useState<number | null>(draft?.amount ?? chosen?.amount ?? null)
-  const [term, setTerm] = useState(String(draft?.term ?? chosen?.term ?? form.term ?? ''))
-  const [reason, setReason] = useState<OfferReason>(draft?.offerReason ?? 'revenue')
-  const [comment, setComment] = useState(draft?.commentForClient ?? '')
+  // Выбор клиента — запрос рассмотрения по проверенному варианту Навигатора; сервер перепроверяет условия как любое решение.
+  const chosen = application.navigator?.state === 'current' && application.navigator.response?.kind === 'select' && application.navigator.response.amount !== null
+    ? application.navigator.response : null
+  const first: OfferSource = props.prefer === 'draft' && draft ? 'draft' : chosen ? 'client' : draft ? 'draft' : 'form'
+  const obstacleReason: OfferReason | null = application.navigator?.state === 'current'
+    ? application.navigator.obstacles.some((o) => o.category === 'debt_load') ? 'dti' : application.navigator.obstacles.some((o) => o.category === 'amount') ? 'revenue' : null
+    : null
+  const [source, setSource] = useState<OfferSource>(first)
+  const [amount, setAmount] = useState<number | null>(first === 'draft' ? draft?.amount ?? null : first === 'client' ? chosen?.amount ?? null : null)
+  const [term, setTerm] = useState(String(first === 'draft' ? draft?.term ?? '' : first === 'client' ? chosen?.term ?? '' : form.term ?? ''))
+  const [reason, setReason] = useState<OfferReason>(first === 'draft' ? draft?.offerReason ?? 'revenue' : obstacleReason ?? draft?.offerReason ?? 'revenue')
+  // Комментарий к выбору клиента сотрудник пишет сам: текст черновика относится к другим условиям.
+  const [comment, setComment] = useState(first === 'draft' ? draft?.commentForClient ?? '' : '')
   const [errors, setErrors] = useState<Record<string, string>>({})
   const decision = useDecision(props, 'Предложение отправлено клиенту')
+  const apply = (next: OfferSource, a: number | null, t: number | null | undefined) => {
+    setSource(next)
+    setAmount(a)
+    setTerm(String(t ?? ''))
+    setErrors({})
+  }
+  const sameAsChosen = !!chosen && !!draft && draft.amount === chosen.amount && draft.term === chosen.term
 
   const termNum = Number(digits(term)) || 0
   const payment = amount && termNum ? annuityPayment(amount, termNum, applicationRate(application, false)) : 0
@@ -197,7 +215,24 @@ export function CounterOfferDialog(props: DialogProps) {
       error={decision.error}
       onSubmit={submit}
     >
-      {draft && <DraftNotice draft={draft} />}
+      {chosen ? (
+        <Note variant="calc">
+          <div><b>Выбор клиента</b> · проверенный вариант Навигатора: {rub(chosen.amount ?? 0)} на {months(chosen.term ?? 0)}.{' '}
+            {source !== 'client' && <Button view="text" size={32} onClick={() => apply('client', chosen.amount, chosen.term)}>Подставить</Button>}
+            {source === 'client' && <i>Подставлено.</i>}
+          </div>
+          {draft && (
+            <div>
+              <b>Рекомендация системы</b> · {draft.source === 'llm' ? `черновик ИИ (${draft.model})` : 'черновик по правилам'}: {rub(draft.amount ?? 0)} на {months(draft.term ?? 0)}.{' '}
+              {sameAsChosen ? 'Совпадает с выбором клиента.' : 'Не входит в проверенные варианты Навигатора.'}{' '}
+              {!sameAsChosen && source !== 'draft' && <Button view="text" size={32} onClick={() => apply('draft', draft.amount, draft.term)}>Подставить</Button>}
+              {!sameAsChosen && source === 'draft' && <i>Подставлено.</i>}
+            </div>
+          )}
+        </Note>
+      ) : (
+        draft && <DraftNotice draft={draft} />
+      )}
       <div className="fgrid">
         <MoneyInput
           label="Сумма"

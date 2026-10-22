@@ -99,8 +99,7 @@ public sealed class ApplicationPipeline(
             var text = "Получены данные "
                        + (company is null ? "реестра: сведения о компании не подтверждены" : "ЕГРЮЛ")
                        + " и "
-                       + (history is null ? "кредитной истории: сведения не подтверждены" : "кредитной истории")
-                       + (stub ? " (тестовые данные)" : "");
+                       + (history is null ? "кредитной истории: сведения не подтверждены" : "кредитной истории");
             app.Advance(ApplicationStatus.Scoring, LoanApplication.SystemActor, text, now);
             return true;
         }

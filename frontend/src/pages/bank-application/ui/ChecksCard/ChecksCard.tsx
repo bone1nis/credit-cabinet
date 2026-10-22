@@ -84,12 +84,19 @@ function buildChecks(a: Application): Check[] {
         result: history.maxOverdueDays12m > 0 ? 'Были просрочки' : 'Пройдена',
         tone: history.maxOverdueDays12m > 0 ? 'warn' : 'ok',
       }
-    : {
-        title: 'Кредитная история (БКИ)',
-        detail: `Бюро не запрашивалось. Со слов клиента: остаток долга ${rub(form.debt ?? 0)}, платежи ${rub(form.payments ?? 0)} в месяц`,
-        result: 'Со слов клиента',
-        tone: 'none',
-      }
+    : a.enrichment
+      ? {
+          title: 'Кредитная история (БКИ)',
+          detail: `Сведения бюро не подтверждены. Со слов клиента: остаток долга ${rub(form.debt ?? 0)}, платежи ${rub(form.payments ?? 0)} в месяц`,
+          result: 'Не подтверждено',
+          tone: 'warn',
+        }
+      : {
+          title: 'Кредитная история (БКИ)',
+          detail: `Бюро ещё не запрашивалось. Со слов клиента: остаток долга ${rub(form.debt ?? 0)}, платежи ${rub(form.payments ?? 0)} в месяц`,
+          result: 'Со слов клиента',
+          tone: 'none',
+        }
 
   const scoring = a.scoring
   return [

@@ -34,37 +34,64 @@ async function open(page: Page, a: Application, url?: string) {
   await page.goto(url ?? `/client/applications/${a.id}`)
 }
 
-test('кандидаты: платёж, общая выплата, переплата, график; без «лучший вариант»', async ({ page }) => {
+test('кандидаты: на карте видны оба варианта, детали — платёж, общая выплата, переплата, график; без «лучший вариант»', async ({ page }) => {
   await open(page, app(nav([candidate('lower_amount', { amount: 3100000 }), candidate('longer_term')])))
-  const block = page.getByRole('region', { name: 'Варианты условий' })
+  const block = page.getByRole('region', { name: 'Карта решений' })
   await expect(block.getByText('Меньшая сумма')).toBeVisible()
   await expect(block.getByText('Больший срок')).toBeVisible()
-  const longer = block.locator('[data-candidate="longer_term"]')
-  await expect(longer).toContainText(/111\D?476|111\D?477/)
-  await expect(longer).toContainText('Общая выплата')
-  await expect(longer).toContainText('Переплата')
-  await expect(longer).toContainText('21% годовых')
-  await expect(longer).toContainText('Недостаточно данных для оценки покрытия')
-  await longer.getByText(/График платежей/).click()
-  await expect(longer.getByRole('table').getByRole('row')).toHaveCount(4) // заголовок + 3 строки
+  await expect(block.getByRole('region', { name: 'Детали выбранного варианта' })).toHaveCount(0)
+  await block.locator('[data-candidate="longer_term"]').getByRole('button', { name: 'Показать детали' }).click()
+  const details = block.getByRole('region', { name: 'Детали выбранного варианта' })
+  await expect(details).toContainText(/111\D?476|111\D?477/)
+  await expect(details).toContainText('Общая выплата')
+  await expect(details).toContainText('Переплата')
+  await expect(details).toContainText('21% годовых')
+  await expect(details).toContainText('Недостаточно данных для оценки покрытия')
+  await expect(details).toContainText(/Сумма меньше запрошенной на 900\D?000/) // сравнение только по сумме и сроку
+  await details.getByText(/График платежей/).click()
+  await expect(details.getByRole('table').getByRole('row')).toHaveCount(4) // заголовок + 3 строки
   await expect(block.getByText(/лучш/i)).toHaveCount(0)
   await expect(block.getByText(/демонстрационн|не предложение банка/)).toHaveCount(0) // служебных приписок нет
 })
 
-test('кандидаты: известное покрытие и непокрытая часть', async ({ page }) => {
+test('кандидаты: известное покрытие — процент и непокрытая часть', async ({ page }) => {
   const coverage = { known: true, reason: null, purchaseCost: 5000000, ownFunds: 500000, available: 4100000, uncovered: 900000 }
   await open(page, app(nav([candidate('lower_amount', { coverage })])))
-  await expect(page.locator('[data-candidate="lower_amount"]')).toContainText(/не покрыто\s+900\D?000/)
+  await page.locator('[data-candidate="lower_amount"]').getByRole('button', { name: 'Показать детали' }).click()
+  const details = page.getByRole('region', { name: 'Детали выбранного варианта' })
+  await expect(details).toContainText(/не покрыто\s+900\D?000/)
+  await expect(details).toContainText('82% стоимости покупки')
 })
 
 test('кандидаты: завершённая проверка без допустимых вариантов говорит об этом честно', async ({ page }) => {
   await open(page, app(nav([])))
-  await expect(page.getByText(/допустимых вариантов в рамках этого продукта не найдено/)).toBeVisible()
+  await expect(page.getByText(/допустимых вариантов в рамках этого продукта не найдено/i)).toBeVisible()
 })
 
-test('кандидаты: неполная или устаревшая проверка вариантов не показывается', async ({ page }) => {
+test('кандидаты: неполная проверка — вариантов на карте нет, сказано что уточнить', async ({ page }) => {
   await open(page, app(nav([candidate('longer_term')], { candidateState: 'incomplete' })))
-  await expect(page.getByRole('region', { name: 'Варианты условий' })).toHaveCount(0)
+  const block = page.getByRole('region', { name: 'Карта решений' })
+  await expect(block.getByText('Варианты появятся после уточнения данных')).toBeVisible()
+  await expect(block.locator('[data-candidate]')).toHaveCount(0)
+  await expect(page.getByRole('button', { name: /Выбрать:/ })).toHaveCount(0)
+})
+
+test('кандидаты: подтверждённый стоп-фактор — вариантов нет, путей одобрения не показано', async ({ page }) => {
+  const stop = { code: 'confirmed_stop', category: 'stop_factor' as const, confirmation: 'confirmed' as const, fields: [], period: null, message: 'Бизнесу меньше 3 месяцев.' }
+  await open(page, app(nav([candidate('longer_term')], { originalRequestStatus: 'blocked', obstacles: [stop] })))
+  const block = page.getByRole('region', { name: 'Карта решений' })
+  await expect(block.getByText('Продолжить по текущим условиям нельзя')).toBeVisible()
+  await expect(block.locator('[data-candidate]')).toHaveCount(0)
+  await expect(page.getByRole('button', { name: /Выбрать:|Ни один не подходит/ })).toHaveCount(0)
+})
+
+test('кандидаты: запрос проходит проверки — альтернатив нет, формулировка не обещает одобрение', async ({ page }) => {
+  await open(page, app(nav([], { originalRequestStatus: 'passes_checks' })))
+  const block = page.getByRole('region', { name: 'Карта решений' })
+  await expect(block.getByText('Проверки по правилам пройдены')).toBeVisible()
+  await expect(block.getByText('Альтернативы не требуются')).toBeVisible()
+  await expect(block.getByText(/не предложение банка/)).toBeVisible()
+  await expect(block.locator('[data-candidate]')).toHaveCount(0)
 })
 
 test('клиент выбирает вариант: в запросе только revision и candidateId, без сумм', async ({ page }) => {
@@ -87,6 +114,8 @@ test('клиент выбирает вариант: в запросе тольк
     return route.fulfill({ json: [a] })
   })
   await page.goto(`/client/applications/${a.id}`)
+  await expect(page.getByRole('button', { name: /Выбрать:/ })).toHaveCount(0) // пока вариант не открыт, выбирать нечего
+  await page.locator('[data-candidate="longer_term"]').getByRole('button', { name: 'Показать детали' }).click()
   await page.getByRole('button', { name: /Выбрать: 3\D?600\D?000/ }).click()
   await expect.poll(() => bodies.length).toBe(1)
   expect(bodies[0]).toEqual({ revision: 'r1', kind: 'select', candidateId: 'r1:longer_term' })
@@ -119,6 +148,7 @@ test('клиент: устаревший результат (409) показыв
     return route.fulfill({ json: [a] })
   })
   await page.goto(`/client/applications/${a.id}`)
+  await page.getByRole('button', { name: 'Показать детали' }).click()
   await page.getByRole('button', { name: /Выбрать:/ }).click()
   await expect(page.getByText('Результат проверки изменился')).toBeVisible()
 })
@@ -157,4 +187,39 @@ test('диалог «другие условия»: текст ошибки св
   await term.fill('48')
   await expect(term).not.toHaveAttribute('aria-describedby', /./)
   await expect(term).not.toHaveAttribute('aria-invalid', 'true')
+})
+
+test('карта: выбранная ветка подсвечивается, остальные приглушены; одобренная заявка с passes_checks получает карту', async ({ page }) => {
+  await open(page, app(nav([candidate('lower_amount', { amount: 3100000 }), candidate('longer_term')])))
+  await page.locator('[data-candidate="longer_term"]').getByRole('button', { name: 'Показать детали' }).click()
+  await expect(page.locator('[data-candidate="longer_term"]')).toHaveAttribute('data-picked', '')
+  await expect(page.locator('[data-candidate="lower_amount"]')).toHaveAttribute('data-dim', '')
+  await page.locator('[data-candidate="longer_term"]').getByRole('button', { name: 'Скрыть детали' }).click()
+  await expect(page.getByRole('region', { name: 'Детали выбранного варианта' })).toHaveCount(0)
+})
+
+test('карта: у одобренной заявки с passes_checks есть карта без альтернатив', async ({ page }) => {
+  const a = { ...app(nav([], { originalRequestStatus: 'passes_checks' })), status: 'approved' as const }
+  await open(page, a)
+  await expect(page.getByRole('region', { name: 'Карта решений' }).getByText('Проверки по правилам пройдены')).toBeVisible()
+})
+
+for (const width of [390, 768, 1229]) {
+  test(`карта: ширина ${width} px — без горизонтальной прокрутки, суммы внутри карточек`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 })
+    await open(page, app(nav([candidate('lower_amount', { amount: 3100000 }), candidate('longer_term')], { obstacles: [{ code: 'debt_load_limit', category: 'debt_load', confirmation: 'confirmed', fields: ['form.revenue'], period: null, message: 'Нагрузка.' }] })))
+    await page.locator('[data-candidate="longer_term"]').getByRole('button', { name: 'Показать детали' }).click()
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1)
+    const overflowing = await page.locator('.decision-map__candidate').evaluateAll((els) => els.filter((el) => el.scrollWidth > el.clientWidth + 1).length)
+    expect(overflowing).toBe(0)
+  })
+}
+
+test('карта: при стоп-факторе советы по другим причинам (сумма, срок) не показываются — только по стоп-фактору', async ({ page }) => {
+  const stop = { code: 'confirmed_stop', category: 'stop_factor' as const, confirmation: 'confirmed' as const, fields: [], period: null, message: 'Бизнесу меньше 3 месяцев.' }
+  const load = { code: 'debt_load_limit', category: 'debt_load' as const, confirmation: 'confirmed' as const, fields: ['form.revenue'], period: null, message: 'Нагрузка.' }
+  await open(page, app(nav([], { originalRequestStatus: 'blocked', candidateState: 'not_evaluated', obstacles: [stop, load] })))
+  const block = page.getByRole('region', { name: 'Карта решений' })
+  await expect(block.locator('[data-obstacle="confirmed_stop"] details')).toHaveCount(1)
+  await expect(block.locator('[data-obstacle="debt_load_limit"] details')).toHaveCount(0)
 })

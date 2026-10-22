@@ -52,4 +52,6 @@ public sealed record ApplicationDto(
     ProcessingDto? Processing,
     List<string>? DecisionTrace,
     NavigatorDto? Navigator = null,
-    RateQuoteDto? Pricing = null);
+    RateQuoteDto? Pricing = null,
+    /// <summary>Есть ответ клиента по текущей ревизии диагностики (выбор варианта или «не подходит»); для отметки в очереди банка.</summary>
+    bool ClientResponded = false);

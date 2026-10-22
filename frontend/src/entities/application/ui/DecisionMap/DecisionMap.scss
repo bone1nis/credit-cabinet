@@ -1,0 +1,47 @@
+@use 'tokens' as *;
+
+// Раскладка зависит от ширины самой карты (колонка страницы), а не окна: в узкой колонке цепочка идёт вертикально.
+.decision-map__scope { container-type: inline-size; margin-top: $space-md; }
+.decision-map__flow {
+  @include reset-list; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: $space-xl; align-items: start;
+  @container (max-width: 720px) { grid-template-columns: minmax(0, 1fr); gap: $space-2xl; }
+}
+.decision-map__node {
+  position: relative; display: flex; flex-direction: column; gap: $space-xs; padding: $space-md; border-radius: $radius-sm;
+  background: var(--color-light-base-bg-secondary); box-shadow: inset 0 0 0 1px var(--color-light-border-primary);
+  // Связь с соседним блоком: стрелка рисуется в промежутке сетки.
+  &:not(:last-child)::after {
+    content: '→' / ''; position: absolute; top: 50%; right: -#{$space-xl}; width: $space-xl; transform: translateY(-50%);
+    text-align: center; font-size: 20px; line-height: 1; color: var(--cabinet-text-secondary);
+    @container (max-width: 720px) { content: '↓' / ''; top: 100%; right: auto; left: 0; width: 100%; transform: none; padding-top: $space-xs; }
+  }
+  &[data-active] { box-shadow: inset 0 0 0 2px var(--color-light-accent-secondary); }
+  &[data-active]:not(:last-child)::after { color: var(--color-light-accent-secondary); }
+}
+.decision-map__big { @include text($text-xl); font-weight: 700; }
+.decision-map__candidate .decision-map__big { font-size: 24px; line-height: 30px; }
+.decision-map__muted { @include text($text-sm); color: var(--cabinet-text-secondary); }
+.decision-map__status {
+  @include text($text-sm); font-weight: 500;
+  &[data-tone='ok'] { color: var(--cabinet-status-text-green); }
+  &[data-tone='warn'] { color: var(--cabinet-status-text-orange); }
+  &[data-tone='bad'] { color: var(--cabinet-status-text-red); }
+}
+.decision-map__obstacles { @include reset-list; display: flex; flex-direction: column; gap: $space-md; }
+.decision-map__more {
+  @include text($text-sm); margin-top: $space-2xs;
+  summary { cursor: pointer; font-weight: 500; }
+  div { margin-top: $space-2xs; }
+}
+.decision-map__candidates { @include reset-list; display: flex; flex-direction: column; gap: $space-sm; }
+.decision-map__candidate {
+  display: flex; flex-direction: column; align-items: flex-start; gap: $space-2xs; padding: $space-md; border-radius: $radius-sm;
+  background: var(--color-light-base-bg-primary); box-shadow: inset 0 0 0 1px var(--color-light-border-primary);
+  &[data-picked] { box-shadow: inset 0 0 0 2px var(--color-light-accent-secondary); }
+  &[data-dim] { background: var(--color-light-base-bg-secondary); }
+}
+.decision-map__details {
+  display: flex; flex-direction: column; gap: $space-sm; margin-top: $space-lg; padding: $space-lg; border-radius: $radius-sm;
+  box-shadow: inset 0 0 0 2px var(--color-light-accent-secondary);
+}
+.decision-map__next { display: flex; flex-direction: column; gap: $space-sm; margin-top: $space-lg; }

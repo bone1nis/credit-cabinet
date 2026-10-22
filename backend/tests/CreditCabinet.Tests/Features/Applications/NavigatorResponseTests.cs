@@ -54,6 +54,19 @@ public class NavigatorResponseTests
     }
 
     [Fact]
+    public async Task Bank_queue_marks_the_application_only_after_the_client_responds()
+    {
+        var (app, client, a, nav) = await Arrange();
+        using var _ = app;
+        var analyst = await app.AnalystAsync();
+        var before = (await (await analyst.GetAsync("/api/bank/applications")).ReadAsync<List<ApplicationDto>>()).Single(x => x.Id == a.Id);
+        Assert.False(before.ClientResponded);
+        await Respond(client, a, new(nav.Revision, "not_suitable", null, "too_expensive", "Дорого"));
+        var after = (await (await analyst.GetAsync("/api/bank/applications")).ReadAsync<List<ApplicationDto>>()).Single(x => x.Id == a.Id);
+        Assert.True(after.ClientResponded);
+    }
+
+    [Fact]
     public async Task Repeated_command_with_the_same_key_does_not_record_twice()
     {
         var (app, client, a, nav) = await Arrange();

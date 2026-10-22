@@ -34,7 +34,8 @@ public static class ApplicationMapper
         a.Enrichment is { } e ? ToDto(e) : null,
         a.AiDraft is { } ai ? ToDto(ai) : null,
         a.Processing is { } p ? new ProcessingDto(p.Message, p.Attempts, p.NextAttemptAt) : null,
-        a.DecisionTrace.Count > 0 ? a.DecisionTrace : null, navigator, pricing);
+        a.DecisionTrace.Count > 0 ? a.DecisionTrace : null, navigator, pricing,
+        a.Navigator is { Current: { } current } nav && nav.Responses.Any(r => r.Revision == current.Revision));
 
     public static ApplicationFormDto ToDto(ApplicationForm f) => new(
         f.Amount, f.Term, f.Purpose, f.What, f.Inn, f.Company is { } c ? ToDto(c) : null,

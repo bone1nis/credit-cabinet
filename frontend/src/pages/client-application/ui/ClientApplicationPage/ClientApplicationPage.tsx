@@ -4,7 +4,7 @@ import { useNavigate, useParams } from 'react-router'
 import { Button } from '@alfalab/core-components-button'
 import { Plate } from '@alfalab/core-components-plate'
 import { ChevronLeftMIcon } from '@alfalab/icons-glyph/ChevronLeftMIcon'
-import { CandidatesBlock, StageTimeline, DiagnosisBlock, HistoryList, StatusBadge, isDraft, isInProgress, isSystemStage, products, useApplication } from '@/entities/application'
+import { DecisionMap, StageTimeline, HistoryList, StatusBadge, isDraft, isInProgress, isSystemStage, products, useApplication } from '@/entities/application'
 import { dateTime, months, rub } from '@/shared/lib'
 import { Card, Columns, DefList, Money, Page, PageHead, SectionTitle, useLinkProps } from '@/shared/ui'
 import { AttachmentList } from '@/features/document-upload'
@@ -106,8 +106,7 @@ export function ClientApplicationPage() {
             {application.status === 'issued' && <IssuedBlock application={application} />}
             {application.status === 'closed' && <ClosedBlock />}
             {application.status === 'declined' && <DeclinedBlock application={application} />}
-            {showAnalysis && <DiagnosisBlock navigator={application.navigator} audience="client" />}
-            {showAnalysis && <CandidatesBlock application={application} />}
+            {(showAnalysis || (application.status === 'approved' && application.navigator?.originalRequestStatus === 'passes_checks')) && <DecisionMap application={application} />}
             {!draft && (
               <Card>
                 <SectionTitle>Этапы рассмотрения</SectionTitle>

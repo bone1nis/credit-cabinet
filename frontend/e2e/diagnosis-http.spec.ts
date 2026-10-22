@@ -37,13 +37,15 @@ const cases = [
 
 for (const [name, o, title, text] of cases) {
   test(`диагностика клиенту: ${name}`, async ({ page }) => {
-    const a = app(navigator([o]))
+    // blocked бывает только при стоп-факторе; остальные причины — обычная проверка с рассмотрением.
+    const a = app({ ...navigator([o]), originalRequestStatus: o.category === 'stop_factor' ? 'blocked' : 'needs_review' })
     await open(page, a, `/client/applications/${a.id}`)
-    const block = page.getByRole('region', { name: 'Диагностика заявки' })
+    const block = page.getByRole('region', { name: 'Карта решений' })
     await expect(block.getByText(title)).toBeVisible()
+    await block.getByText('Что можно сделать и что не поможет').click()
     await expect(block.getByText(text)).toBeVisible()
-    await expect(block.getByText('Что можно сделать')).toBeVisible()
-    await expect(block.getByText('Что не поможет')).toBeVisible()
+    await expect(block.getByText('Можно:')).toBeVisible()
+    await expect(block.getByText('Не поможет:')).toBeVisible()
     await expect(block.getByText(/stub|порог|\d+%/)).toHaveCount(0) // внутренних порогов нет
   })
 }
@@ -51,7 +53,7 @@ for (const [name, o, title, text] of cases) {
 test('диагностика: устаревшая и пустая не показываются, у одобренной заявки блока нет', async ({ page }) => {
   const stale = app(navigator([obstacle('amount_limit', 'amount', 'x')], 'stale'))
   await open(page, stale, `/client/applications/${stale.id}`)
-  await expect(page.getByRole('region', { name: 'Диагностика заявки' })).toHaveCount(0)
+  await expect(page.getByRole('region', { name: 'Карта решений' })).toHaveCount(0)
 })
 
 test('диагностика сотруднику: коды, группа и подтверждённость', async ({ page }) => {

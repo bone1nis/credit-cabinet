@@ -2,7 +2,7 @@ import { Status } from '@alfalab/core-components-status'
 import { companyAge, products, type Application } from '@/entities/application'
 import { AttachmentList } from '@/features/document-upload'
 import { Caption, Card, DefList, SectionTitle } from '@/shared/ui'
-import { months, rub } from '@/shared/lib'
+import { dateTime, months, rub } from '@/shared/lib'
 import './ApplicationDetails.scss'
 
 const grey = (label: string) => (
@@ -16,6 +16,10 @@ export function ApplicationDetails({ application }: { application: Application }
   const product = products[application.product]
   const company = form.company
   const money = (v: number | null) => (v === null ? '—' : rub(v))
+  const bureau = application.enrichment?.creditHistory ?? null
+  const asked = application.enrichment !== null && application.enrichment !== undefined
+  const claimed = `долг ${money(form.debt)}, платежи ${money(form.payments)} в месяц`
+  const differs = bureau !== null && ((form.debt !== null && form.debt !== bureau.totalDebt) || (form.payments !== null && form.payments !== bureau.monthlyPayments))
 
   return (
     <>
@@ -66,16 +70,28 @@ export function ApplicationDetails({ application }: { application: Application }
           <div className="stack">
             <div className="row-wrap">
               <SectionTitle>Кредитная история</SectionTitle>
-              {grey('Со слов клиента')}
+              {grey(bureau ? 'Данные бюро' : asked ? 'Бюро не подтвердило' : 'Со слов клиента')}
             </div>
             <DefList
               variant="single"
-              items={[
-                { label: 'Общий долг', value: money(form.debt) },
-                { label: 'Платежи в месяц', value: money(form.payments) },
-                { label: 'Запрос в БКИ', value: 'Не запрашивался' },
-              ]}
+              items={
+                bureau
+                  ? [
+                      { label: 'Общий долг', value: money(bureau.totalDebt) },
+                      { label: 'Платежи в месяц', value: money(bureau.monthlyPayments) },
+                      { label: 'Действующих кредитов', value: String(bureau.activeLoans) },
+                      { label: 'Просрочка за 12 месяцев', value: bureau.maxOverdueDays12m ? `до ${bureau.maxOverdueDays12m} дн.` : 'нет' },
+                      { label: 'Текущая просрочка', value: bureau.currentOverdueDays ? `${bureau.currentOverdueDays} дн.` : 'нет' },
+                      { label: 'Сведения получены', value: dateTime(application.enrichment!.at) },
+                      ...(differs ? [{ label: 'Со слов клиента', value: claimed }] : []),
+                    ]
+                  : [
+                      { label: 'Со слов клиента', value: claimed },
+                      { label: 'Сведения бюро', value: asked ? 'Не подтверждены' : 'Ещё не запрашивались' },
+                    ]
+              }
             />
+            {differs && <Caption>Данные клиента и бюро расходятся: расчёты нагрузки опираются на цифры анкеты, оценка риска — на данные бюро.</Caption>}
           </div>
         </div>
       </Card>

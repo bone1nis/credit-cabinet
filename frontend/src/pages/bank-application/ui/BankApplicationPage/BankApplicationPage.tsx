@@ -19,7 +19,7 @@ import {
   useApplication,
   riskLabel,
 } from '@/entities/application'
-import { DecisionPanel } from '@/features/bank-decision'
+import { ClientResponseBlock, DecisionPanel } from '@/features/bank-decision'
 import { dateTime, months, percent, rub } from '@/shared/lib'
 import { Card, Columns, Eyebrow, Money, Page, PageHead, SectionTitle, useLinkProps } from '@/shared/ui'
 import { ApplicationDetails } from '../ApplicationDetails'
@@ -87,6 +87,8 @@ export function BankApplicationPage() {
         badge={<StatusBadge status={application.status} />}
         subtitle={`Заявка ${application.number} · ${product.name} · поступила ${dateTime(application.submittedAt ?? application.createdAt)} · ответственный Котова М.`}
       />
+
+      <ClientResponseBlock application={application} onRefresh={() => void reload()} />
 
       <div className="bank-application__kpis">
         <Kpi title="Запрошено" value={<Money>{rub(form.amount ?? 0)}</Money>} sub={`на ${months(form.term ?? 0)}`} />

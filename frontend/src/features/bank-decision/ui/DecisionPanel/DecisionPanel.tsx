@@ -10,6 +10,8 @@ import './DecisionPanel.scss'
 /** Решение аналитика по заявке в «Ручной проверке». Каждое решение требует комментария и попадает в историю. */
 export function DecisionPanel({ application, onRefresh }: { application: Application; onRefresh: () => void }) {
   const [dialog, setDialog] = useState<DecisionDialog | null>(null)
+  // Условия черновика подставляются первыми только если сотрудник сам нажал «Использовать черновик».
+  const [prefer, setPrefer] = useState<'draft' | undefined>()
   const close = () => setDialog(null)
   const props = { application, draft: application.aiDraft ?? null, onClose: close, onRefresh }
 
@@ -19,8 +21,8 @@ export function DecisionPanel({ application, onRefresh }: { application: Applica
       <Typography.Text view="primary-medium" tag="p">
         Заявка в ручной проверке: система передала её специалисту. Выберите исход — клиент сразу увидит его в своём кабинете.
       </Typography.Text>
-      <AiDraftSection application={application} onUse={setDialog} />
-      <Button view="accent" size={56} block onClick={() => setDialog('offer')}>
+      <AiDraftSection application={application} onUse={(d) => { setPrefer('draft'); setDialog(d) }} />
+      <Button view="accent" size={56} block onClick={() => { setPrefer(undefined); setDialog('offer') }}>
         Предложить другие условия
       </Button>
       <Button view="secondary" size={56} block onClick={() => setDialog('docs')}>
@@ -36,7 +38,7 @@ export function DecisionPanel({ application, onRefresh }: { application: Applica
       </div>
       <Caption>Любое решение требует комментария и попадает в историю статусов.</Caption>
 
-      {dialog === 'offer' && <CounterOfferDialog {...props} />}
+      {dialog === 'offer' && <CounterOfferDialog {...props} prefer={prefer} />}
       {dialog === 'docs' && <RequestDocsDialog {...props} />}
       {dialog === 'approve' && <ApproveDialog {...props} />}
       {dialog === 'decline' && <DeclineDialog {...props} />}

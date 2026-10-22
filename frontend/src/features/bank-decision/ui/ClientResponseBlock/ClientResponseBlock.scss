@@ -1,0 +1,7 @@
+@use 'tokens' as *;
+
+.client-response { margin-bottom: $space-md; display: flex; flex-direction: column; gap: $space-xs; box-shadow: inset 4px 0 0 var(--color-light-accent-secondary); }
+.client-response__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: $space-xs $space-md; }
+.client-response__tag { @include text($text-sm); font-weight: 500; color: var(--cabinet-status-text-orange); }
+.client-response__big { @include text($text-md); font-weight: 700; }
+.client-response__comment { @include text($text-md); }

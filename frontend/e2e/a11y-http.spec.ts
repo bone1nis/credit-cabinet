@@ -68,7 +68,7 @@ test('мобильная версия: у заявки с диагностико
   await mock(page)
   await page.setViewportSize({ width: 390, height: 900 })
   await page.goto(`/client/applications/${base.id}`)
-  await expect(page.getByRole('region', { name: 'Варианты условий' })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Карта решений' })).toBeVisible()
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
   expect(overflow).toBeLessThanOrEqual(1)
 })

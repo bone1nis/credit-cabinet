@@ -35,7 +35,7 @@ const inFilter = (a: Application, f: Filter) =>
 function note(a: Application) {
   switch (a.status) {
     case 'manual_review':
-      return 'Требует решения'
+      return a.clientResponded ? 'Клиент ответил · требует решения' : 'Требует решения'
     case 'need_docs':
       return 'Ждём клиента'
     case 'counter_offer':

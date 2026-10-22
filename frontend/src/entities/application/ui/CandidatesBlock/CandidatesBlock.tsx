@@ -8,17 +8,13 @@ import { Card, DefList, FieldError, Money, SectionTitle } from '@/shared/ui'
 import { months, rub, useOperation } from '@/shared/lib'
 import { annuityPayment, applicationRate } from '../../model/calc'
 import { applicationCommands } from '../../model/store'
+import { coverageText, kindTitle, kopecks, notSuitableReasons, percent } from '../../model/candidate-format'
 import type { Application, NavigatorCandidate, NavigatorResponse, NotSuitableReason } from '../../model/types'
 import './CandidatesBlock.scss'
 
-const reasons: Record<NotSuitableReason, string> = {
-  need_full_amount: 'Нужна вся сумма',
-  payment_too_high: 'Слишком большой платёж',
-  too_expensive: 'Слишком дорого',
-  other: 'Другое',
-}
+const reasons = notSuitableReasons
 
-function ResponseSummary({ response, audience }: { response: NavigatorResponse; audience: 'client' | 'bank' }) {
+export function ResponseSummary({ response, audience }: { response: NavigatorResponse; audience: 'client' | 'bank' }) {
   const [who, chose, told] = audience === 'client' ? ['Вы', 'выбрали', 'сообщили'] : ['Клиент', 'выбрал', 'сообщил']
   return (
     <div className="candidates-block__response" role="status" data-response={response.kind}>
@@ -36,7 +32,12 @@ function ResponseSummary({ response, audience }: { response: NavigatorResponse; 
 }
 
 /** Клиент выбирает вариант или сообщает, почему они не подходят. Суммы не передаются: сервер берёт их по revision/candidateId. */
-function ClientActions({ application, candidates }: { application: Application; candidates: NavigatorCandidate[] }) {
+export function ClientActions({ application, candidates, onlyCandidateId }: {
+  application: Application
+  candidates: NavigatorCandidate[]
+  /** undefined — кнопки выбора для всех вариантов; null — без кнопок выбора; id — только для этого варианта. */
+  onlyCandidateId?: string | null
+}) {
   const navigator = application.navigator!
   const [open, setOpen] = useState(false)
   const [reason, setReason] = useState<NotSuitableReason | null>(null)
@@ -50,7 +51,7 @@ function ClientActions({ application, candidates }: { application: Application; 
   return (
     <div className="candidates-block__actions">
       <div className="candidates-block__buttons">
-        {candidates.map((c) => (
+        {candidates.filter((c) => onlyCandidateId === undefined || c.candidateId === onlyCandidateId).map((c) => (
           <Button key={c.candidateId} view={selected === c.candidateId ? 'secondary' : 'primary'} size={48} loading={send.pending}
             disabled={selected === c.candidateId}
             onClick={() => void send.run({ revision: navigator.revision, kind: 'select', candidateId: c.candidateId })}>
@@ -79,19 +80,7 @@ function ClientActions({ application, candidates }: { application: Application; 
   )
 }
 
-const kindTitle = { lower_amount: 'Меньшая сумма', longer_term: 'Больший срок' } as const
-const kopecks = (value: number) => rub(Math.round(value))
-const percent = (rate: number) => `${new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 2 }).format(rate * 100)}%`
-
-function coverageText(c: NavigatorCandidate['coverage']) {
-  if (!c.known) return `Недостаточно данных для оценки покрытия: ${c.reason?.toLowerCase() ?? 'не указаны стоимость покупки и свои средства'}.`
-  const own = c.ownFunds ? ` и свои ${rub(c.ownFunds)}` : ''
-  return c.uncovered
-    ? `Покупка ${rub(c.purchaseCost ?? 0)}: кредит${own} закрывают ${rub(c.available ?? 0)}, не покрыто ${rub(c.uncovered)}.`
-    : `Покупка ${rub(c.purchaseCost ?? 0)} полностью покрывается: кредит${own}.`
-}
-
-function Schedule({ candidate }: { candidate: NavigatorCandidate }) {
+export function Schedule({ candidate }: { candidate: NavigatorCandidate }) {
   return (
     <details className="candidates-block__schedule">
       <summary>График платежей ({candidate.schedule.length})</summary>

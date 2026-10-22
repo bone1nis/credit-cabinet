@@ -44,15 +44,15 @@ for (const [name, status, extra] of [
   })
 }
 
-test('клиент: после принятия условий нет блоков «Что мешает заявке» и «Варианты условий»', async ({ page }) => {
+test('клиент: после принятия условий нет карты решений', async ({ page }) => {
   const nav = { revision: 'r1', calculatedAt: at, state: 'current' as const, originalRequestStatus: 'blocked' as const, obstacles: [{ code: 'debt_load_limit', category: 'debt_load' as const, confirmation: 'confirmed' as const, fields: [], period: null, message: 'Нагрузка.' }], candidateState: 'not_evaluated' as const, candidates: [] }
   const signing = app('signing', { offer, navigator: nav })
   await open(page, signing, `/client/applications/${signing.id}`)
-  await expect(page.getByRole('region', { name: 'Диагностика заявки' })).toHaveCount(0)
+  await expect(page.getByRole('region', { name: 'Карта решений' })).toHaveCount(0)
   const review = app('manual_review', { navigator: nav })
   await page.unroute(/^http:\/\/localhost:\d+\/api\//)
   await open(page, review, `/client/applications/${review.id}`)
-  await expect(page.getByRole('region', { name: 'Диагностика заявки' })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Карта решений' })).toBeVisible()
 })
 
 test('история: у каждого события заголовок и «дата · исполнитель», без цветных плашек; системные этапы клиенту — «Автоматически»', async ({ page }) => {
