@@ -1,0 +1,1095 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Cashflow ML API",
+    "version": "1.0.0",
+    "description": "Статистический краш-тест, не банковский скоринг. Stateless, без платных API. Нет авторизации: только локальная/внутренняя интеграция."
+  },
+  "servers": [
+    {
+      "url": "http://127.0.0.1:8000"
+    }
+  ],
+  "paths": {
+    "/health": {
+      "get": {
+        "operationId": "health",
+        "responses": {
+          "200": {
+            "description": "Ready",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "string"
+                    },
+                    "model_version": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "status",
+                    "model_version"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/demo": {
+      "get": {
+        "operationId": "demo",
+        "responses": {
+          "200": {
+            "description": "Синтетический запрос seed=42",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalyzeRequest"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/analyze": {
+      "post": {
+        "operationId": "analyze",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnalyzeRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Результат, включая insufficient_data без выдуманного прогноза",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalyzeResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Некорректный HTTP-запрос",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "408": {
+            "description": "Таймаут",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Пустое тело или больше 8 MiB",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Ожидается application/json",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Невалидный JSON или данные",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Ошибка расчёта",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "AnalyzeRequest": {
+        "type": "object",
+        "properties": {
+          "transactions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Transaction"
+            },
+            "maxItems": 20000,
+            "default": []
+          },
+          "opening_balance": {
+            "type": "number",
+            "minimum": -1000000000000.0,
+            "maximum": 1000000000000.0,
+            "description": "Остаток на конец history_end или as_of_date; не вычисляется из выписки."
+          },
+          "history_start": {
+            "type": "string",
+            "format": "date",
+            "description": "YYYY-MM-DD, год 1900–2100"
+          },
+          "history_end": {
+            "type": "string",
+            "format": "date",
+            "description": "YYYY-MM-DD, год 1900–2100"
+          },
+          "as_of_date": {
+            "type": "string",
+            "format": "date",
+            "description": "YYYY-MM-DD, год 1900–2100"
+          },
+          "existing_monthly_payment": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1000000000000.0,
+            "default": 0,
+            "description": "Сумма текущих платежей; не включать в expense выписки."
+          },
+          "horizon_months": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 24,
+            "default": 6,
+            "description": "Полные прогнозные месяцы; при неполной истории добавляется остаток текущего месяца."
+          },
+          "loan": {
+            "$ref": "#/components/schemas/Loan"
+          },
+          "scenario": {
+            "$ref": "#/components/schemas/Scenario"
+          },
+          "monthly_aggregates": {
+            "type": "object",
+            "properties": {
+              "income": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1000000000000.0
+              },
+              "expense": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1000000000000.0
+              },
+              "rent": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1000000000000.0,
+                "default": 0
+              },
+              "purchases": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1000000000000.0,
+                "default": 0
+              }
+            },
+            "required": [
+              "income",
+              "expense"
+            ]
+          },
+          "data_origin": {
+            "type": "string",
+            "description": "synthetic маркирует демо. Прочие/отсутствующие значения — user_provided_unverified."
+          },
+          "data_label": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "opening_balance"
+        ],
+        "description": "История только в RUB, без внутренних переводов, выдач и погашений кредитов. Границы истории передаются парой, не более 10 лет. Полнота выписки подтверждается вызывающим приложением. monthly_aggregates используются только при недостатке истории."
+      },
+      "AnalyzeResponse": {
+        "type": "object",
+        "properties": {
+          "schema_version": {
+            "type": "string"
+          },
+          "model_version": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "insufficient_data"
+            ]
+          },
+          "data_origin": {
+            "type": "string",
+            "enum": [
+              "synthetic",
+              "user_provided_unverified"
+            ]
+          },
+          "data_quality": {
+            "type": "object",
+            "properties": {
+              "transactions": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 20000
+              },
+              "complete_months": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 121
+              },
+              "history_start": {
+                "type": "string",
+                "format": "date",
+                "description": "YYYY-MM-DD, год 1900–2100",
+                "nullable": true
+              },
+              "history_end": {
+                "type": "string",
+                "format": "date",
+                "description": "YYYY-MM-DD, год 1900–2100",
+                "nullable": true
+              }
+            },
+            "required": [
+              "transactions",
+              "complete_months",
+              "history_start",
+              "history_end"
+            ]
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "historical_monthly": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "month": {
+                  "type": "string"
+                },
+                "income": {
+                  "type": "number",
+                  "description": "RUB; денежные итоги округлены до копеек"
+                },
+                "expense": {
+                  "type": "number",
+                  "description": "RUB; денежные итоги округлены до копеек"
+                }
+              },
+              "required": [
+                "month",
+                "income",
+                "expense"
+              ]
+            }
+          },
+          "model": {
+            "type": "object",
+            "properties": {
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "unavailable",
+                  "aggregate_estimate",
+                  "history_forecast"
+                ]
+              },
+              "method": {
+                "type": "string",
+                "nullable": true,
+                "enum": [
+                  "aggregate_estimate",
+                  "last_month",
+                  "median_3",
+                  null
+                ]
+              },
+              "evaluation": {
+                "type": "object",
+                "properties": {
+                  "metric": {
+                    "type": "string"
+                  },
+                  "folds": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 120
+                  },
+                  "baseline_mae": {
+                    "type": "number",
+                    "description": "RUB; денежные итоги округлены до копеек",
+                    "nullable": true
+                  },
+                  "candidate_mae": {
+                    "type": "number",
+                    "description": "RUB; денежные итоги округлены до копеек",
+                    "nullable": true
+                  },
+                  "evaluation": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "folds",
+                  "baseline_mae",
+                  "candidate_mae",
+                  "evaluation"
+                ]
+              },
+              "monthly_levels": {
+                "type": "object",
+                "properties": {
+                  "income": {
+                    "type": "number",
+                    "description": "RUB; денежные итоги округлены до копеек"
+                  },
+                  "expense": {
+                    "type": "number",
+                    "description": "RUB; денежные итоги округлены до копеек"
+                  }
+                },
+                "required": [
+                  "income",
+                  "expense"
+                ]
+              }
+            },
+            "required": [
+              "mode",
+              "method"
+            ]
+          },
+          "baseline": {
+            "type": "object",
+            "properties": {
+              "monthly": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/MonthlyProjection"
+                }
+              },
+              "daily": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "date": {
+                      "type": "string",
+                      "format": "date",
+                      "description": "YYYY-MM-DD, год 1900–2100"
+                    },
+                    "balance": {
+                      "type": "number",
+                      "description": "RUB; денежные итоги округлены до копеек"
+                    }
+                  },
+                  "required": [
+                    "date",
+                    "balance"
+                  ]
+                }
+              },
+              "loan_payment": {
+                "type": "number",
+                "description": "RUB; денежные итоги округлены до копеек"
+              },
+              "minimum_balance": {
+                "type": "number",
+                "description": "RUB; денежные итоги округлены до копеек"
+              },
+              "closing_balance": {
+                "type": "number",
+                "description": "RUB; денежные итоги округлены до копеек"
+              },
+              "cash_gap": {
+                "type": "number",
+                "description": "RUB; денежные итоги округлены до копеек"
+              },
+              "gap_days": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000
+              },
+              "first_gap_date": {
+                "type": "string",
+                "format": "date",
+                "description": "YYYY-MM-DD, год 1900–2100",
+                "nullable": true
+              },
+              "min_operating_headroom": {
+                "type": "number",
+                "description": "RUB; денежные итоги округлены до копеек",
+                "nullable": true
+              },
+              "min_payment_reserve": {
+                "type": "number",
+                "description": "RUB; денежные итоги округлены до копеек",
+                "nullable": true
+              },
+              "delayed_counterparty": {
+                "type": "string",
+                "nullable": true
+              },
+              "delayed_amount": {
+                "type": "number",
+                "description": "RUB; денежные итоги округлены до копеек"
+              },
+              "receipts_after_horizon": {
+                "type": "number",
+                "description": "RUB; денежные итоги округлены до копеек"
+              }
+            },
+            "required": [
+              "monthly",
+              "daily",
+              "loan_payment",
+              "minimum_balance",
+              "closing_balance",
+              "cash_gap",
+              "gap_days",
+              "first_gap_date",
+              "min_operating_headroom",
+              "min_payment_reserve",
+              "delayed_counterparty",
+              "delayed_amount",
+              "receipts_after_horizon"
+            ],
+            "nullable": true,
+            "description": "null при status=insufficient_data"
+          },
+          "scenario": {
+            "type": "object",
+            "properties": {
+              "monthly": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/MonthlyProjection"
+                }
+              },
+              "daily": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "date": {
+                      "type": "string",
+                      "format": "date",
+                      "description": "YYYY-MM-DD, год 1900–2100"
+                    },
+                    "balance": {
+                      "type": "number",
+                      "description": "RUB; денежные итоги округлены до копеек"
+                    }
+                  },
+                  "required": [
+                    "date",
+                    "balance"
+                  ]
+                }
+              },
+              "loan_payment": {
+                "type": "number",
+                "description": "RUB; денежные итоги округлены до копеек"
+              },
+              "minimum_balance": {
+                "type": "number",
+                "description": "RUB; денежные итоги округлены до копеек"
+              },
+              "closing_balance": {
+                "type": "number",
+                "description": "RUB; денежные итоги округлены до копеек"
+              },
+              "cash_gap": {
+                "type": "number",
+                "description": "RUB; денежные итоги округлены до копеек"
+              },
+              "gap_days": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000
+              },
+              "first_gap_date": {
+                "type": "string",
+                "format": "date",
+                "description": "YYYY-MM-DD, год 1900–2100",
+                "nullable": true
+              },
+              "min_operating_headroom": {
+                "type": "number",
+                "description": "RUB; денежные итоги округлены до копеек",
+                "nullable": true
+              },
+              "min_payment_reserve": {
+                "type": "number",
+                "description": "RUB; денежные итоги округлены до копеек",
+                "nullable": true
+              },
+              "delayed_counterparty": {
+                "type": "string",
+                "nullable": true
+              },
+              "delayed_amount": {
+                "type": "number",
+                "description": "RUB; денежные итоги округлены до копеек"
+              },
+              "receipts_after_horizon": {
+                "type": "number",
+                "description": "RUB; денежные итоги округлены до копеек"
+              }
+            },
+            "required": [
+              "monthly",
+              "daily",
+              "loan_payment",
+              "minimum_balance",
+              "closing_balance",
+              "cash_gap",
+              "gap_days",
+              "first_gap_date",
+              "min_operating_headroom",
+              "min_payment_reserve",
+              "delayed_counterparty",
+              "delayed_amount",
+              "receipts_after_horizon"
+            ],
+            "nullable": true,
+            "description": "null при status=insufficient_data"
+          },
+          "delta": {
+            "type": "object",
+            "nullable": true,
+            "additionalProperties": {
+              "type": "number",
+              "description": "RUB; денежные итоги округлены до копеек"
+            },
+            "description": "Сценарий минус база; положительный cash_gap означает ухудшение."
+          },
+          "signals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Signal"
+            }
+          },
+          "recommendations": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "source": {
+                  "type": "string"
+                },
+                "text": {
+                  "type": "string"
+                },
+                "value": {
+                  "type": "number",
+                  "description": "RUB; денежные итоги округлены до копеек"
+                }
+              },
+              "required": [
+                "source",
+                "text"
+              ]
+            }
+          },
+          "assumptions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "limitations": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "applied_scenario": {
+            "$ref": "#/components/schemas/Scenario"
+          },
+          "loans": {
+            "type": "object",
+            "properties": {
+              "baseline": {
+                "$ref": "#/components/schemas/Loan"
+              },
+              "scenario": {
+                "$ref": "#/components/schemas/Loan"
+              }
+            },
+            "required": [
+              "baseline",
+              "scenario"
+            ]
+          }
+        },
+        "required": [
+          "schema_version",
+          "model_version",
+          "status",
+          "data_origin",
+          "data_quality",
+          "warnings",
+          "historical_monthly",
+          "model",
+          "baseline",
+          "scenario",
+          "delta",
+          "signals",
+          "recommendations",
+          "limitations"
+        ]
+      },
+      "Transaction": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "description": "Уникальный ID. Если пропущен — row-N."
+          },
+          "date": {
+            "type": "string",
+            "format": "date",
+            "description": "YYYY-MM-DD, год 1900–2100"
+          },
+          "direction": {
+            "type": "string",
+            "enum": [
+              "income",
+              "expense"
+            ]
+          },
+          "amount": {
+            "type": "number",
+            "minimum": 0.01,
+            "maximum": 1000000000000.0
+          },
+          "category": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "nullable": true,
+            "description": "Для стресс-факторов зарезервированы rent и purchases; остальные категории произвольные."
+          },
+          "counterparty": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "nullable": true,
+            "description": "Идентификатор источника; одинаковый клиент должен иметь одинаковое значение."
+          }
+        },
+        "required": [
+          "date",
+          "direction",
+          "amount"
+        ]
+      },
+      "Loan": {
+        "type": "object",
+        "properties": {
+          "amount": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1000000000.0,
+            "default": 0
+          },
+          "term_months": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 360,
+            "default": 24
+          },
+          "annual_rate_pct": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100,
+            "default": 0
+          }
+        },
+        "required": []
+      },
+      "Scenario": {
+        "type": "object",
+        "properties": {
+          "revenue_drop_pct": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100,
+            "default": 0
+          },
+          "rent_growth_pct": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 300,
+            "default": 0
+          },
+          "purchases_growth_pct": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 300,
+            "default": 0
+          },
+          "client_delay_days": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 180,
+            "default": 0
+          },
+          "delayed_counterparty": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "nullable": true,
+            "description": "Если не задан — крупнейший известный источник в прогнозе. Задержка только в первом прогнозном календарном месяце."
+          },
+          "loan_amount": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1000000000.0
+          },
+          "loan_term_months": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 360
+          },
+          "loan_annual_rate_pct": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100
+          }
+        },
+        "required": []
+      },
+      "Projection": {
+        "type": "object",
+        "properties": {
+          "monthly": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MonthlyProjection"
+            }
+          },
+          "daily": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "date": {
+                  "type": "string",
+                  "format": "date",
+                  "description": "YYYY-MM-DD, год 1900–2100"
+                },
+                "balance": {
+                  "type": "number",
+                  "description": "RUB; денежные итоги округлены до копеек"
+                }
+              },
+              "required": [
+                "date",
+                "balance"
+              ]
+            }
+          },
+          "loan_payment": {
+            "type": "number",
+            "description": "RUB; денежные итоги округлены до копеек"
+          },
+          "minimum_balance": {
+            "type": "number",
+            "description": "RUB; денежные итоги округлены до копеек"
+          },
+          "closing_balance": {
+            "type": "number",
+            "description": "RUB; денежные итоги округлены до копеек"
+          },
+          "cash_gap": {
+            "type": "number",
+            "description": "RUB; денежные итоги округлены до копеек"
+          },
+          "gap_days": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000
+          },
+          "first_gap_date": {
+            "type": "string",
+            "format": "date",
+            "description": "YYYY-MM-DD, год 1900–2100",
+            "nullable": true
+          },
+          "min_operating_headroom": {
+            "type": "number",
+            "description": "RUB; денежные итоги округлены до копеек",
+            "nullable": true
+          },
+          "min_payment_reserve": {
+            "type": "number",
+            "description": "RUB; денежные итоги округлены до копеек",
+            "nullable": true
+          },
+          "delayed_counterparty": {
+            "type": "string",
+            "nullable": true
+          },
+          "delayed_amount": {
+            "type": "number",
+            "description": "RUB; денежные итоги округлены до копеек"
+          },
+          "receipts_after_horizon": {
+            "type": "number",
+            "description": "RUB; денежные итоги округлены до копеек"
+          }
+        },
+        "required": [
+          "monthly",
+          "daily",
+          "loan_payment",
+          "minimum_balance",
+          "closing_balance",
+          "cash_gap",
+          "gap_days",
+          "first_gap_date",
+          "min_operating_headroom",
+          "min_payment_reserve",
+          "delayed_counterparty",
+          "delayed_amount",
+          "receipts_after_horizon"
+        ]
+      },
+      "MonthlyProjection": {
+        "type": "object",
+        "properties": {
+          "month": {
+            "type": "string"
+          },
+          "income": {
+            "type": "number",
+            "description": "RUB; денежные итоги округлены до копеек"
+          },
+          "expense": {
+            "type": "number",
+            "description": "RUB; денежные итоги округлены до копеек"
+          },
+          "existing_payment": {
+            "type": "number",
+            "description": "RUB; денежные итоги округлены до копеек"
+          },
+          "loan_payment": {
+            "type": "number",
+            "description": "RUB; денежные итоги округлены до копеек"
+          },
+          "min_balance": {
+            "type": "number",
+            "description": "RUB; денежные итоги округлены до копеек"
+          },
+          "closing_balance": {
+            "type": "number",
+            "description": "RUB; денежные итоги округлены до копеек"
+          },
+          "operating_headroom": {
+            "type": "number",
+            "description": "RUB; денежные итоги округлены до копеек"
+          },
+          "payment_reserve": {
+            "type": "number",
+            "description": "RUB; денежные итоги округлены до копеек"
+          },
+          "is_partial": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "month",
+          "income",
+          "expense",
+          "existing_payment",
+          "loan_payment",
+          "min_balance",
+          "closing_balance",
+          "operating_headroom",
+          "payment_reserve",
+          "is_partial"
+        ]
+      },
+      "Signal": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "income_drop",
+              "expense_growth",
+              "client_concentration",
+              "large_transaction"
+            ]
+          },
+          "explanation": {
+            "type": "string"
+          },
+          "period": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "from": {
+                    "type": "string",
+                    "format": "date",
+                    "description": "YYYY-MM-DD, год 1900–2100"
+                  },
+                  "to": {
+                    "type": "string",
+                    "format": "date",
+                    "description": "YYYY-MM-DD, год 1900–2100"
+                  }
+                },
+                "required": [
+                  "from",
+                  "to"
+                ]
+              }
+            ]
+          },
+          "reliability": {
+            "type": "string",
+            "enum": [
+              "low",
+              "medium",
+              "high"
+            ]
+          },
+          "reliability_note": {
+            "type": "string"
+          },
+          "evidence": {
+            "type": "object",
+            "properties": {
+              "transaction_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "transaction_count": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 20000
+              },
+              "reference_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "reference_count": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 20000
+              },
+              "reference_months": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
+              "transaction_ids"
+            ]
+          },
+          "values": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "explanation",
+          "period",
+          "reliability",
+          "reliability_note",
+          "evidence",
+          "values"
+        ]
+      },
+      "Error": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string"
+              },
+              "message": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "code",
+              "message"
+            ]
+          }
+        },
+        "required": [
+          "error"
+        ]
+      }
+    }
+  }
+}

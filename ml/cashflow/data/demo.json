@@ -1,0 +1,822 @@
+{
+  "data_origin": "synthetic",
+  "data_label": "СИНТЕТИЧЕСКИЕ ДЕМО-ДАННЫЕ; seed=42; не реальные клиенты банка",
+  "history_start": "2026-01-01",
+  "history_end": "2026-09-30",
+  "transactions": [
+    {
+      "id": "demo-001",
+      "date": "2026-01-20",
+      "direction": "income",
+      "amount": 425855.93,
+      "category": "sales",
+      "counterparty": "Демо-Клиент А"
+    },
+    {
+      "id": "demo-002",
+      "date": "2026-01-07",
+      "direction": "income",
+      "amount": 65906.27,
+      "category": "sales",
+      "counterparty": "Демо-Розница"
+    },
+    {
+      "id": "demo-003",
+      "date": "2026-01-14",
+      "direction": "income",
+      "amount": 65906.27,
+      "category": "sales",
+      "counterparty": "Демо-Розница"
+    },
+    {
+      "id": "demo-004",
+      "date": "2026-01-21",
+      "direction": "income",
+      "amount": 65906.27,
+      "category": "sales",
+      "counterparty": "Демо-Розница"
+    },
+    {
+      "id": "demo-005",
+      "date": "2026-01-28",
+      "direction": "income",
+      "amount": 65906.27,
+      "category": "sales",
+      "counterparty": "Демо-Розница"
+    },
+    {
+      "id": "demo-006",
+      "date": "2026-01-03",
+      "direction": "expense",
+      "amount": 100000,
+      "category": "rent",
+      "counterparty": "Демо-Арендодатель"
+    },
+    {
+      "id": "demo-007",
+      "date": "2026-01-05",
+      "direction": "expense",
+      "amount": 82150.06,
+      "category": "purchases",
+      "counterparty": "Демо-Поставщик"
+    },
+    {
+      "id": "demo-008",
+      "date": "2026-01-15",
+      "direction": "expense",
+      "amount": 83650.18,
+      "category": "purchases",
+      "counterparty": "Демо-Поставщик"
+    },
+    {
+      "id": "demo-009",
+      "date": "2026-01-25",
+      "direction": "expense",
+      "amount": 83339.26,
+      "category": "purchases",
+      "counterparty": "Демо-Поставщик"
+    },
+    {
+      "id": "demo-010",
+      "date": "2026-01-27",
+      "direction": "expense",
+      "amount": 130000,
+      "category": "payroll",
+      "counterparty": "Демо-ФОТ"
+    },
+    {
+      "id": "demo-011",
+      "date": "2026-01-28",
+      "direction": "expense",
+      "amount": 30000,
+      "category": "other",
+      "counterparty": null
+    },
+    {
+      "id": "demo-012",
+      "date": "2026-02-20",
+      "direction": "income",
+      "amount": 429931.79,
+      "category": "sales",
+      "counterparty": "Демо-Клиент А"
+    },
+    {
+      "id": "demo-013",
+      "date": "2026-02-07",
+      "direction": "income",
+      "amount": 66537.06,
+      "category": "sales",
+      "counterparty": "Демо-Розница"
+    },
+    {
+      "id": "demo-014",
+      "date": "2026-02-14",
+      "direction": "income",
+      "amount": 66537.06,
+      "category": "sales",
+      "counterparty": "Демо-Розница"
+    },
+    {
+      "id": "demo-015",
+      "date": "2026-02-21",
+      "direction": "income",
+      "amount": 66537.06,
+      "category": "sales",
+      "counterparty": "Демо-Розница"
+    },
+    {
+      "id": "demo-016",
+      "date": "2026-02-28",
+      "direction": "income",
+      "amount": 66537.06,
+      "category": "sales",
+      "counterparty": "Демо-Розница"
+    },
+    {
+      "id": "demo-017",
+      "date": "2026-02-03",
+      "direction": "expense",
+      "amount": 100000,
+      "category": "rent",
+      "counterparty": "Демо-Арендодатель"
+    },
+    {
+      "id": "demo-018",
+      "date": "2026-02-05",
+      "direction": "expense",
+      "amount": 86060.2,
+      "category": "purchases",
+      "counterparty": "Демо-Поставщик"
+    },
+    {
+      "id": "demo-019",
+      "date": "2026-02-15",
+      "direction": "expense",
+      "amount": 87353.08,
+      "category": "purchases",
+      "counterparty": "Демо-Поставщик"
+    },
+    {
+      "id": "demo-020",
+      "date": "2026-02-25",
+      "direction": "expense",
+      "amount": 82521.63,
+      "category": "purchases",
+      "counterparty": "Демо-Поставщик"
+    },
+    {
+      "id": "demo-021",
+      "date": "2026-02-27",
+      "direction": "expense",
+      "amount": 130000,
+      "category": "payroll",
+      "counterparty": "Демо-ФОТ"
+    },
+    {
+      "id": "demo-022",
+      "date": "2026-02-28",
+      "direction": "expense",
+      "amount": 30000,
+      "category": "other",
+      "counterparty": null
+    },
+    {
+      "id": "demo-023",
+      "date": "2026-03-20",
+      "direction": "income",
+      "amount": 416720.72,
+      "category": "sales",
+      "counterparty": "Демо-Клиент А"
+    },
+    {
+      "id": "demo-024",
+      "date": "2026-03-07",
+      "direction": "income",
+      "amount": 64492.49,
+      "category": "sales",
+      "counterparty": "Демо-Розница"
+    },
+    {
+      "id": "demo-025",
+      "date": "2026-03-14",
+      "direction": "income",
+      "amount": 64492.49,
+      "category": "sales",
+      "counterparty": "Демо-Розница"
+    },
+    {
+      "id": "demo-026",
+      "date": "2026-03-21",
+      "direction": "income",
+      "amount": 64492.49,
+      "category": "sales",
+      "counterparty": "Демо-Розница"
+    },
+    {
+      "id": "demo-027",
+      "date": "2026-03-28",
+      "direction": "income",
+      "amount": 64492.49,
+      "category": "sales",
+      "counterparty": "Демо-Розница"
+    },
+    {
+      "id": "demo-028",
+      "date": "2026-03-03",
+      "direction": "expense",
+      "amount": 100000,
+      "category": "rent",
+      "counterparty": "Демо-Арендодатель"
+    },
+    {
+      "id": "demo-029",
+      "date": "2026-03-05",
+      "direction": "expense",
+      "amount": 82178.78,
+      "category": "purchases",
+      "counterparty": "Демо-Поставщик"
+    },
+    {
+      "id": "demo-030",
+      "date": "2026-03-15",
+      "direction": "expense",
+      "amount": 83311.83,
+      "category": "purchases",
+      "counterparty": "Демо-Поставщик"
+    },
+    {
+      "id": "demo-031",
+      "date": "2026-03-25",
+      "direction": "expense",
+      "amount": 85032.13,
+      "category": "purchases",
+      "counterparty": "Демо-Поставщик"
+    },
+    {
+      "id": "demo-032",
+      "date": "2026-03-27",
+      "direction": "expense",
+      "amount": 130000,
+      "category": "payroll",
+      "counterparty": "Демо-ФОТ"
+    },
+    {
+      "id": "demo-033",
+      "date": "2026-03-28",
+      "direction": "expense",
+      "amount": 30000,
+      "category": "other",
+      "counterparty": null
+    },
+    {
+      "id": "demo-034",
+      "date": "2026-04-20",
+      "direction": "income",
+      "amount": 400114.51,
+      "category": "sales",
+      "counterparty": "Демо-Клиент А"
+    },
+    {
+      "id": "demo-035",
+      "date": "2026-04-07",
+      "direction": "income",
+      "amount": 61922.48,
+      "category": "sales",
+      "counterparty": "Демо-Розница"
+    },
+    {
+      "id": "demo-036",
+      "date": "2026-04-14",
+      "direction": "income",
+      "amount": 61922.48,
+      "category": "sales",
+      "counterparty": "Демо-Розница"
+    },
+    {
+      "id": "demo-037",
+      "date": "2026-04-21",
+      "direction": "income",
+      "amount": 61922.48,
+      "category": "sales",
+      "counterparty": "Демо-Розница"
+    },
+    {
+      "id": "demo-038",
+      "date": "2026-04-28",
+      "direction": "income",
+      "amount": 61922.48,
+      "category": "sales",
+      "counterparty": "Демо-Розница"
+    },
+    {
+      "id": "demo-039",
+      "date": "2026-04-03",
+      "direction": "expense",
+      "amount": 100000,
+      "category": "rent",
+      "counterparty": "Демо-Арендодатель"
+    },
+    {
+      "id": "demo-040",
+      "date": "2026-04-05",
+      "direction": "expense",
+      "amount": 83193.03,
+      "category": "purchases",
+      "counterparty": "Демо-Поставщик"
+    },
+    {
+      "id": "demo-041",
+      "date": "2026-04-15",
+      "direction": "expense",
+      "amount": 85899.31,
+      "category": "purchases",
+      "counterparty": "Демо-Поставщик"
+    },
+    {
+      "id": "demo-042",
+      "date": "2026-04-25",
+      "direction": "expense",
+      "amount": 85269.65,
+      "category": "purchases",
+      "counterparty": "Демо-Поставщик"
+    },
+    {
+      "id": "demo-043",
+      "date": "2026-04-27",
+      "direction": "expense",
+      "amount": 130000,
+      "category": "payroll",
+      "counterparty": "Демо-ФОТ"
+    },
+    {
+      "id": "demo-044",
+      "date": "2026-04-28",
+      "direction": "expense",
+      "amount": 30000,
+      "category": "other",
+      "counterparty": null
+    },
+    {
+      "id": "demo-045",
+      "date": "2026-05-20",
+      "direction": "income",
+      "amount": 408258.51,
+      "category": "sales",
+      "counterparty": "Демо-Клиент А"
+    },
+    {
+      "id": "demo-046",
+      "date": "2026-05-07",
+      "direction": "income",
+      "amount": 63182.86,
+      "category": "sales",
+      "counterparty": "Демо-Розница"
+    },
+    {
+      "id": "demo-047",
+      "date": "2026-05-14",
+      "direction": "income",
+      "amount": 63182.86,
+      "category": "sales",
+      "counterparty": "Демо-Розница"
+    },
+    {
+      "id": "demo-048",
+      "date": "2026-05-21",
+      "direction": "income",
+      "amount": 63182.86,
+      "category": "sales",
+      "counterparty": "Демо-Розница"
+    },
+    {
+      "id": "demo-049",
+      "date": "2026-05-28",
+      "direction": "income",
+      "amount": 63182.86,
+      "category": "sales",
+      "counterparty": "Демо-Розница"
+    },
+    {
+      "id": "demo-050",
+      "date": "2026-05-03",
+      "direction": "expense",
+      "amount": 100000,
+      "category": "rent",
+      "counterparty": "Демо-Арендодатель"
+    },
+    {
+      "id": "demo-051",
+      "date": "2026-05-05",
+      "direction": "expense",
+      "amount": 85535.59,
+      "category": "purchases",
+      "counterparty": "Демо-Поставщик"
+    },
+    {
+      "id": "demo-052",
+      "date": "2026-05-15",
+      "direction": "expense",
+      "amount": 86856.58,
+      "category": "purchases",
+      "counterparty": "Демо-Поставщик"
+    },
+    {
+      "id": "demo-053",
+      "date": "2026-05-25",
+      "direction": "expense",
+      "amount": 82038.99,
+      "category": "purchases",
+      "counterparty": "Демо-Поставщик"
+    },
+    {
+      "id": "demo-054",
+      "date": "2026-05-27",
+      "direction": "expense",
+      "amount": 130000,
+      "category": "payroll",
+      "counterparty": "Демо-ФОТ"
+    },
+    {
+      "id": "demo-055",
+      "date": "2026-05-28",
+      "direction": "expense",
+      "amount": 30000,
+      "category": "other",
+      "counterparty": null
+    },
+    {
+      "id": "demo-056",
+      "date": "2026-06-20",
+      "direction": "income",
+      "amount": 432844.41,
+      "category": "sales",
+      "counterparty": "Демо-Клиент А"
+    },
+    {
+      "id": "demo-057",
+      "date": "2026-06-07",
+      "direction": "income",
+      "amount": 66987.83,
+      "category": "sales",
+      "counterparty": "Демо-Розница"
+    },
+    {
+      "id": "demo-058",
+      "date": "2026-06-14",
+      "direction": "income",
+      "amount": 66987.83,
+      "category": "sales",
+      "counterparty": "Демо-Розница"
+    },
+    {
+      "id": "demo-059",
+      "date": "2026-06-21",
+      "direction": "income",
+      "amount": 66987.83,
+      "category": "sales",
+      "counterparty": "Демо-Розница"
+    },
+    {
+      "id": "demo-060",
+      "date": "2026-06-28",
+      "direction": "income",
+      "amount": 66987.83,
+      "category": "sales",
+      "counterparty": "Демо-Розница"
+    },
+    {
+      "id": "demo-061",
+      "date": "2026-06-03",
+      "direction": "expense",
+      "amount": 100000,
+      "category": "rent",
+      "counterparty": "Демо-Арендодатель"
+    },
+    {
+      "id": "demo-062",
+      "date": "2026-06-05",
+      "direction": "expense",
+      "amount": 86188.84,
+      "category": "purchases",
+      "counterparty": "Демо-Поставщик"
+    },
+    {
+      "id": "demo-063",
+      "date": "2026-06-15",
+      "direction": "expense",
+      "amount": 84041.5,
+      "category": "purchases",
+      "counterparty": "Демо-Поставщик"
+    },
+    {
+      "id": "demo-064",
+      "date": "2026-06-25",
+      "direction": "expense",
+      "amount": 82932.88,
+      "category": "purchases",
+      "counterparty": "Демо-Поставщик"
+    },
+    {
+      "id": "demo-065",
+      "date": "2026-06-27",
+      "direction": "expense",
+      "amount": 130000,
+      "category": "payroll",
+      "counterparty": "Демо-ФОТ"
+    },
+    {
+      "id": "demo-066",
+      "date": "2026-06-28",
+      "direction": "expense",
+      "amount": 30000,
+      "category": "other",
+      "counterparty": null
+    },
+    {
+      "id": "demo-067",
+      "date": "2026-07-20",
+      "direction": "income",
+      "amount": 439202.95,
+      "category": "sales",
+      "counterparty": "Демо-Клиент А"
+    },
+    {
+      "id": "demo-068",
+      "date": "2026-07-07",
+      "direction": "income",
+      "amount": 67971.88,
+      "category": "sales",
+      "counterparty": "Демо-Розница"
+    },
+    {
+      "id": "demo-069",
+      "date": "2026-07-14",
+      "direction": "income",
+      "amount": 67971.88,
+      "category": "sales",
+      "counterparty": "Демо-Розница"
+    },
+    {
+      "id": "demo-070",
+      "date": "2026-07-21",
+      "direction": "income",
+      "amount": 67971.88,
+      "category": "sales",
+      "counterparty": "Демо-Розница"
+    },
+    {
+      "id": "demo-071",
+      "date": "2026-07-28",
+      "direction": "income",
+      "amount": 67971.88,
+      "category": "sales",
+      "counterparty": "Демо-Розница"
+    },
+    {
+      "id": "demo-072",
+      "date": "2026-07-03",
+      "direction": "expense",
+      "amount": 100000,
+      "category": "rent",
+      "counterparty": "Демо-Арендодатель"
+    },
+    {
+      "id": "demo-073",
+      "date": "2026-07-05",
+      "direction": "expense",
+      "amount": 84019.57,
+      "category": "purchases",
+      "counterparty": "Демо-Поставщик"
+    },
+    {
+      "id": "demo-074",
+      "date": "2026-07-15",
+      "direction": "expense",
+      "amount": 82556.48,
+      "category": "purchases",
+      "counterparty": "Демо-Поставщик"
+    },
+    {
+      "id": "demo-075",
+      "date": "2026-07-25",
+      "direction": "expense",
+      "amount": 82580.3,
+      "category": "purchases",
+      "counterparty": "Демо-Поставщик"
+    },
+    {
+      "id": "demo-076",
+      "date": "2026-07-27",
+      "direction": "expense",
+      "amount": 130000,
+      "category": "payroll",
+      "counterparty": "Демо-ФОТ"
+    },
+    {
+      "id": "demo-077",
+      "date": "2026-07-28",
+      "direction": "expense",
+      "amount": 30000,
+      "category": "other",
+      "counterparty": null
+    },
+    {
+      "id": "demo-078",
+      "date": "2026-08-20",
+      "direction": "income",
+      "amount": 434594.76,
+      "category": "sales",
+      "counterparty": "Демо-Клиент А"
+    },
+    {
+      "id": "demo-079",
+      "date": "2026-08-07",
+      "direction": "income",
+      "amount": 67258.71,
+      "category": "sales",
+      "counterparty": "Демо-Розница"
+    },
+    {
+      "id": "demo-080",
+      "date": "2026-08-14",
+      "direction": "income",
+      "amount": 67258.71,
+      "category": "sales",
+      "counterparty": "Демо-Розница"
+    },
+    {
+      "id": "demo-081",
+      "date": "2026-08-21",
+      "direction": "income",
+      "amount": 67258.71,
+      "category": "sales",
+      "counterparty": "Демо-Розница"
+    },
+    {
+      "id": "demo-082",
+      "date": "2026-08-28",
+      "direction": "income",
+      "amount": 67258.71,
+      "category": "sales",
+      "counterparty": "Демо-Розница"
+    },
+    {
+      "id": "demo-083",
+      "date": "2026-08-03",
+      "direction": "expense",
+      "amount": 100000,
+      "category": "rent",
+      "counterparty": "Демо-Арендодатель"
+    },
+    {
+      "id": "demo-084",
+      "date": "2026-08-05",
+      "direction": "expense",
+      "amount": 85622.36,
+      "category": "purchases",
+      "counterparty": "Демо-Поставщик"
+    },
+    {
+      "id": "demo-085",
+      "date": "2026-08-15",
+      "direction": "expense",
+      "amount": 86842.77,
+      "category": "purchases",
+      "counterparty": "Демо-Поставщик"
+    },
+    {
+      "id": "demo-086",
+      "date": "2026-08-25",
+      "direction": "expense",
+      "amount": 86378.39,
+      "category": "purchases",
+      "counterparty": "Демо-Поставщик"
+    },
+    {
+      "id": "demo-087",
+      "date": "2026-08-27",
+      "direction": "expense",
+      "amount": 130000,
+      "category": "payroll",
+      "counterparty": "Демо-ФОТ"
+    },
+    {
+      "id": "demo-088",
+      "date": "2026-08-28",
+      "direction": "expense",
+      "amount": 30000,
+      "category": "other",
+      "counterparty": null
+    },
+    {
+      "id": "demo-089",
+      "date": "2026-09-20",
+      "direction": "income",
+      "amount": 243600.0,
+      "category": "sales",
+      "counterparty": "Демо-Клиент А"
+    },
+    {
+      "id": "demo-090",
+      "date": "2026-09-07",
+      "direction": "income",
+      "amount": 37700.0,
+      "category": "sales",
+      "counterparty": "Демо-Розница"
+    },
+    {
+      "id": "demo-091",
+      "date": "2026-09-14",
+      "direction": "income",
+      "amount": 37700.0,
+      "category": "sales",
+      "counterparty": "Демо-Розница"
+    },
+    {
+      "id": "demo-092",
+      "date": "2026-09-21",
+      "direction": "income",
+      "amount": 37700.0,
+      "category": "sales",
+      "counterparty": "Демо-Розница"
+    },
+    {
+      "id": "demo-093",
+      "date": "2026-09-28",
+      "direction": "income",
+      "amount": 37700.0,
+      "category": "sales",
+      "counterparty": "Демо-Розница"
+    },
+    {
+      "id": "demo-094",
+      "date": "2026-09-03",
+      "direction": "expense",
+      "amount": 100000,
+      "category": "rent",
+      "counterparty": "Демо-Арендодатель"
+    },
+    {
+      "id": "demo-095",
+      "date": "2026-09-05",
+      "direction": "expense",
+      "amount": 85217.37,
+      "category": "purchases",
+      "counterparty": "Демо-Поставщик"
+    },
+    {
+      "id": "demo-096",
+      "date": "2026-09-15",
+      "direction": "expense",
+      "amount": 87838.69,
+      "category": "purchases",
+      "counterparty": "Демо-Поставщик"
+    },
+    {
+      "id": "demo-097",
+      "date": "2026-09-25",
+      "direction": "expense",
+      "amount": 84271.21,
+      "category": "purchases",
+      "counterparty": "Демо-Поставщик"
+    },
+    {
+      "id": "demo-098",
+      "date": "2026-09-27",
+      "direction": "expense",
+      "amount": 130000,
+      "category": "payroll",
+      "counterparty": "Демо-ФОТ"
+    },
+    {
+      "id": "demo-099",
+      "date": "2026-09-28",
+      "direction": "expense",
+      "amount": 30000,
+      "category": "other",
+      "counterparty": null
+    },
+    {
+      "id": "demo-100",
+      "date": "2026-09-18",
+      "direction": "expense",
+      "amount": 270000,
+      "category": "purchases",
+      "counterparty": "Демо-Поставщик"
+    }
+  ],
+  "opening_balance": 350000,
+  "existing_monthly_payment": 25000,
+  "horizon_months": 6,
+  "loan": {
+    "amount": 1000000,
+    "term_months": 24,
+    "annual_rate_pct": 20
+  },
+  "scenario": {
+    "revenue_drop_pct": 20,
+    "client_delay_days": 30,
+    "rent_growth_pct": 15,
+    "purchases_growth_pct": 10
+  }
+}

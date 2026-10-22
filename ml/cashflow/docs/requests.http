@@ -1,0 +1,33 @@
+@baseUrl = http://127.0.0.1:8000
+
+### Health
+GET {{baseUrl}}/health
+
+### Synthetic request (save body or use data/demo.json)
+GET {{baseUrl}}/api/v1/demo
+
+### Transparent aggregate fallback
+POST {{baseUrl}}/api/v1/analyze
+Content-Type: application/json
+
+{
+  "data_origin": "synthetic",
+  "opening_balance": 300000,
+  "as_of_date": "2026-09-30",
+  "monthly_aggregates": {"income": 700000, "expense": 500000, "rent": 100000, "purchases": 250000},
+  "existing_monthly_payment": 25000,
+  "loan": {"amount": 1000000, "annual_rate_pct": 20, "term_months": 24},
+  "scenario": {"revenue_drop_pct": 20, "rent_growth_pct": 15}
+}
+
+### Empty data: no invented zero forecast
+POST {{baseUrl}}/api/v1/analyze
+Content-Type: application/json
+
+{"opening_balance": 0}
+
+### Validation error
+POST {{baseUrl}}/api/v1/analyze
+Content-Type: application/json
+
+{"opening_balance": 0, "scenario": {"revenue_drop_pct": 120}}

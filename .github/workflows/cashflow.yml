@@ -1,0 +1,28 @@
+name: cashflow
+
+on:
+  push:
+    branches: [main]
+    paths: ['ml/cashflow/**', 'docs/ml-examples/cashflow.*', '.github/workflows/cashflow.yml']
+  pull_request:
+    paths: ['ml/cashflow/**', 'docs/ml-examples/cashflow.*', '.github/workflows/cashflow.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ml/cashflow
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12.14'
+      - run: python -m unittest discover -s tests -v
+      - run: python -m ml_service.demo
+      - run: python docs/build_contract.py
+      - run: python docs/export_examples.py
+      - run: git diff --exit-code -- data/demo.json docs/openapi.json ../../docs/ml-examples/cashflow.request.json ../../docs/ml-examples/cashflow.response.json

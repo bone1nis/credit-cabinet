@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Authenticated cashflow request envelope",
+  "description": "Основной API. Полная вложенная схема AnalyzeRequest — ml/cashflow/docs/openapi.json.",
+  "type": "object",
+  "required": ["financialData"],
+  "properties": {
+    "financialData": {
+      "type": "object",
+      "required": ["opening_balance"],
+      "properties": {
+        "opening_balance": { "type": "number", "minimum": -1000000000000, "maximum": 1000000000000 },
+        "transactions": { "type": "array", "maxItems": 20000, "items": { "type": "object" } },
+        "history_start": { "type": "string", "format": "date" },
+        "history_end": { "type": "string", "format": "date" },
+        "as_of_date": { "type": "string", "format": "date" },
+        "horizon_months": { "type": "integer", "minimum": 1, "maximum": 24 }
+      }
+    }
+  }
+}

@@ -1,0 +1,386 @@
+{
+  "schema_version": "1.0",
+  "model_version": "cashflow-statistical-v1",
+  "status": "ok",
+  "data_origin": "synthetic",
+  "data_quality": {
+    "transactions": 0,
+    "complete_months": 0,
+    "history_start": null,
+    "history_end": null
+  },
+  "warnings": [
+    "Нужно минимум 3 полных месяца выписки для прогноза; 6 — для сравнения с baseline. Кассовые разрывы при неизвестных датах могут быть пропущены."
+  ],
+  "historical_monthly": [],
+  "signals": [],
+  "baseline": {
+    "monthly": [
+      {
+        "month": "2026-10",
+        "income": 700000.0,
+        "expense": 500000.0,
+        "existing_payment": 25000.0,
+        "loan_payment": 50895.8,
+        "min_balance": 300000.0,
+        "is_partial": false,
+        "closing_balance": 424104.2,
+        "operating_headroom": 175000.0,
+        "payment_reserve": 124104.2
+      }
+    ],
+    "daily": [
+      {
+        "date": "2026-10-01",
+        "balance": 307142.86
+      },
+      {
+        "date": "2026-10-02",
+        "balance": 314285.71
+      },
+      {
+        "date": "2026-10-03",
+        "balance": 321428.57
+      },
+      {
+        "date": "2026-10-04",
+        "balance": 328571.43
+      },
+      {
+        "date": "2026-10-05",
+        "balance": 335714.29
+      },
+      {
+        "date": "2026-10-06",
+        "balance": 342857.14
+      },
+      {
+        "date": "2026-10-07",
+        "balance": 350000.0
+      },
+      {
+        "date": "2026-10-08",
+        "balance": 357142.86
+      },
+      {
+        "date": "2026-10-09",
+        "balance": 364285.71
+      },
+      {
+        "date": "2026-10-10",
+        "balance": 371428.57
+      },
+      {
+        "date": "2026-10-11",
+        "balance": 378571.43
+      },
+      {
+        "date": "2026-10-12",
+        "balance": 385714.29
+      },
+      {
+        "date": "2026-10-13",
+        "balance": 392857.14
+      },
+      {
+        "date": "2026-10-14",
+        "balance": 400000.0
+      },
+      {
+        "date": "2026-10-15",
+        "balance": 407142.86
+      },
+      {
+        "date": "2026-10-16",
+        "balance": 414285.71
+      },
+      {
+        "date": "2026-10-17",
+        "balance": 421428.57
+      },
+      {
+        "date": "2026-10-18",
+        "balance": 428571.43
+      },
+      {
+        "date": "2026-10-19",
+        "balance": 435714.29
+      },
+      {
+        "date": "2026-10-20",
+        "balance": 442857.14
+      },
+      {
+        "date": "2026-10-21",
+        "balance": 450000.0
+      },
+      {
+        "date": "2026-10-22",
+        "balance": 457142.86
+      },
+      {
+        "date": "2026-10-23",
+        "balance": 464285.71
+      },
+      {
+        "date": "2026-10-24",
+        "balance": 471428.57
+      },
+      {
+        "date": "2026-10-25",
+        "balance": 478571.43
+      },
+      {
+        "date": "2026-10-26",
+        "balance": 485714.29
+      },
+      {
+        "date": "2026-10-27",
+        "balance": 492857.14
+      },
+      {
+        "date": "2026-10-28",
+        "balance": 500000.0
+      },
+      {
+        "date": "2026-10-29",
+        "balance": 500000.0
+      },
+      {
+        "date": "2026-10-30",
+        "balance": 500000.0
+      },
+      {
+        "date": "2026-10-31",
+        "balance": 424104.2
+      }
+    ],
+    "loan_payment": 50895.8,
+    "minimum_balance": 300000.0,
+    "closing_balance": 424104.2,
+    "cash_gap": 0,
+    "gap_days": 0,
+    "first_gap_date": null,
+    "min_operating_headroom": 175000.0,
+    "min_payment_reserve": 124104.2,
+    "delayed_counterparty": null,
+    "delayed_amount": 0.0,
+    "receipts_after_horizon": 0.0
+  },
+  "scenario": {
+    "monthly": [
+      {
+        "month": "2026-10",
+        "income": 560000.0,
+        "expense": 515000.0,
+        "existing_payment": 25000.0,
+        "loan_payment": 50895.8,
+        "min_balance": 269104.2,
+        "is_partial": false,
+        "closing_balance": 269104.2,
+        "operating_headroom": 20000.0,
+        "payment_reserve": -30895.8
+      }
+    ],
+    "daily": [
+      {
+        "date": "2026-10-01",
+        "balance": 301607.14
+      },
+      {
+        "date": "2026-10-02",
+        "balance": 303214.29
+      },
+      {
+        "date": "2026-10-03",
+        "balance": 304821.43
+      },
+      {
+        "date": "2026-10-04",
+        "balance": 306428.57
+      },
+      {
+        "date": "2026-10-05",
+        "balance": 308035.71
+      },
+      {
+        "date": "2026-10-06",
+        "balance": 309642.86
+      },
+      {
+        "date": "2026-10-07",
+        "balance": 311250.0
+      },
+      {
+        "date": "2026-10-08",
+        "balance": 312857.14
+      },
+      {
+        "date": "2026-10-09",
+        "balance": 314464.29
+      },
+      {
+        "date": "2026-10-10",
+        "balance": 316071.43
+      },
+      {
+        "date": "2026-10-11",
+        "balance": 317678.57
+      },
+      {
+        "date": "2026-10-12",
+        "balance": 319285.71
+      },
+      {
+        "date": "2026-10-13",
+        "balance": 320892.86
+      },
+      {
+        "date": "2026-10-14",
+        "balance": 322500.0
+      },
+      {
+        "date": "2026-10-15",
+        "balance": 324107.14
+      },
+      {
+        "date": "2026-10-16",
+        "balance": 325714.29
+      },
+      {
+        "date": "2026-10-17",
+        "balance": 327321.43
+      },
+      {
+        "date": "2026-10-18",
+        "balance": 328928.57
+      },
+      {
+        "date": "2026-10-19",
+        "balance": 330535.71
+      },
+      {
+        "date": "2026-10-20",
+        "balance": 332142.86
+      },
+      {
+        "date": "2026-10-21",
+        "balance": 333750.0
+      },
+      {
+        "date": "2026-10-22",
+        "balance": 335357.14
+      },
+      {
+        "date": "2026-10-23",
+        "balance": 336964.29
+      },
+      {
+        "date": "2026-10-24",
+        "balance": 338571.43
+      },
+      {
+        "date": "2026-10-25",
+        "balance": 340178.57
+      },
+      {
+        "date": "2026-10-26",
+        "balance": 341785.71
+      },
+      {
+        "date": "2026-10-27",
+        "balance": 343392.86
+      },
+      {
+        "date": "2026-10-28",
+        "balance": 345000.0
+      },
+      {
+        "date": "2026-10-29",
+        "balance": 345000.0
+      },
+      {
+        "date": "2026-10-30",
+        "balance": 345000.0
+      },
+      {
+        "date": "2026-10-31",
+        "balance": 269104.2
+      }
+    ],
+    "loan_payment": 50895.8,
+    "minimum_balance": 269104.2,
+    "closing_balance": 269104.2,
+    "cash_gap": 0,
+    "gap_days": 0,
+    "first_gap_date": null,
+    "min_operating_headroom": 20000.0,
+    "min_payment_reserve": -30895.8,
+    "delayed_counterparty": null,
+    "delayed_amount": 0.0,
+    "receipts_after_horizon": 0.0
+  },
+  "delta": {
+    "minimum_balance": -30895.8,
+    "cash_gap": 0,
+    "closing_balance": -155000.0,
+    "loan_payment": 0.0,
+    "min_operating_headroom": -155000.0,
+    "min_payment_reserve": -155000.0
+  },
+  "limitations": [
+    "Это оценка денежных потоков, не банковский скоринг и не решение по кредиту.",
+    "Нет размеченных исходов погашения: качество кредитного скоринга оценить нельзя.",
+    "Сигналы описывают отклонения, а не доказывают проблему или мошенничество.",
+    "Прогноз точечный, без калиброванной вероятности кассового разрыва."
+  ],
+  "model": {
+    "mode": "aggregate_estimate",
+    "method": "aggregate_estimate",
+    "evaluation": {
+      "folds": 0,
+      "baseline_mae": null,
+      "candidate_mae": null,
+      "evaluation": "Прогнозная метрика недоступна для агрегатной оценки."
+    },
+    "monthly_levels": {
+      "income": 700000.0,
+      "expense": 500000.0
+    }
+  },
+  "assumptions": [
+    "Прозрачная оценка по агрегатам, не обученный прогноз; по ручным агрегатам потоки распределены на дни 1–28.",
+    "Остаток задан на конец истории; операции только операционные, в RUB. Переводы между своими счетами, кредитные поступления и платежи исключены из выписки.",
+    "Существующие платежи задаются отдельно и списываются в конце каждого календарного месяца.",
+    "Кредит аннуитетный без комиссий: ставка сценарная, не предложение банка. Выдача целиком потрачена на цель и не увеличивает остаток.",
+    "Задержка однократная: поступления выбранного (или крупнейшего известного) клиента первого прогнозного календарного месяца сдвигаются на указанное число дней.",
+    "Минимальный остаток включает начальный баланс. Дневные остатки рассчитаны на конец дня; порядок операций внутри дня неизвестен.",
+    "Базовый сценарий использует loan, стрессовый — факторы и необязательные scenario.loan_*; суммы кредитов не подбираются как одобренные."
+  ],
+  "loans": {
+    "baseline": {
+      "amount": 1000000.0,
+      "annual_rate_pct": 20.0,
+      "term_months": 24
+    },
+    "scenario": {
+      "amount": 1000000.0,
+      "annual_rate_pct": 20.0,
+      "term_months": 24
+    }
+  },
+  "applied_scenario": {
+    "revenue_drop_pct": 20.0,
+    "rent_growth_pct": 15.0,
+    "purchases_growth_pct": 0.0,
+    "client_delay_days": 0,
+    "delayed_counterparty": null
+  },
+  "recommendations": [
+    {
+      "source": "scenario.min_payment_reserve",
+      "value": -30895.8,
+      "text": "Операционного потока не хватает на платежи на 30,896 ₽ в худшем месяце. Проверьте меньшую сумму или больший срок кредита."
+    }
+  ]
+}
