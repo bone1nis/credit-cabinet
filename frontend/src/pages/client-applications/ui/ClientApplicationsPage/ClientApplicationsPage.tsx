@@ -60,7 +60,7 @@ const note = (a: Application): string | null => {
     case 'signing':
       return 'Подтвердите подписание в демо'
     case 'issued':
-      return a.offer ? 'Кредит выдан · имитация' : a.form.debt ? `Остаток долга ${rub(a.form.debt)}` : null
+      return a.offer ? 'Кредит выдан' : a.form.debt ? `Остаток долга ${rub(a.form.debt)}` : null
     default:
       return null
   }
@@ -119,7 +119,7 @@ export function ClientApplicationsPage() {
             ]}
           >
             {attention.status === 'signing'
-              ? 'Условия приняты. Осталось подтвердить демонстрационное подписание и выдачу.'
+              ? 'Условия приняты. Осталось подписать договор.'
               : attention.status === 'need_docs'
               ? 'Загрузите документы, чтобы специалист закончил рассмотрение'
               : `Посмотрите условия — ответить нужно до ${dateShort(attention.offer?.validUntil ?? attention.updatedAt)}`}

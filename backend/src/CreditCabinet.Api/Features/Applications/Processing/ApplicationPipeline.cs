@@ -129,8 +129,7 @@ public sealed class ApplicationPipeline(
             app.SetProcessing(null);
             var risk = snapshot.RiskLevel switch { RiskLevel.Low => "низкий риск", RiskLevel.Medium => "средний риск", _ => "высокий риск" };
             app.Advance(ApplicationStatus.Decision, ScoringActor,
-                $"Оценка риска: {snapshot.Score} из 100, {risk}, модель {snapshot.ModelVersion}"
-                + (snapshot.IsStub ? " (заглушка backend, не ML-модель)" : ""), now);
+                $"Оценка риска: {snapshot.Score} из 100, {risk}", now);
             return true;
         }
         catch (MlUnavailableException e)

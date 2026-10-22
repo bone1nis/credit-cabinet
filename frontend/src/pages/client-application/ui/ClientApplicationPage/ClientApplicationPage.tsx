@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import { LoadingSkeleton } from '@/shared/ui'
 import { useNavigate, useParams } from 'react-router'
 import { Button } from '@alfalab/core-components-button'
@@ -5,7 +6,7 @@ import { Plate } from '@alfalab/core-components-plate'
 import { ChevronLeftMIcon } from '@alfalab/icons-glyph/ChevronLeftMIcon'
 import { CandidatesBlock, DiagnosisBlock, HistoryList, StatusBadge, isDraft, isInProgress, isSystemStage, products, useApplication } from '@/entities/application'
 import { dateTime, months, rub } from '@/shared/lib'
-import { Caption, Card, Columns, DefList, Money, Page, PageHead, SectionTitle, useLinkProps } from '@/shared/ui'
+import { Card, Columns, DefList, Money, Page, PageHead, SectionTitle, useLinkProps } from '@/shared/ui'
 import { AttachmentList } from '@/features/document-upload'
 import { StageTimeline } from '../StageTimeline'
 import {
@@ -27,6 +28,13 @@ export function ClientApplicationPage() {
   const navigate = useNavigate()
   const link = useLinkProps()
   const { application, loading, notFound, error, reload } = useApplication(id, { pollMs: POLL_MS, pollWhile: isInProgress })
+  // Новый статус (например, «Выдано» после подписания) показывается с начала страницы, а не с прежней высоты прокрутки.
+  const status = application?.status
+  const previousStatus = useRef(status)
+  useEffect(() => {
+    if (previousStatus.current && status && previousStatus.current !== status) window.scrollTo({ top: 0 })
+    previousStatus.current = status
+  }, [status])
 
   if (!application) {
     return (
@@ -57,6 +65,8 @@ export function ClientApplicationPage() {
   const form = application.form
   const draft = isDraft(application)
   const acceptedOffer = application.status === 'signing' || application.status === 'issued' ? application.offer : undefined
+  // Разбор «что мешает» и варианты условий нужны, пока решение не принято; после принятия условий клиенту они уже не нужны.
+  const showAnalysis = ['manual_review', 'need_docs', 'counter_offer', 'declined'].includes(application.status)
   const amount = acceptedOffer?.amount ?? form.amount
   const term = acceptedOffer?.term ?? form.term
 
@@ -97,15 +107,12 @@ export function ClientApplicationPage() {
             {application.status === 'issued' && <IssuedBlock application={application} />}
             {application.status === 'closed' && <ClosedBlock />}
             {application.status === 'declined' && <DeclinedBlock application={application} />}
-            {!draft && <DiagnosisBlock navigator={application.navigator} audience="client" />}
-            {!draft && <CandidatesBlock application={application} />}
+            {showAnalysis && <DiagnosisBlock navigator={application.navigator} audience="client" />}
+            {showAnalysis && <CandidatesBlock application={application} />}
             {!draft && (
               <Card>
                 <SectionTitle>Этапы рассмотрения</SectionTitle>
                 <StageTimeline application={application} />
-                <Caption>
-                  Проверка данных и оценка риска выполняются автоматически. В демо данные компании и оценка — тестовые: источник указан в карточке заявки у сотрудника банка.
-                </Caption>
               </Card>
             )}
           </>

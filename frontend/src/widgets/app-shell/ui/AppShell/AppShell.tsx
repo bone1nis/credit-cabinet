@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { loadCatalog } from '@/entities/application'
 import { Outlet, useLocation, useNavigate } from 'react-router'
@@ -6,7 +7,7 @@ import { Plate } from '@alfalab/core-components-plate'
 import { Tab, Tabs } from '@alfalab/core-components-tabs'
 import { Typography } from '@alfalab/core-components-typography'
 import { useDemoSession } from '@/entities/session'
-import { LoadingSkeleton, Page } from '@/shared/ui'
+import { LoadingSkeleton, Page, useLinkProps } from '@/shared/ui'
 import { DemoBar } from '../DemoBar'
 import './AppShell.scss'
 
@@ -21,6 +22,9 @@ const identity = {
 export function AppShell({ role }: { role: Role }) {
   const navigate = useNavigate()
   const { pathname } = useLocation()
+  const link = useLinkProps()
+  // SPA не сбрасывает прокрутку при смене страницы: новая страница открывается сверху.
+  useEffect(() => { window.scrollTo(0, 0) }, [pathname])
   const who = identity[role]
   const session = useDemoSession(role)
   // Справочник условий грузится после входа и привязан к роли; без него формы не открываются.
@@ -43,12 +47,14 @@ export function AppShell({ role }: { role: Role }) {
 
   return (
     <div className="app-shell__shell">
-      <DemoBar role={role} pathname={pathname} />
+      <DemoBar role={role} />
       <header className="app-shell__top">
         <div className="app-shell__topIn">
-          <Typography.Text view="primary-large" weight="bold" className="app-shell__brand">
-            {who.brand}
-          </Typography.Text>
+          <a className="app-shell__brand" {...link(who.home)}>
+            <Typography.Text view="primary-large" weight="bold">
+              {who.brand}
+            </Typography.Text>
+          </a>
           <nav className="app-shell__nav" aria-label="Разделы">
             <Tabs view="primary" size="m" selectedId="main" onChange={() => void navigate(who.home)}>
               {[<Tab key="main" id="main" title={who.nav} />]}

@@ -13,4 +13,6 @@
 }
 .client-application__done .client-application__dot { background: var(--color-light-status-muted-positive, #d1f1d7); box-shadow: none; color: var(--cabinet-status-text-green); }
 .client-application__current .client-application__dot { background: var(--color-light-accent-secondary); box-shadow: none; color: #fff; }
+.client-application__failed .client-application__dot { background: var(--color-light-status-muted-negative, #fbd9d9); box-shadow: none; color: var(--cabinet-status-text-red); }
+.client-application__failed .client-application__title { color: var(--cabinet-status-text-red); }
 .client-application__attention .client-application__dot { background: var(--color-light-status-muted-attention, #fde6c8); box-shadow: none; color: var(--cabinet-graphic-attention); }

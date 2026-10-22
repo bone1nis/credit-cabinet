@@ -113,12 +113,12 @@ export type StatusTone = 'grey' | 'blue' | 'orange' | 'green' | 'red'
 
 export const statusInfo: Record<ApplicationStatus, { label: string; tone: StatusTone }> = {
   draft: { label: 'Черновик', tone: 'grey' },
-  submitted: { label: 'Подана', tone: 'blue' },
-  completeness: { label: 'Проверка полноты', tone: 'blue' },
+  submitted: { label: 'Подана', tone: 'grey' },
+  completeness: { label: 'Проверка полноты', tone: 'grey' },
   need_docs: { label: 'Нужны данные', tone: 'orange' },
-  enrichment: { label: 'Обогащение', tone: 'blue' },
-  scoring: { label: 'Оценка риска', tone: 'blue' },
-  decision: { label: 'Кредитное решение', tone: 'blue' },
+  enrichment: { label: 'Обогащение', tone: 'grey' },
+  scoring: { label: 'Оценка риска', tone: 'grey' },
+  decision: { label: 'Кредитное решение', tone: 'grey' },
   manual_review: { label: 'Ручная проверка', tone: 'blue' },
   approved: { label: 'Одобрено', tone: 'green' },
   counter_offer: { label: 'Другие условия', tone: 'orange' },
@@ -126,6 +126,22 @@ export const statusInfo: Record<ApplicationStatus, { label: string; tone: Status
   signing: { label: 'Подписание', tone: 'green' },
   issued: { label: 'Выдано', tone: 'green' },
   closed: { label: 'Закрыта', tone: 'grey' },
+}
+
+/** Название шага в истории для записей без собственного текста (автоматические этапы). */
+export const stageEventTitle: Partial<Record<ApplicationStatus, string>> = {
+  submitted: 'Заявка принята банком',
+  completeness: 'Проверка полноты заявки',
+  enrichment: 'Проверка данных компании и кредитной истории',
+  scoring: 'Оценка риска',
+  decision: 'Кредитное решение',
+  manual_review: 'Заявка передана специалисту банка',
+}
+
+export const riskLabel: Record<'low' | 'medium' | 'high', string> = {
+  low: 'Низкий риск',
+  medium: 'Средний риск',
+  high: 'Высокий риск',
 }
 
 export const offerReasons: Record<OfferReason, string> = {

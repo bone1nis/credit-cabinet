@@ -82,6 +82,14 @@ export const fieldLabel = (path: string) => fieldLabels[path] ?? path
 export const visibleObstacles = (navigator: NavigatorDiagnosis | null | undefined) =>
   navigator && navigator.state === 'current' ? navigator.obstacles : []
 
+export const categoryLabel: Record<Obstacle['category'], string> = {
+  data: 'Данные',
+  product: 'Параметры заявки',
+  amount: 'Сумма',
+  debt_load: 'Долговая нагрузка',
+  stop_factor: 'Стоп-фактор',
+}
+
 export const confirmationLabel: Record<Obstacle['confirmation'], string> = {
   confirmed: 'подтверждено',
   unknown: 'не хватает данных',

@@ -48,7 +48,7 @@ test('кандидаты: платёж, общая выплата, перепл�
   await longer.getByText(/График платежей/).click()
   await expect(longer.getByRole('table').getByRole('row')).toHaveCount(4) // заголовок + 3 строки
   await expect(block.getByText(/лучш/i)).toHaveCount(0)
-  await expect(block.getByText(/не предложение банка/)).toBeVisible()
+  await expect(block.getByText(/демонстрационн|не предложение банка/)).toHaveCount(0) // служебных приписок нет
 })
 
 test('кандидаты: известное покрытие и непокрытая часть', async ({ page }) => {
@@ -131,6 +131,11 @@ test('сотрудник видит выбор клиента и условия 
   }
   await open(page, a, `/bank/applications/${a.id}`)
   await expect(page.getByRole('status').filter({ hasText: 'Клиент выбрал вариант' })).toContainText(/3\D?600\D?000/)
+  // текст блока написан для сотрудника, а не для клиента
+  const variants = page.getByRole('region', { name: 'Варианты условий' }).or(page.locator('[aria-label="Варианты условий"]'))
+  await expect(variants.getByText('Проверенные варианты для решения')).toBeVisible()
+  await expect(variants.getByText('Запрошено клиентом')).toBeVisible()
+  await expect(variants.getByText(/на ваших данных|Вы запросили/)).toHaveCount(0)
   await page.getByRole('button', { name: 'Предложить другие условия' }).click()
   const dialog = page.getByRole('dialog')
   await expect(dialog.getByLabel('Сумма', { exact: true })).toHaveValue(/3\D?600\D?000/)

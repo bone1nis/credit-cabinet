@@ -221,7 +221,7 @@ export function DraftEditor({ initial }: { initial: Application }) {
   const activeErrors = errorStep === step ? errors : {}
   const stepProps = { product, form: draft.form, documents: draft.documents, errors: activeErrors, update, setDocument }
   const errorCount = Object.keys(activeErrors).filter((k) => k !== 'formStep' && k !== 'form').length
-  const footError = activeErrors.form ?? (attempted && errorStep === step ? (draft.step === 4 ? 'Загрузите обязательные документы' : errorCount === 1 ? 'Исправьте отмеченное поле' : `Исправьте отмеченные поля: ${errorCount}`) : undefined)
+  const footError = activeErrors.form ?? (attempted && errorStep === step && errorCount > 0 ? (draft.step === 4 ? 'Загрузите обязательные документы' : errorCount === 1 ? 'Исправьте отмеченное поле' : `Исправьте отмеченные поля: ${errorCount}`) : undefined)
   const busy = save.pending || next.pending || submit.pending || changeProduct.pending
   const actionError = save.error ?? next.error ?? submit.error ?? changeProduct.error
 
@@ -264,15 +264,17 @@ export function DraftEditor({ initial }: { initial: Application }) {
           isMarkCompletedSteps={false}
           fullWidth
           checkIsStepDisabled={(n) => n > draft.maxStep}
-          checkIsStepPositive={(n) => progress[n - 1] === 'complete'}
-          checkIsStepWarning={(n) => progress[n - 1] === 'partial'}
+          // Отметки только у уже открытых шагов: подставленные автоматически данные не делают закрытый шаг «пройденным»,
+          // а текущий шаг не помечается предупреждением, пока клиент ничего не отправлял.
+          checkIsStepPositive={(n) => n <= draft.maxStep && n !== draft.step && progress[n - 1] === 'complete'}
+          checkIsStepWarning={(n) => n <= draft.maxStep && n !== draft.step && progress[n - 1] === 'partial'}
           checkIsStepError={(n) => errorStep === n && Object.keys(errors).length > 0}
           onChange={goStep}
         >
           {formSteps.map((title, i) => (
             <span key={title}>
               <span>{title}</span>
-              <span className="sr-only">, {progressLabel[progress[i]]}</span>
+              <span className="sr-only">, {i + 1 > draft.maxStep ? 'пока недоступен' : progressLabel[progress[i]]}</span>
             </span>
           ))}
         </Steps>

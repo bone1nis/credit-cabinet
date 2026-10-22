@@ -1,4 +1,5 @@
 import { CheckmarkMIcon } from '@alfalab/icons-glyph/CheckmarkMIcon'
+import { CrossMIcon } from '@alfalab/icons-glyph/CrossMIcon'
 import { ExclamationCircleMIcon } from '@alfalab/icons-glyph/ExclamationCircleMIcon'
 import { ClockMIcon } from '@alfalab/icons-glyph/ClockMIcon'
 import { Typography } from '@alfalab/core-components-typography'
@@ -59,8 +60,8 @@ export function StageTimeline({ application }: { application: Application }) {
   }
   if (status === 'issued') {
     current = stages.length
-    detail[5] = 'Подписание выполнено (имитация)'
-    detail[6] = 'Выдача выполнена (имитация)'
+    detail[5] = 'Договор подписан'
+    detail[6] = 'Кредит выдан'
   }
   if (status === 'closed') {
     mode = 'closed'
@@ -74,7 +75,7 @@ export function StageTimeline({ application }: { application: Application }) {
   return (
     <ol className="client-application__timeline">
       {stages.map((stage, i) => {
-        let kind: 'done' | 'current' | 'attention' | 'off' | 'todo'
+        let kind: 'done' | 'current' | 'attention' | 'failed' | 'off' | 'todo'
         let state: string
         if (i < current) [kind, state] = ['done', 'Пройдено']
         else if (i === current)
@@ -82,7 +83,7 @@ export function StageTimeline({ application }: { application: Application }) {
             mode === 'attention'
               ? ['attention', 'Нужно ваше действие']
               : mode === 'closed'
-                ? ['off', status === 'declined' ? 'Отказ' : 'Заявка закрыта']
+                ? status === 'declined' ? ['failed', 'Отказ'] : ['off', 'Заявка закрыта']
                 : ['current', 'Сейчас']
         else [kind, state] = ['todo', mode === 'closed' ? 'Не будет' : 'Впереди']
         const text = detail[i] ?? stage.detail
@@ -91,10 +92,11 @@ export function StageTimeline({ application }: { application: Application }) {
             <span className="client-application__dot" aria-hidden>
               {kind === 'done' && <CheckmarkMIcon />}
               {kind === 'attention' && <ExclamationCircleMIcon />}
+              {kind === 'failed' && <CrossMIcon />}
               {kind === 'current' && <ClockMIcon />}
             </span>
             <div>
-              <Typography.Text view="primary-medium" weight="medium" tag="div">
+              <Typography.Text view="primary-medium" weight="medium" tag="div" className="client-application__title">
                 {stage.title}
               </Typography.Text>
               <Caption>

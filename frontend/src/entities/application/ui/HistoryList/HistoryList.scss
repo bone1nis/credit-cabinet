@@ -1,8 +1,18 @@
 @use 'tokens' as *;
 
-.history__history {
-  @include reset-list;
-  display: flex; flex-direction: column; gap: $space-md;
-  li { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
-  li > :last-child { margin-top: $space-2xs; }
+.history__list { @include reset-list; display: flex; flex-direction: column; }
+.history__item {
+  display: flex; gap: $space-sm; position: relative; padding-bottom: $space-md;
+  &:last-child { padding-bottom: 0; }
+  // линия между событиями
+  &:not(:last-child)::before { content: ''; position: absolute; left: 4px; top: 16px; bottom: 0; width: 2px; background: var(--color-light-border-primary); }
 }
+.history__dot {
+  width: 10px; height: 10px; border-radius: $radius-round; flex-shrink: 0; margin-top: 5px;
+  background: var(--color-light-border-secondary);
+  .history__item[data-tone='green'] & { background: var(--cabinet-graphic-positive); }
+  .history__item[data-tone='orange'] & { background: var(--cabinet-graphic-attention); }
+  .history__item[data-tone='red'] & { background: var(--cabinet-status-text-red); }
+}
+.history__body { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.history__meta { display: flex; flex-wrap: wrap; column-gap: 0.25em; }

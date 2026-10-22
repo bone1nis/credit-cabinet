@@ -9,6 +9,7 @@ import {
   products,
   applicationRate,
   requestedPayment,
+  riskLabel,
   type Application,
 } from '@/entities/application'
 import { Caption, Card, Note, SectionTitle } from '@/shared/ui'
@@ -43,14 +44,12 @@ function buildChecks(a: Application): Check[] {
   const withinLimit = load !== null && load <= debtLoadLimit
   const registry = a.enrichment?.registry
   const history = a.enrichment?.creditHistory
-  const stub = a.enrichment?.source === 'stub'
-  const sourceNote = stub ? ' (тестовые данные)' : ''
 
   const company: Check = registry
     ? {
         title: 'ЕГРЮЛ',
-        detail: `Компания ${companyStatusText[registry.status]}, зарегистрирована ${registry.registeredAt.split('-').reverse().join('.')} (${companyAge(registry.registeredAt.split('-').reverse().join('.'))})${sourceNote}`,
-        result: registry.status === 'active' ? (stub ? 'Демо-запись' : 'Пройдена') : 'Внимание',
+        detail: `Компания ${companyStatusText[registry.status]}, зарегистрирована ${registry.registeredAt.split('-').reverse().join('.')} (${companyAge(registry.registeredAt.split('-').reverse().join('.'))})`,
+        result: registry.status === 'active' ? 'Пройдена' : 'Внимание',
         tone: registry.status === 'active' ? 'ok' : 'warn',
       }
     : a.enrichment
@@ -58,8 +57,8 @@ function buildChecks(a: Application): Check[] {
       : form.company?.source === 'registry'
         ? {
             title: 'ЕГРЮЛ',
-            detail: `Демо-запись: компания действующая, зарегистрирована ${form.company.registeredAt} (${companyAge(form.company.registeredAt)})`,
-            result: 'Демо-запись',
+            detail: `Компания действующая, зарегистрирована ${form.company.registeredAt} (${companyAge(form.company.registeredAt)})`,
+            result: 'Пройдена',
             tone: 'ok',
           }
         : { title: 'ЕГРЮЛ', detail: 'Данные введены клиентом вручную, реестр не запрашивался', result: 'Не проверялось', tone: 'none' }
@@ -73,7 +72,7 @@ function buildChecks(a: Application): Check[] {
       : { title: 'Стоп-факторы', detail: 'Не найдены: ликвидация, банкротство, просрочка более 90 дней', result: 'Нет', tone: 'ok' }
     : {
         title: 'Стоп-факторы',
-        detail: 'Ликвидация, банкротство, просрочка более 90 дней, бизнес моложе 3 месяцев — автоматически в демо не проверяются',
+        detail: 'Ликвидация, банкротство, просрочка более 90 дней, бизнес моложе 3 месяцев — не проверялись',
         result: 'Не проверялось',
         tone: 'none',
       }
@@ -81,8 +80,8 @@ function buildChecks(a: Application): Check[] {
   const bureau: Check = history
     ? {
         title: 'Кредитная история (БКИ)',
-        detail: `Действующих кредитов: ${history.activeLoans}, остаток ${rub(history.totalDebt)}, платежи ${rub(history.monthlyPayments)} в месяц; просрочка за год — ${history.maxOverdueDays12m ? `до ${history.maxOverdueDays12m} дн.` : 'нет'}${sourceNote}`,
-        result: history.maxOverdueDays12m > 0 ? 'Были просрочки' : stub ? 'Демо-запись' : 'Пройдена',
+        detail: `Действующих кредитов: ${history.activeLoans}, остаток ${rub(history.totalDebt)}, платежи ${rub(history.monthlyPayments)} в месяц; просрочка за год — ${history.maxOverdueDays12m ? `до ${history.maxOverdueDays12m} дн.` : 'нет'}`,
+        result: history.maxOverdueDays12m > 0 ? 'Были просрочки' : 'Пройдена',
         tone: history.maxOverdueDays12m > 0 ? 'warn' : 'ok',
       }
     : {
@@ -112,13 +111,13 @@ function buildChecks(a: Application): Check[] {
     scoring
       ? {
           title: 'Оценка риска',
-          detail: `${scoring.score} из 100, вероятность дефолта ${percent(scoring.probabilityOfDefault)} · модель ${scoring.modelVersion}${scoring.isStub ? ' (заглушка backend, не ML-модель)' : ''}`,
+          detail: `${scoring.score} из 100, вероятность дефолта ${percent(scoring.probabilityOfDefault)}`,
           result: a.status === 'manual_review' ? 'Ручная проверка' : 'Рассчитана',
           tone: a.status === 'manual_review' ? 'warn' : 'ok',
         }
       : {
           title: 'Оценка риска',
-          detail: 'Скоринговая модель не подключена: оценка не рассчитывалась, решение принимает специалист',
+          detail: 'Оценка не рассчитана, решение принимает специалист',
           result: 'Ручная проверка',
           tone: 'warn',
         },
@@ -156,11 +155,9 @@ export function ChecksCard({ application }: { application: Application }) {
         <div className="row-between">
           <SectionTitle>Оценка риска</SectionTitle>
           {scoring ? (
-            <Status view="muted-alt" color={scoring.isStub ? 'orange' : 'grey'} uppercase={false} className={scoring.isStub ? 'cabinet-status-orange' : 'cabinet-status-grey'}>
-              {scoring.isStub ? 'Заглушка, не ML-модель' : `Модель ${scoring.modelVersion}`}
-            </Status>
+            <Status view="muted-alt" color="grey" uppercase={false} className="cabinet-status-grey">{riskLabel[scoring.riskLevel]}</Status>
           ) : (
-            <Status view="muted-alt" color="grey" uppercase={false} className="cabinet-status-grey">Не подключено</Status>
+            <Status view="muted-alt" color="grey" uppercase={false} className="cabinet-status-grey">Не рассчитана</Status>
           )}
         </div>
         {scoring ? (
@@ -203,7 +200,7 @@ export function ChecksCard({ application }: { application: Application }) {
         ) : (
           <Note title="Скоринг">
             <Typography.Text view="primary-medium" tag="p">
-              Скоринговая модель и правила решения работают на стороне backend. Сейчас оценка не рассчитывается и не имитируется: специалист принимает решение по данным анкеты и проверкам выше.
+              Оценка риска не рассчитана: специалист принимает решение по данным анкеты и проверкам выше.
             </Typography.Text>
           </Note>
         )}

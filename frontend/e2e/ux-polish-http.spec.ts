@@ -1,0 +1,125 @@
+import { catalogFixture, policyFixture } from './fixtures/catalog'
+import { responsiveApplication } from './fixtures/responsive-cabinet'
+import { expect, test, type Page } from '@playwright/test'
+import type { Application } from '../src/entities/application/model/types'
+
+const at = '2026-10-22T10:00:00Z'
+const history = (final: Application['status'], text: string, actor: string): Application['history'] => [
+  { at, actor: 'Клиент', from: null, to: 'draft', text: 'Создан черновик заявки' },
+  { at, actor: 'Клиент', from: 'draft', to: 'submitted', text: 'Заявка отправлена в банк' },
+  { at, actor: 'Система (проверка полноты)', from: 'submitted', to: 'completeness', text: 'Обязательные поля и документы на месте' },
+  { at, actor: 'Система (оценка риска)', from: 'scoring', to: 'decision', text: 'Оценка риска: 71 из 100, средний риск' },
+  { at, actor, from: 'decision', to: final, text },
+]
+const offer = { amount: 2_200_000, term: 24, reason: 'dti' as const, comment: 'Меньшая сумма.', validUntil: '2026-10-29T00:00:00Z', rate: 20, rateBasis: [], pricingVersion: 'test' }
+const app = (status: Application['status'], extra: Partial<Application> = {}): Application => ({
+  ...responsiveApplication(), status, submittedAt: at, ownership: 'client', history: history(status, 'Решение по заявке', 'Система (правила решения)'), ...extra,
+})
+
+async function open(page: Page, application: Application, path: string) {
+  await page.route(/^http:\/\/localhost:\d+\/api\//, async route => {
+    const p = new URL(route.request().url()).pathname
+    if (p.endsWith('/products')) return route.fulfill({ json: catalogFixture })
+    if (p.endsWith('/credit-policy')) return route.fulfill({ json: policyFixture })
+    if (p.endsWith('/auth/login')) return route.fulfill({ json: { accessToken: 't' } })
+    if (p.endsWith('/operations')) return route.fulfill({ json: { id: 'op' } })
+    if (p.includes('/applications/' + application.id)) return route.fulfill({ json: application })
+    return route.fulfill({ json: [application] })
+  })
+  await page.goto(path)
+}
+
+const noise = /имитац|демонстрац|заглушк|stub-rules|аннуитет|\(демо\)|демо-запись/i
+
+for (const [name, status, extra] of [
+  ['на подписании', 'signing', { offer }],
+  ['выдано', 'issued', { offer }],
+  ['ручная проверка', 'manual_review', {}],
+] as const) {
+  test(`клиент: без служебных приписок про демо/имитацию (${name})`, async ({ page }) => {
+    const a = app(status, extra)
+    await open(page, a, `/client/applications/${a.id}`)
+    await expect(page.getByRole('heading', { level: 1 }).or(page.getByText(/Заявка КЗ-/).first())).toBeVisible()
+    await expect(page.locator('main')).not.toContainText(noise)
+  })
+}
+
+test('клиент: после принятия условий нет блоков «Что мешает заявке» и «Варианты условий»', async ({ page }) => {
+  const nav = { revision: 'r1', calculatedAt: at, state: 'current' as const, originalRequestStatus: 'blocked' as const, obstacles: [{ code: 'debt_load_limit', category: 'debt_load' as const, confirmation: 'confirmed' as const, fields: [], period: null, message: 'Нагрузка.' }], candidateState: 'not_evaluated' as const, candidates: [] }
+  const signing = app('signing', { offer, navigator: nav })
+  await open(page, signing, `/client/applications/${signing.id}`)
+  await expect(page.getByRole('region', { name: 'Диагностика заявки' })).toHaveCount(0)
+  const review = app('manual_review', { navigator: nav })
+  await page.unroute(/^http:\/\/localhost:\d+\/api\//)
+  await open(page, review, `/client/applications/${review.id}`)
+  await expect(page.getByRole('region', { name: 'Диагностика заявки' })).toBeVisible()
+})
+
+test('история: у каждого события заголовок и «дата · исполнитель», без цветных плашек; системные этапы клиенту — «Автоматически»', async ({ page }) => {
+  const a = app('declined')
+  await open(page, a, `/client/applications/${a.id}`)
+  const items = page.getByRole('region', { name: 'История заявки' }).getByRole('listitem')
+  await expect(items.first()).toContainText('Отказ') // решение правил: заголовок — исход, исполнитель — «Автоматически»
+  await expect(items.filter({ hasText: 'Автоматически' }).first()).toBeVisible()
+  await expect(page.getByRole('region', { name: 'История заявки' })).not.toContainText(/stub-rules|заглушк|Система \(/)
+  // у каждой строки есть и заголовок, и мета-строка
+  for (const li of await items.all()) await expect(li.locator('.history__meta')).toHaveCount(1)
+})
+
+test('этапы: при отказе оборванный этап — красный с крестиком, следующие «Не будет»', async ({ page }) => {
+  const a = app('declined', { decline: { reasons: ['business_age'], comment: 'Решение.' } })
+  await open(page, a, `/client/applications/${a.id}`)
+  const failed = page.locator('li[data-state="failed"]')
+  await expect(failed).toHaveCount(1)
+  await expect(failed).toContainText('Кредитное решение')
+  await expect(failed).toContainText('Отказ')
+  await expect(page.locator('li[data-state="todo"]').first()).toContainText('Не будет')
+  await expect(page.locator('li[data-state="done"]')).toHaveCount(4)
+})
+
+test('«Параметры заявки»: подпись «Цель» не переносится по буквам', async ({ page }) => {
+  const a = app('manual_review')
+  await open(page, a, `/client/applications/${a.id}`)
+  const dt = page.getByRole('region', { name: 'Параметры заявки' }).locator('dt', { hasText: 'Цель' })
+  const height = await dt.evaluate((el) => el.getBoundingClientRect().height)
+  expect(height).toBeLessThan(26)
+})
+
+test('навигация: «Кредитный кабинет» ведёт на главную роли, смена роли — на очередь/список, а не на ту же заявку', async ({ page }) => {
+  const a = app('manual_review')
+  await open(page, a, `/client/applications/${a.id}`)
+  await page.getByRole('link', { name: /Кредитный кабинет/ }).click()
+  await expect(page).toHaveURL(/\/client$/)
+  await page.goto(`/client/applications/${a.id}`)
+  await page.getByRole('tab', { name: 'Сотрудник банка' }).click()
+  await expect(page).toHaveURL(/\/bank$/)
+  await page.getByRole('tab', { name: 'Клиент' }).click()
+  await expect(page).toHaveURL(/\/client$/)
+})
+
+test('переход на другую страницу открывает её сверху', async ({ page }) => {
+  const a = app('manual_review')
+  await page.setViewportSize({ width: 1100, height: 500 })
+  await open(page, a, `/client/applications/${a.id}`)
+  await page.evaluate(() => window.scrollTo(0, 400))
+  expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(100)
+  await page.getByRole('link', { name: /Кредитный кабинет/ }).click()
+  await expect(page).toHaveURL(/\/client$/)
+  expect(await page.evaluate(() => window.scrollY)).toBe(0)
+})
+
+test('сотрудник: в карточке заявки нет «заглушка/модель stub/демо» — источник данных не вынесен в текст блоков', async ({ page }) => {
+  const a = app('manual_review', {
+    ownership: 'other',
+    scoring: { score: 71, riskLevel: 'medium', probabilityOfDefault: 0.12, factors: [], modelVersion: 'stub-rules-v0', isStub: true, at },
+    enrichment: {
+      registry: { inn: '7701234567', name: 'ООО «Пекарня Восход»', status: 'active', registeredAt: '2021-03-15', director: 'Соколова А. В.', okved: '10.71', okvedName: 'Хлеб', address: 'г. Москва', fnsRevenue12m: 18000000 },
+      creditHistory: { activeLoans: 1, totalDebt: 800000, monthlyPayments: 45000, maxOverdueDays12m: 0, currentOverdueDays: 0 },
+      at, source: 'stub',
+    },
+  })
+  await open(page, a, `/bank/applications/${a.id}`)
+  await expect(page.getByRole('region', { name: 'Оценка риска' })).toBeVisible()
+  await expect(page.locator('main')).not.toContainText(noise)
+  await expect(page.getByRole('region', { name: 'Оценка риска' })).toContainText('Средний риск')
+})

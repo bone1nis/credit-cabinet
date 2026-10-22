@@ -58,7 +58,9 @@ test('диагностика сотруднику: коды, группа и п�
   const a = { ...app(navigator([obstacle('debt_load_limit', 'debt_load', 'Проверка долговой нагрузки не подтверждает запрошенные условия.', ['form.revenue', 'form.payments'])]), 'manual_review'), ownership: 'other' as const }
   await open(page, a, `/bank/applications/${a.id}`)
   const block = page.getByRole('region', { name: 'Диагностика заявки' })
-  await expect(block.getByText('debt_load_limit · debt_load · подтверждено')).toBeVisible()
+  await expect(block.getByText('Группа: Долговая нагрузка · подтверждено')).toBeVisible()
+  await expect(block.getByText(/debt_load/)).toHaveCount(0) // сырые теги не показываются
+  await expect(block.locator('[title="Код проверки: debt_load_limit"]')).toHaveCount(1)
   await expect(block.getByText('Поля: Выручка за 12 месяцев, Платежи по кредитам в месяц')).toBeVisible()
 })
 
@@ -73,5 +75,38 @@ for (const [name, reasons, helps] of [
     await expect(page.getByRole('heading', { name: 'Банк отказал в кредите' })).toBeVisible()
     await expect(page.getByText(/с меньшей суммой или более длинным сроком/)).toHaveCount(helps ? 1 : 0)
     await expect(page.getByText('Подать новую заявку').first()).toBeVisible()
+  })
+}
+
+const systemActor = 'Система (правила решения)'
+const decided = (status: Application['status'], actor: string): Application['history'] => [
+  { at, actor: 'Клиент', from: null, to: 'submitted', text: 'Заявка отправлена в банк' },
+  { at, actor, from: 'decision', to: status, text: 'Решение по заявке' },
+]
+
+for (const [name, actor, bySystem] of [
+  ['правила банка', systemActor, true],
+  ['сотрудник', 'Котова Мария', false],
+] as const) {
+  test(`подпись решения: отказ принят ${name}`, async ({ page }) => {
+    const a = { ...app(navigator([obstacle('confirmed_stop', 'stop_factor', 'Подтверждено ограничение, препятствующее выдаче кредита.')])), history: decided('declined', actor) }
+    await open(page, a, `/client/applications/${a.id}`)
+    await expect(page.getByRole('heading', { name: 'Банк отказал в кредите' })).toBeVisible()
+    await expect(page.getByText('Котова Мария, кредитный аналитик')).toHaveCount(bySystem ? 0 : 1)
+    await expect(page.getByText('Решение по правилам банка · без участия сотрудника')).toHaveCount(bySystem ? 1 : 0)
+    await expect(page.getByText(/Решение принято автоматически, по правилам банка/)).toHaveCount(bySystem ? 1 : 0)
+    await expect(page.getByText(/Решение принял специалист/)).toHaveCount(bySystem ? 0 : 1)
+  })
+
+  test(`подпись решения: встречные условия приняты: ${name}`, async ({ page }) => {
+    const base = app(null, 'counter_offer')
+    const a: Application = {
+      ...base, history: decided('counter_offer', actor),
+      offer: { amount: 2_200_000, term: 24, reason: 'dti', comment: 'Банк предлагает меньшую сумму.', validUntil: '2026-10-29T00:00:00Z', rate: 20, rateBasis: [], pricingVersion: 'test' },
+    }
+    await open(page, a, `/client/applications/${a.id}`)
+    await expect(page.getByText('Банк предлагает другие условия')).toBeVisible()
+    await expect(page.getByText('Котова Мария, кредитный аналитик')).toHaveCount(bySystem ? 0 : 1)
+    await expect(page.getByText('Решение по правилам банка · без участия сотрудника')).toHaveCount(bySystem ? 1 : 0)
   })
 }

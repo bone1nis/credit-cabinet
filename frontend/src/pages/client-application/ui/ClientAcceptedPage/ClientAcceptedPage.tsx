@@ -5,7 +5,7 @@ import { Typography } from '@alfalab/core-components-typography'
 import { CheckmarkMIcon } from '@alfalab/icons-glyph/CheckmarkMIcon'
 import { annuityPayment, applicationRate, useApplication } from '@/entities/application'
 import { dateTime, months, rub } from '@/shared/lib'
-import { Caption, Card, DefList, Money, Note, Page, SectionTitle, useLinkProps } from '@/shared/ui'
+import { Card, DefList, Money, Note, Page, SectionTitle, useLinkProps } from '@/shared/ui'
 import './ClientAcceptedPage.scss'
 
 /** Подтверждение после принятия предложения (К5). */
@@ -56,13 +56,12 @@ export function ClientAcceptedPage() {
         </Note>
         <div>
           <SectionTitle>Что дальше</SectionTitle>
-          <ol className="ul mt8">
+          <ol className="ul mt16">
             <li>Откройте карточку заявки и нажмите «Подписать договор».</li>
-            <li>Сверьте сумму и срок, затем подтвердите демонстрационное подписание.</li>
+            <li>Сверьте сумму и срок, затем подтвердите подписание.</li>
             <li>Заявка перейдёт в статус «Выдано», а результат сохранится в истории.</li>
           </ol>
         </div>
-        <Caption>Подписание и выдача имитируются, реальные деньги не переводятся.</Caption>
         <div className="row-wrap">
           <Button view="primary" size={56} {...link(`/client/applications/${application.id}`)}>
             Перейти к заявке

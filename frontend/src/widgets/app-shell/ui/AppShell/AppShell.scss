@@ -8,7 +8,11 @@
   @extend %bar; padding: 0 $space-2xl; gap: $space-xs $space-2xl;
   @include below($bp-mobile) { padding-left: $space-md; padding-right: $space-md; gap: 0 $space-md; }
 }
-.app-shell__brand { padding: $space-lg 0; @include below($bp-mobile) { padding: $space-md 0; } }
+.app-shell__brand {
+  padding: $space-lg 0; color: inherit; text-decoration: none;
+  @include below($bp-mobile) { padding: $space-md 0; }
+  &:hover { opacity: 0.8; }
+}
 .app-shell__nav { flex: 1 1 auto; }
 .app-shell__who {
   display: flex; flex-direction: column; align-items: flex-end; text-align: right; padding: $space-xs 0;

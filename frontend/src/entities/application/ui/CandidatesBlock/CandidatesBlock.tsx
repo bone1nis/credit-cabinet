@@ -4,7 +4,7 @@ import { Radio } from '@alfalab/core-components-radio'
 import { RadioGroup } from '@alfalab/core-components-radio-group'
 import { Textarea } from '@alfalab/core-components-textarea'
 import { Typography } from '@alfalab/core-components-typography'
-import { Caption, Card, DefList, FieldError, Money, SectionTitle } from '@/shared/ui'
+import { Card, DefList, FieldError, Money, SectionTitle } from '@/shared/ui'
 import { months, rub, useOperation } from '@/shared/lib'
 import { annuityPayment, applicationRate } from '../../model/calc'
 import { applicationCommands } from '../../model/store'
@@ -130,15 +130,18 @@ export function CandidatesBlock({ application, audience = 'client' }: { applicat
     )
   }
   const requestedPayment = annuityPayment(form.amount ?? 0, form.term ?? 0, applicationRate(application, false))
+  const forBank = audience === 'bank'
   return (
     <Card aria-label="Варианты условий">
-      <SectionTitle>Варианты условий</SectionTitle>
+      <SectionTitle>{forBank ? 'Проверенные варианты для решения' : 'Варианты условий'}</SectionTitle>
       <Typography.Text view="primary-medium" tag="p">
-        Эти варианты проходят проверку правил на ваших данных. Чем длиннее срок, тем меньше платёж, но больше переплата.
+        {forBank
+          ? 'Варианты прошли проверку правил на данных заявки. Их можно взять за основу встречного предложения; клиент видит те же расчёты и может выбрать вариант.'
+          : 'Эти варианты проходят проверку правил на ваших данных. Чем длиннее срок, тем меньше платёж, но больше переплата.'}
       </Typography.Text>
       <div className="candidates-block__grid">
         <div className={`candidates-block__card candidates-block__requested`}>
-          <Typography.Text view="primary-medium" color="secondary" weight="medium" tag="div">Вы запросили</Typography.Text>
+          <Typography.Text view="primary-medium" color="secondary" weight="medium" tag="div">{forBank ? 'Запрошено клиентом' : 'Вы запросили'}</Typography.Text>
           <div className={`candidates-block__big nowrap`}>{rub(form.amount ?? 0)}</div>
           <DefList variant="rows" items={[
             { label: 'Срок', value: months(form.term ?? 0) },
@@ -164,7 +167,6 @@ export function CandidatesBlock({ application, audience = 'client' }: { applicat
       </div>
       {navigator.response && <ResponseSummary response={navigator.response} audience={audience} />}
       {audience === 'client' && application.status === 'manual_review' && <ClientActions application={application} candidates={candidates} />}
-      <Caption>Это расчёт по текущим данным, а не предложение банка. Комиссий и обязательных услуг в демонстрационных продуктах нет.</Caption>
     </Card>
   )
 }

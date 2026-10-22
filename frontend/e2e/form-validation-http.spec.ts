@@ -39,6 +39,17 @@ async function setup(page: Page, patch: Partial<Application['form']> = {}, saveR
 
 const next = (page: Page) => page.getByRole('button', { name: 'Далее' })
 
+test('сводка ошибок внизу считает оставшиеся поля и исчезает, а не показывает «: 0»', async ({ page }) => {
+  await setup(page)
+  await next(page).click()
+  await expect(page.getByText('Исправьте отмеченные поля: 4')).toBeVisible()
+  for (const [label, value] of [['Выручка за 12 месяцев', '1000000'], ['Расходы за 12 месяцев', '500000'], ['Остаток долга по кредитам и лизингу', '0']] as const)
+    await page.getByLabel(label, { exact: true }).fill(value)
+  await expect(page.getByText('Исправьте отмеченное поле')).toBeVisible()
+  await page.getByLabel('Платежи по ним в месяц', { exact: true }).fill('0')
+  await expect(page.getByText(/Исправьте отмеченн/)).toHaveCount(0)
+})
+
 test('B02: пустой шаг называет каждое обязательное поле, фокус на первом, исправленное поле очищается отдельно', async ({ page }) => {
   const state = await setup(page)
   await next(page).click()
@@ -87,11 +98,11 @@ test('B02: техническая ошибка не подсвечивает п�
   await expect(page.getByRole('heading', { name: 'Документы' })).toBeVisible()
 })
 
-test('B03: один заполненный показатель — шаг «частично», полный набор — «заполнен»; пустые шаги не помечены', async ({ page }) => {
+test('B03: один заполненный показатель — шаг «частично», полный набор — «заполнен»; недоступные шаги не помечены', async ({ page }) => {
   await setup(page, { revenue: 1000000 })
   const steps = page.getByRole('navigation', { name: 'Шаги заявки' })
   await expect(steps.getByRole('button', { name: /Финансы.*заполнен частично/ })).toBeVisible()
-  await expect(steps.getByRole('button', { name: /Документы.*не начат/ })).toBeVisible()
+  await expect(steps.getByRole('button', { name: /Документы.*пока недоступен/ })).toBeVisible()
   await expect(steps.getByRole('button', { name: /Параметры.*заполнен$/ })).toBeVisible()
 
   await page.getByLabel('Расходы за 12 месяцев', { exact: true }).fill('600000')

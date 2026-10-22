@@ -39,7 +39,7 @@ export function ApplicationDetails({ application }: { application: Application }
         />
         <Caption>
           {Object.keys(form.fromStatement).length
-            ? 'Часть показателей подставлена из выписки (демонстрационные значения) и подтверждена клиентом.'
+            ? 'Часть показателей подставлена из выписки и подтверждена клиентом.'
             : 'Финансовые показатели введены клиентом вручную.'}
         </Caption>
       </Card>
@@ -49,7 +49,7 @@ export function ApplicationDetails({ application }: { application: Application }
           <div className="stack">
             <div className="row-wrap">
               <SectionTitle>Компания</SectionTitle>
-              {grey(company?.source === 'registry' ? 'ЕГРЮЛ · демо-запись' : 'Введено вручную')}
+              {grey(company?.source === 'registry' ? 'Данные ЕГРЮЛ' : 'Введено вручную')}
             </div>
             <DefList
               variant="single"
@@ -73,7 +73,7 @@ export function ApplicationDetails({ application }: { application: Application }
               items={[
                 { label: 'Общий долг', value: money(form.debt) },
                 { label: 'Платежи в месяц', value: money(form.payments) },
-                { label: 'Запрос в БКИ', value: 'Не выполнялся (демо)' },
+                { label: 'Запрос в БКИ', value: 'Не запрашивался' },
               ]}
             />
           </div>

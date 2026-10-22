@@ -6,6 +6,8 @@ export {
   analystDeclineReasons,
   formSteps,
   offerReasons,
+  riskLabel,
+  stageEventTitle,
   productOrder,
   products,
   requestableDocuments,
@@ -25,6 +27,7 @@ export { COMMENT_MIN, splitServerFields, validateDecision, validateStep } from '
 export type { FieldErrors } from './model/validation'
 export { stepProgress } from './model/progress'
 export type { StepProgress } from './model/progress'
+export { decidedBySystem, decisionNoteTitle } from './model/decision-source'
 export { blankForm, createDraft, isDraft, isInProgress, isSystemStage, needsClientAction } from './model/transitions'
 export { applicationCommands, useApplication, useApplications } from './model/store'
 export type {

@@ -71,7 +71,7 @@ export function SummaryAside({
         </div>}
         {quote && <RateBreakdown rate={quote.rate} baseRate={quote.baseRate} adjustments={quote.adjustments} preliminary={!quote.complete} />}
         <Caption>
-          {step === 1 && whatIf.status === 'ready' ? 'Расчёт сервера:' : 'Ориентировочный расчёт:'} аннуитет по ставке {new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 2 }).format(rate * 100)}% годовых. Ставка демонстрационная — итоговые условия будут в решении банка.
+          {step === 1 && whatIf.status === 'ready' ? 'Расчёт сервера:' : 'Ориентировочный расчёт:'} равные ежемесячные платежи по ставке {new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 2 }).format(rate * 100)}% годовых. Итоговые условия определит банк.
         </Caption>
       </Card>
       <Card aria-label="Что понадобится">

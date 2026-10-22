@@ -143,7 +143,7 @@ export function CompanyLookup({ inn, company, errors, onChange }: Props) {
             ]}
           />
           <div className="row-between">
-            <Caption>Источник — ЕГРЮЛ. Демонстрация: показаны тестовые данные, реальный запрос не выполняется.</Caption>
+            <Caption>Источник — ЕГРЮЛ.</Caption>
             <Button view="text" size={40} onClick={startManual}>
               Данные неверны — ввести вручную
             </Button>

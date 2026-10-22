@@ -50,3 +50,21 @@ test('история заявки у клиента не показывает т
   await expect(history.getByText('Заявка отправлена в банк')).toBeVisible()
   await expect(history.getByText(/stub-rules|заглушка|Система/)).toHaveCount(0)
 })
+
+test('шаги формы: недоступный шаг не выглядит пройденным, хотя данные подставлены (скринридер: «пока недоступен»)', async ({ page }) => {
+  const base = responsiveApplication()
+  const app = { ...base, step: 1, maxStep: 1 }
+  await page.route(/^http:\/\/localhost:\d+\/api\//, async route => {
+    const path = new URL(route.request().url()).pathname
+    if (path.endsWith('/products')) return route.fulfill({ json: catalogFixture })
+    if (path.endsWith('/credit-policy')) return route.fulfill({ json: policyFixture })
+    if (path.endsWith('/auth/login')) return route.fulfill({ json: { accessToken: 't' } })
+    if (path.endsWith('/operations')) return route.fulfill({ json: { id: 'op' } })
+    if (path.includes('/applications/' + base.id)) return route.fulfill({ json: app })
+    return route.fulfill({ json: [app] })
+  })
+  await page.goto(`/client/applications/${base.id}/edit?step=1`)
+  const steps = page.getByRole('navigation', { name: 'Шаги заявки' })
+  await expect(steps.getByRole('button', { name: /Компания.*пока недоступен/ })).toBeVisible()
+  await expect(steps.getByRole('button', { name: /Компания.*заполнен$/ })).toHaveCount(0)
+})

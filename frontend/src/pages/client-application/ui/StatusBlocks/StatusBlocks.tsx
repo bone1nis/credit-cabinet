@@ -8,6 +8,8 @@ import {
   applicationRate,
   RateBreakdown,
   applicationCommands,
+  decidedBySystem,
+  decisionNoteTitle,
   debtLoad,
   declineReasons,
   offerReasons,
@@ -43,15 +45,13 @@ export function ProcessingBlock({ application }: { application: Application }) {
     <Block eyebrow="Что сейчас происходит" title="Проверяем заявку">
       <Typography.Text view="primary-large" tag="p">
         Автоматические проверки идут прямо сейчас: полнота заявки, данные компании и кредитная история, оценка риска. Обычно это занимает несколько секунд.
+        Статус на этой странице обновится сам, заявка не потеряется.
       </Typography.Text>
       {processing && (
         <Plate view="attention" rounded title="Задержка на стороне банка">
           {processing.message}
         </Plate>
       )}
-      <Note title="Что делать дальше">
-        <Typography.Text view="primary-large" tag="p">Ничего делать не нужно. Статус на этой странице обновится сам, заявка не потеряется.</Typography.Text>
-      </Note>
     </Block>
   )
 }
@@ -60,11 +60,8 @@ export function ReviewBlock() {
   return (
     <Block eyebrow="Что сейчас происходит" title="Заявку рассматривает специалист банка">
       <Typography.Text view="primary-large" tag="p">
-        Заявка передана специалисту. Он проверит сведения и документы и подготовит решение. В демонстрации его работу можно выполнить в роли «Сотрудник банка».
+        Заявка передана специалисту. Он проверит сведения и документы и подготовит решение. Ничего делать не нужно — решение появится на этой странице и в списке заявок.
       </Typography.Text>
-      <Note title="Что делать дальше">
-        <Typography.Text view="primary-large" tag="p">Ничего делать не нужно. Решение появится на этой странице и в списке заявок.</Typography.Text>
-      </Note>
     </Block>
   )
 }
@@ -184,7 +181,7 @@ export function OfferBlock({ application, onAccepted }: { application: Applicati
         </div>
       )}
 
-      <Note title="Комментарий специалиста · Котова Мария, кредитный аналитик">
+      <Note title={decisionNoteTitle(application)}>
         <Typography.Text view="primary-large" tag="p">«{offer.comment}»</Typography.Text>
       </Note>
 
@@ -197,7 +194,7 @@ export function OfferBlock({ application, onAccepted }: { application: Applicati
               {diffTerm > 0 ? `, срок длиннее на ${months(diffTerm)}.` : '.'}
             </li>
             <li>Сумма меньше на {rub(diffAmount)} — эту часть нужно будет оплатить из собственных средств.</li>
-            <li>Ставка в расчёте та же — {Math.round(product.rate * 100)}% годовых (демонстрационная).</li>
+            <li>Ставка в расчёте та же — {Math.round(product.rate * 100)}% годовых.</li>
           </ul>
         </div>
       )}
@@ -216,22 +213,20 @@ export function SigningBlock({ application }: { application: Application }) {
   return (
     <>
       <Block eyebrow="Нужно ваше действие" title="Подписание договора">
-        {offer && <Typography.Text view="primary-large" tag="p">Вы приняли предложение на {rub(offer.amount)} на {months(offer.term)}.</Typography.Text>}
-        <Note title="Что делать дальше">
-          <Typography.Text view="primary-large" tag="p">Подтвердите подписание, чтобы завершить демонстрацию выдачей кредита.</Typography.Text>
-        </Note>
-        <Caption>Подписание и зачисление денег имитируются. Юридический договор и реальный перевод не создаются.</Caption>
+        <Typography.Text view="primary-large" tag="p">
+          {offer ? `Вы приняли предложение на ${rub(offer.amount)} на ${months(offer.term)}. ` : ''}Подтвердите подписание, чтобы получить кредит.
+        </Typography.Text>
         <div><Button view="accent" size={56} onClick={() => setOpen(true)}>Подписать договор</Button></div>
       </Block>
       <Modal open={open} onClose={() => !sign.pending && setOpen(false)} size={500}>
-        <Modal.Header hasCloser title="Подписать договор в демо?" />
+        <Modal.Header hasCloser title="Подписать договор?" />
         <Modal.Content>
           <div className="stack">
             {offer && <DefList variant="rows" items={[
               { label: 'Сумма кредита', value: <Money>{rub(offer.amount)}</Money> },
               { label: 'Срок', value: months(offer.term) },
             ]} />}
-            <Typography.Text view="primary-medium">После подтверждения заявка перейдёт в статус «Выдано». Подпись и перевод денег — имитация.</Typography.Text>
+            <Typography.Text view="primary-medium">После подтверждения заявка перейдёт в статус «Выдано».</Typography.Text>
             <FieldError>{sign.error ?? undefined}</FieldError>
           </div>
         </Modal.Content>
@@ -248,11 +243,10 @@ export function IssuedBlock({ application }: { application: Application }) {
   const link = useLinkProps()
   const offer = application.offer
   return (
-    <Block eyebrow="Сценарий завершён" title="Кредит выдан">
-      {offer && <Typography.Text view="primary-large" tag="p">{rub(offer.amount)} на {months(offer.term)} — по принятым вами условиям.</Typography.Text>}
-      <Note title="Подписание и выдача — имитация">
-        <Typography.Text view="primary-large" tag="p">Демонстрационный договор подписан, выдача отмечена в истории заявки. Реальные деньги не переводились.</Typography.Text>
-      </Note>
+    <Block eyebrow="Готово" title="Кредит выдан">
+      <Typography.Text view="primary-large" tag="p">
+        {offer ? `${rub(offer.amount)} на ${months(offer.term)} — по принятым вами условиям. ` : ''}Договор подписан, выдача отмечена в истории заявки.
+      </Typography.Text>
       <div><Button view="primary" size={56} {...link('/client')}>Все заявки</Button></div>
     </Block>
   )
@@ -282,7 +276,9 @@ export function DeclinedBlock({ application }: { application: Application }) {
   return (
     <Block eyebrow="Решение банка" title="Банк отказал в кредите">
       <Typography.Text view="primary-large" tag="p">
-        По этой заявке банк не может выдать кредит. Решение принял специалист; подробности — ниже.
+        {decidedBySystem(application)
+          ? 'По этой заявке банк не может выдать кредит. Решение принято автоматически, по правилам банка; подробности — ниже.'
+          : 'По этой заявке банк не может выдать кредит. Решение принял специалист; подробности — ниже.'}
       </Typography.Text>
       {decline && (
         <>
@@ -294,7 +290,7 @@ export function DeclinedBlock({ application }: { application: Application }) {
               ))}
             </ul>
           </div>
-          <Note title="Комментарий специалиста · Котова Мария, кредитный аналитик">
+          <Note title={decisionNoteTitle(application)}>
             <Typography.Text view="primary-large" tag="p">«{decline.comment}»</Typography.Text>
           </Note>
         </>

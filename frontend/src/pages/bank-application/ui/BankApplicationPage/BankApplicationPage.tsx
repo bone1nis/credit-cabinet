@@ -16,6 +16,7 @@ import {
   requestedPayment,
   debtLoad,
   useApplication,
+  riskLabel,
 } from '@/entities/application'
 import { DecisionPanel } from '@/features/bank-decision'
 import { dateTime, months, percent, rub } from '@/shared/lib'
@@ -91,7 +92,7 @@ export function BankApplicationPage() {
         <Kpi
           title="Оценка риска"
           value={application.scoring ? `${application.scoring.score} из 100` : 'Не рассчитана'}
-          sub={application.scoring ? `Модель ${application.scoring.modelVersion}${application.scoring.isStub ? ' (заглушка)' : ''}` : 'Скоринговая модель не подключена'}
+          sub={application.scoring ? riskLabel[application.scoring.riskLevel] : 'Решение принимает специалист'}
         />
         <Kpi title="Долговая нагрузка" value={percent(load)} sub={`Платежи к чистому потоку, ориентир до ${Math.round(debtLoadLimit * 100)}%`} />
         <Kpi title="Сумма к выручке" value={percent(amountToRevenue(form))} sub={`Выручка за 12 мес. ${form.revenue !== null ? rub(form.revenue) : '—'}`} />
