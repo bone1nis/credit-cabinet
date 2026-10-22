@@ -28,25 +28,27 @@ export function ClientResponseBlock({ application, onRefresh }: { application: A
         </Typography.Text>
         {inReview && <span className="client-response__tag">Ждёт вашего решения</span>}
       </div>
-      {response.kind === 'select' ? (
-        <>
-          <div className="client-response__big nowrap">{rub(response.amount ?? 0)} на {months(response.term ?? 0)}</div>
-          {candidate && <div>Платёж ≈ {rub(Math.round(candidate.regularPayment))} в месяц · ставка {Math.round(candidate.annualRate * 1000) / 10}% · переплата {rub(Math.round(candidate.interestTotal))}</div>}
-        </>
-      ) : (
-        <div className="client-response__big">{notSuitableReasons[response.reason ?? 'other']}</div>
-      )}
-      {response.comment && <div className="client-response__comment">«{response.comment}»</div>}
+      <div className="client-response__row">
+        <div className="client-response__facts">
+          {response.kind === 'select' ? (
+            <>
+              <div className="client-response__big nowrap">{rub(response.amount ?? 0)} на {months(response.term ?? 0)}</div>
+              {candidate && <div>Платёж ≈ {rub(Math.round(candidate.regularPayment))} в месяц · ставка {Math.round(candidate.annualRate * 1000) / 10}% · переплата {rub(Math.round(candidate.interestTotal))}</div>}
+            </>
+          ) : (
+            <div className="client-response__big">{notSuitableReasons[response.reason ?? 'other']}</div>
+          )}
+          {response.comment && <div className="client-response__comment">«{response.comment}»</div>}
+        </div>
+        {inReview && response.kind === 'select' && (
+          <Button view="accent" size={48} onClick={() => setOpen(true)}>Предложить выбранные клиентом условия</Button>
+        )}
+      </div>
       <Caption>
         {response.kind === 'select'
           ? 'Это запрос рассмотрения, а не принятие предложения. Условия формируете вы, сервер перепроверит их по правилам банка.'
           : 'Условия не подставляются: ни один из проверенных вариантов клиенту не подошёл. Решение и комментарий — за вами.'}
       </Caption>
-      {inReview && response.kind === 'select' && (
-        <div>
-          <Button view="accent" size={48} onClick={() => setOpen(true)}>Предложить выбранные клиентом условия</Button>
-        </div>
-      )}
       {open && <CounterOfferDialog application={application} draft={application.aiDraft ?? null} onClose={() => setOpen(false)} onRefresh={onRefresh} />}
     </Card>
   )

@@ -88,7 +88,7 @@ test('«Параметры заявки»: подпись «Цель» не пе
 test('навигация: «Кредитный кабинет» ведёт на главную роли, смена роли — на очередь/список, а не на ту же заявку', async ({ page }) => {
   const a = app('manual_review')
   await open(page, a, `/client/applications/${a.id}`)
-  await page.getByRole('link', { name: /Альфа.Навигатор/ }).click()
+  await page.getByRole('link', { name: /Кредитный кабинет/ }).click()
   await expect(page).toHaveURL(/\/client$/)
   await page.goto(`/client/applications/${a.id}`)
   await page.getByRole('tab', { name: 'Сотрудник банка' }).click()
@@ -103,7 +103,7 @@ test('переход на другую страницу открывает её 
   await open(page, a, `/client/applications/${a.id}`)
   await page.evaluate(() => window.scrollTo(0, 400))
   expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(100)
-  await page.getByRole('link', { name: /Альфа.Навигатор/ }).click()
+  await page.getByRole('link', { name: /Кредитный кабинет/ }).click()
   await expect(page).toHaveURL(/\/client$/)
   expect(await page.evaluate(() => window.scrollY)).toBe(0)
 })

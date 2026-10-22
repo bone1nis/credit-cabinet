@@ -18,30 +18,6 @@ async function mock(page: Page, client: unknown[]) {
   })
 }
 
-test('шапка: название и знак продукта, компания и роль; нет лишней навигации; вкладка называется по продукту', async ({ page }) => {
-  await mock(page, [])
-  await page.goto('/client')
-  await expect(page).toHaveTitle('Альфа.Навигатор')
-  const header = page.getByRole('banner')
-  await expect(header.getByRole('link', { name: /Альфа.Навигатор/ })).toBeVisible()
-  await expect(header).toContainText('Кабинет предпринимателя')
-  await expect(header).toContainText('ООО «Пекарня Восход»')
-  await expect(header).toContainText('Соколова Анна, генеральный директор')
-  await expect(page.getByRole('navigation', { name: 'Разделы' })).toHaveCount(0)
-  await page.getByRole('tab', { name: 'Сотрудник банка' }).click()
-  await expect(header).toContainText('Рабочее место сотрудника банка')
-  await expect(header).toContainText('Котова Мария')
-})
-
-test('демо-переключатель вынесен из шапки продукта в отдельную панель, помечена как демо', async ({ page }) => {
-  await mock(page, [])
-  await page.goto('/client')
-  const demo = page.getByRole('region', { name: 'Демонстрационная панель' })
-  await expect(demo).toContainText('Демо')
-  await expect(demo.getByRole('tab', { name: 'Клиент' })).toBeVisible()
-  await expect(page.getByRole('banner').getByRole('tab')).toHaveCount(0)
-})
-
 test('главная без заявок: ценность и четыре шага видны сразу, одно главное действие', async ({ page }) => {
   await mock(page, [])
   await page.goto('/client')
@@ -67,12 +43,10 @@ test('главная с заявками: схема в одну строку, �
   await expect(page.getByRole('link', { name: 'Подать заявку', exact: true })).toHaveCount(1)
 })
 
-test('мобильная ширина 390: шапка в одну строку, без горизонтальной прокрутки', async ({ page }) => {
+test('мобильная ширина 390: главная без горизонтальной прокрутки', async ({ page }) => {
   await mock(page, [needsAction])
   await page.setViewportSize({ width: 390, height: 800 })
   await page.goto('/client')
   await expect(page.getByTestId('application-row').first()).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1)
-  const box = await page.getByRole('banner').boundingBox()
-  expect(box!.height).toBeLessThan(70)
 })

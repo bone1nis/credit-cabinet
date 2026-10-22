@@ -106,7 +106,7 @@ export function BankApplicationPage() {
           <>
             <Card aria-label="Этапы рассмотрения">
               <SectionTitle>Этапы рассмотрения</SectionTitle>
-              <StageTimeline application={application} audience="bank" />
+              <StageTimeline application={application} audience="bank" layout="row" />
             </Card>
             <ChecksCard application={application} />
             <DiagnosisBlock navigator={application.navigator} audience="bank" />

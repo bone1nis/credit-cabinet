@@ -160,7 +160,8 @@ test('сотрудник видит выбор клиента и условия 
     navigator: { ...base.navigator!, response: { at, kind: 'select', candidateId: 'r1:longer_term', amount: 3600000, term: 48, reason: null, comment: 'Подходит' } },
   }
   await open(page, a, `/bank/applications/${a.id}`)
-  await expect(page.getByRole('status').filter({ hasText: 'Клиент выбрал вариант' })).toContainText(/3\D?600\D?000/)
+  await expect(page.getByRole('region', { name: 'Ответ клиента' })).toContainText(/3\D?600\D?000/)
+  await expect(page.getByText(/Клиент выбрал/)).toHaveCount(1) // ответ клиента показан один раз: заметным блоком вверху, без повтора ниже
   // текст блока написан для сотрудника, а не для клиента
   const variants = page.getByRole('region', { name: 'Варианты условий' }).or(page.locator('[aria-label="Варианты условий"]'))
   await expect(variants.getByText('Проверенные варианты для решения')).toBeVisible()

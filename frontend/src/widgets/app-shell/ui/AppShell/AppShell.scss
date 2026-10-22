@@ -5,27 +5,16 @@
 .app-shell__shell { min-height: 100vh; background: var(--color-light-base-bg-secondary); }
 .app-shell__top { @extend %surface; }
 .app-shell__topIn {
-  @extend %bar; justify-content: space-between; padding: $space-sm $space-2xl; gap: $space-xs $space-xl;
-  @include below($bp-mobile) { padding: $space-xs $space-md; gap: $space-xs $space-md; }
+  @extend %bar; padding: 0 $space-2xl; gap: $space-xs $space-2xl;
+  @include below($bp-mobile) { padding-left: $space-md; padding-right: $space-md; gap: 0 $space-md; }
 }
 .app-shell__brand {
-  display: flex; align-items: center; gap: $space-sm; min-width: 0; color: inherit; text-decoration: none;
-  &:hover { opacity: 0.85; }
+  padding: $space-lg 0; color: inherit; text-decoration: none;
+  @include below($bp-mobile) { padding: $space-md 0; }
+  &:hover { opacity: 0.8; }
 }
-.app-shell__brandText, .app-shell__whoText { display: flex; flex-direction: column; min-width: 0; }
-.app-shell__brandName { line-height: 20px; white-space: nowrap; }
-.app-shell__tagline { line-height: 16px; }
-.app-shell__who { display: flex; align-items: center; gap: $space-sm; min-width: 0; text-align: right; }
-.app-shell__whoText { align-items: flex-end; }
-.app-shell__avatar {
-  flex: none; width: 36px; height: 36px; border-radius: $radius-round; display: flex; align-items: center; justify-content: center;
-  background: var(--color-light-base-bg-secondary); box-shadow: inset 0 0 0 1px var(--color-light-border-primary);
-  font-size: 13px; font-weight: 600; color: var(--cabinet-text-secondary);
-}
-@include below($bp-mobile) {
-  .app-shell__topIn { flex-wrap: nowrap; }
-  .app-shell__brand { flex: 0 0 auto; }
-  .app-shell__who { flex: 0 1 auto; }
-  .app-shell__tagline, .app-shell__whoSub, .app-shell__avatar { display: none; }
-  .app-shell__whoName { display: block; max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.app-shell__nav { flex: 1 1 auto; }
+.app-shell__who {
+  display: flex; flex-direction: column; align-items: flex-end; text-align: right; padding: $space-xs 0;
+  @include below($bp-mobile) { align-items: flex-start; text-align: left; flex-basis: 100%; padding: $space-xs 0 $space-sm; }
 }

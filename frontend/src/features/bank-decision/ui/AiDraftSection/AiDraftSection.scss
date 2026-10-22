@@ -5,3 +5,8 @@
   background: var(--color-light-base-bg-secondary);
   .ul { margin-top: $space-2xs; }
 }
+
+.decision__more {
+  summary { cursor: pointer; font-weight: 500; font-size: 14px; line-height: 20px; margin-bottom: $space-xs; }
+  > * + * { margin-top: $space-xs; }
+}

@@ -1,25 +1,26 @@
 import { useEffect } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { loadCatalog } from '@/entities/application'
-import { Outlet, useLocation } from 'react-router'
+import { Outlet, useLocation, useNavigate } from 'react-router'
 import { Button } from '@alfalab/core-components-button'
 import { Plate } from '@alfalab/core-components-plate'
+import { Tab, Tabs } from '@alfalab/core-components-tabs'
 import { Typography } from '@alfalab/core-components-typography'
 import { useDemoSession } from '@/entities/session'
 import { LoadingSkeleton, Page, useLinkProps } from '@/shared/ui'
-import { BrandMark } from '../BrandMark'
 import { DemoBar } from '../DemoBar'
 import './AppShell.scss'
 
 export type Role = 'client' | 'bank'
 
 const identity = {
-  client: { tagline: 'Кабинет предпринимателя', home: '/client', initials: 'ПВ', name: 'ООО «Пекарня Восход»', sub: 'Соколова Анна, генеральный директор' },
-  bank: { tagline: 'Рабочее место сотрудника банка', home: '/bank', initials: 'КМ', name: 'Котова Мария', sub: 'Кредитный аналитик' },
+  client: { brand: 'Кредитный кабинет', nav: 'Заявки', home: '/client', name: 'ООО «Пекарня Восход»', sub: 'Соколова Анна, генеральный директор' },
+  bank: { brand: 'Кредитный кабинет · Банк', nav: 'Очередь заявок', home: '/bank', name: 'Котова Мария', sub: 'Кредитный аналитик' },
 } as const
 
 /** Пользователь уже в кабинете. Демо-панель выбирает тестовую сессию, доступ к API проверяет backend. */
 export function AppShell({ role }: { role: Role }) {
+  const navigate = useNavigate()
   const { pathname } = useLocation()
   const link = useLinkProps()
   // SPA не сбрасывает прокрутку при смене страницы: новая страница открывается сверху.
@@ -49,19 +50,23 @@ export function AppShell({ role }: { role: Role }) {
       <DemoBar role={role} />
       <header className="app-shell__top">
         <div className="app-shell__topIn">
-          <a className="app-shell__brand" {...link(who.home)} aria-label={`Альфа.Навигатор — ${who.tagline}, на главную`}>
-            <BrandMark />
-            <span className="app-shell__brandText">
-              <Typography.Text view="primary-large" weight="bold" className="app-shell__brandName">Альфа.Навигатор</Typography.Text>
-              <Typography.Text view="primary-small" color="secondary" className="app-shell__tagline">{who.tagline}</Typography.Text>
-            </span>
+          <a className="app-shell__brand" {...link(who.home)}>
+            <Typography.Text view="primary-large" weight="bold">
+              {who.brand}
+            </Typography.Text>
           </a>
+          <nav className="app-shell__nav" aria-label="Разделы">
+            <Tabs view="primary" size="m" selectedId="main" onChange={() => void navigate(who.home)}>
+              {[<Tab key="main" id="main" title={who.nav} />]}
+            </Tabs>
+          </nav>
           <div className="app-shell__who">
-            <span className="app-shell__avatar" aria-hidden>{who.initials}</span>
-            <span className="app-shell__whoText">
-              <Typography.Text view="primary-small" weight="medium" className="app-shell__whoName">{who.name}</Typography.Text>
-              <Typography.Text view="primary-small" color="secondary" className="app-shell__whoSub">{who.sub}</Typography.Text>
-            </span>
+            <Typography.Text view="primary-small" weight="medium">
+              {who.name}
+            </Typography.Text>
+            <Typography.Text view="primary-small" color="secondary">
+              {who.sub}
+            </Typography.Text>
           </div>
         </div>
       </header>

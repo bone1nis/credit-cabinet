@@ -48,3 +48,4 @@
 
 # Локальные настройки Claude Code (разрешения), не для репозитория.
 /.claude/
+/docs/defense-summary.md

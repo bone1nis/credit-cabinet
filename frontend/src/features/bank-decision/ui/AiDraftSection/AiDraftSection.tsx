@@ -90,8 +90,13 @@ export function AiDraftSection({ application, onUse }: { application: Applicatio
       <Note title="Текст клиенту">
         <Typography.Text view="primary-small" tag="p">«{draft.commentForClient}»</Typography.Text>
       </Note>
-      <List title="Почему" items={draft.rationale} />
-      <List title="Риски" items={draft.risks} />
+      {(draft.rationale.length > 0 || draft.risks.length > 0) && (
+        <details className="decision__more">
+          <summary>Почему и какие риски</summary>
+          <List title="Почему" items={draft.rationale} />
+          <List title="Риски" items={draft.risks} />
+        </details>
+      )}
       <List title="Проверьте вручную" items={draft.verify} />
       <Button view="primary" size={40} block onClick={() => onUse(dialogOf[draft.recommendation])}>
         Использовать черновик

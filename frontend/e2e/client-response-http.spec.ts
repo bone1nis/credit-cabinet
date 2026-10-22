@@ -128,3 +128,40 @@ test('БКИ: обогащения ещё не было — честно «ещ�
   await expect(details).toContainText('Со слов клиента')
   await expect(details).toContainText('Ещё не запрашивались')
 })
+
+test('карточка сотрудника: шкала этапов в одну строку на широком экране, кнопка ответа рядом с условиями клиента', async ({ page }) => {
+  const a = app({})
+  await page.setViewportSize({ width: 1280, height: 900 })
+  await open(page, a, `/bank/applications/${a.id}`)
+  const items = page.getByRole('list', { name: 'Этапы рассмотрения заявки' }).getByRole('listitem')
+  await expect(items).toHaveCount(7)
+  const first = (await items.nth(0).boundingBox())!
+  const last = (await items.nth(6).boundingBox())!
+  expect(Math.abs(first.y - last.y)).toBeLessThan(4) // этапы в одной строке
+  const block = page.getByRole('region', { name: 'Ответ клиента' })
+  expect((await block.boundingBox())!.height).toBeLessThan(230)
+  const button = (await block.getByRole('button', { name: 'Предложить выбранные клиентом условия' }).boundingBox())!
+  const amount = (await block.getByText(/2\D?900\D?000/).first().boundingBox())!
+  expect(Math.abs(button.y - amount.y)).toBeLessThan(80) // кнопка рядом, а не под текстом
+})
+
+test('карточка сотрудника: на узкой колонке шкала этапов идёт столбцом без горизонтальной прокрутки', async ({ page }) => {
+  const a = app({})
+  await page.setViewportSize({ width: 390, height: 900 })
+  await open(page, a, `/bank/applications/${a.id}`)
+  const items = page.getByRole('list', { name: 'Этапы рассмотрения заявки' }).getByRole('listitem')
+  const first = (await items.nth(0).boundingBox())!
+  const last = (await items.nth(6).boundingBox())!
+  expect(last.y).toBeGreaterThan(first.y + 100)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1)
+})
+
+test('карточка сотрудника: «почему и риски» черновика свёрнуты, «проверьте вручную» остаётся видимым', async ({ page }) => {
+  const a = app({ aiDraft: { ...draft, rationale: ['Правило сработало'], risks: ['Риск нагрузки'], verify: ['Сверьте выручку'] } })
+  await open(page, a, `/bank/applications/${a.id}`)
+  await expect(page.getByText('Сверьте выручку')).toBeVisible()
+  await expect(page.getByText('Правило сработало')).toBeHidden()
+  await page.getByText('Почему и какие риски').click()
+  await expect(page.getByText('Правило сработало')).toBeVisible()
+  await expect(page.getByText('Риск нагрузки')).toBeVisible()
+})
