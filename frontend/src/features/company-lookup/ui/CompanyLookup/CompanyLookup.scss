@@ -1,0 +1,6 @@
+@use 'tokens' as *;
+
+.company-lookup__inn { display: flex; flex-wrap: wrap; gap: $space-sm; align-items: flex-start; }
+.company-lookup__field { flex: 1 1 280px; }
+.company-lookup__skeleton { height: 88px; border-radius: $radius-xs; }
+.company-lookup__card { display: flex; flex-direction: column; gap: $space-md; padding: $space-lg; border-radius: $radius-sm; background: var(--color-light-base-bg-secondary); }

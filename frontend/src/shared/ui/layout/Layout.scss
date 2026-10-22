@@ -1,0 +1,62 @@
+@use 'tokens' as *;
+
+.layout__page {
+  max-width: $content-max;
+  margin: 0 auto;
+  padding: $space-xl $space-2xl 96px;
+  @include below($bp-mobile) { padding: $space-md $space-md 72px; }
+}
+
+// Длинные названия компании и файлов не задают минимальную ширину колонке.
+%shrinkable { min-width: 0; overflow-wrap: break-word; }
+
+.layout__head {
+  display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between;
+  gap: $space-md $space-xl; margin-bottom: $space-xl;
+  > * { @extend %shrinkable; }
+}
+.layout__headSub { margin-top: $space-xs; }
+.layout__headTitle { display: flex; flex-wrap: wrap; align-items: center; gap: $space-xs $space-md; }
+
+.layout__cols { display: flex; flex-wrap: wrap; gap: $space-xl; align-items: flex-start; }
+.layout__colsMain { flex: 999 1 600px; min-width: 0; display: flex; flex-direction: column; gap: $space-xl; }
+.layout__colsAside { flex: 1 1 340px; min-width: 0; display: flex; flex-direction: column; gap: $space-xl; }
+
+.layout__card {
+  background: var(--color-light-base-bg-primary);
+  border-radius: $radius-md;
+  padding: $space-xl 28px;
+  display: flex; flex-direction: column; gap: $space-md;
+  @include below($bp-mobile) { padding: $space-lg $space-md; }
+  > * { @extend %shrinkable; }
+}
+.layout__flush { padding: 0; gap: 0; overflow: hidden; }
+.layout__center { align-items: center; text-align: center; padding: 56px $space-xl; }
+
+.layout__deflist {
+  margin: 0;
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: $space-sm $space-xl;
+  @include below($bp-mobile) { grid-template-columns: minmax(0, 1fr); }
+  > div, dt, dd { @extend %shrinkable; }
+  dt { @include text($text-sm); color: var(--cabinet-text-secondary); }
+  dd { margin: 2px 0 0; @include text($text-md); }
+}
+.layout__single { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.layout__rows {
+  > div { display: flex; justify-content: space-between; align-items: baseline; gap: $space-md; }
+  dd { margin: 0; text-align: right; font-weight: 500; }
+  @include below($bp-phone) {
+    > div { flex-wrap: wrap; gap: 2px $space-sm; }
+    dd { max-width: 100%; }
+  }
+}
+
+.layout__note {
+  padding: $space-md $space-lg; border-radius: $radius-sm;
+  background: var(--color-light-base-bg-secondary);
+  display: flex; flex-direction: column; gap: $space-2xs;
+  > * { @extend %shrinkable; }
+}
+.layout__calc { padding: $space-sm $space-md; @include text($text-sm); }
+
+.layout__fieldError { margin-top: 6px; @include text($text-sm); color: var(--cabinet-text-negative); }

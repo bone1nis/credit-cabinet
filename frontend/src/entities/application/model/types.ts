@@ -71,6 +71,10 @@ export interface ApplicationForm {
   /** Какие показатели подставлены из выписки (демо). */
   fromStatement: Partial<Record<'revenue' | 'expenses' | 'payments', true>>
   consent: boolean
+  /** Полная стоимость покупки (необязательно); null — неизвестно, не ноль. Нужна для расчёта покрытия. */
+  purchaseCost?: number | null
+  /** Собственные средства, выделенные на эту покупку (необязательно); null — неизвестно, не ноль. */
+  ownFunds?: number | null
 }
 
 /** Фактор ставки: delta — изменение годовой ставки долей (0.01 = +1 п. п.). */
@@ -247,7 +251,65 @@ export interface CommandMeta {
   operationId: string
 }
 
-/** Сохранённая диагностика исходного запроса; кандидаты пока не рассчитываются. */
+export interface ScheduleRow {
+  number: number
+  payment: number
+  principal: number
+  interest: number
+  balance: number
+}
+
+/** Покрытие задачи: known=false — стоимость покупки или свои средства неизвестны (это не ноль). */
+export interface Coverage {
+  known: boolean
+  reason: string | null
+  purchaseCost: number | null
+  ownFunds: number | null
+  available: number | null
+  uncovered: number | null
+}
+
+/** Расчётный кандидат: прошёл все правила на текущих данных; это не оффер банка. */
+export interface NavigatorCandidate {
+  candidateId: string
+  kind: 'lower_amount' | 'longer_term'
+  amount: number
+  term: number
+  annualRate: number
+  reviewMode: 'analyst'
+  regularPayment: number
+  lastPayment: number
+  totalRepayment: number
+  interestTotal: number
+  mandatoryCosts: number
+  netDisbursement: number
+  coverage: Coverage
+  schedule: ScheduleRow[]
+}
+
+export type NotSuitableReason = 'need_full_amount' | 'payment_too_high' | 'too_expensive' | 'other'
+
+/** Ответ клиента: выбор — запрос рассмотрения, а не принятие оффера. */
+export interface NavigatorResponse {
+  at: string
+  kind: 'select' | 'not_suitable'
+  candidateId: string | null
+  amount: number | null
+  term: number | null
+  reason: NotSuitableReason | null
+  comment: string | null
+}
+
+/** Тело команды: суммы и ставки не передаются — их определяет сервер по revision/candidateId. */
+export interface NavigatorResponseInput {
+  revision: string
+  kind: 'select' | 'not_suitable'
+  candidateId?: string
+  reason?: NotSuitableReason
+  comment?: string
+}
+
+/** Сохранённая диагностика исходного запроса и проверенные кандидаты (0–2). */
 export interface NavigatorDiagnosis {
   revision: string
   calculatedAt: string
@@ -258,9 +320,11 @@ export interface NavigatorDiagnosis {
     category: 'data' | 'product' | 'amount' | 'debt_load' | 'stop_factor'
     confirmation: 'confirmed' | 'unknown' | 'disputed'
     fields: string[]
-    period: null
+    period: { from: string; to: string } | null
     message: string
   }>
-  candidateState: 'not_evaluated'
-  candidates: never[]
+  candidateState: 'not_evaluated' | 'incomplete' | 'complete'
+  candidates: NavigatorCandidate[]
+  /** Последний ответ клиента по текущей ревизии (выбор варианта или «не подходит»). */
+  response?: NavigatorResponse | null
 }

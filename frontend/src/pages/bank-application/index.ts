@@ -1,1 +1,1 @@
-export { BankApplicationPage } from './BankApplicationPage'
+export { BankApplicationPage } from './ui/BankApplicationPage'

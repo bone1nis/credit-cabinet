@@ -1,0 +1,8 @@
+@use 'tokens' as *;
+
+.skeleton-lines__lines {
+  display: flex; flex-direction: column; gap: 10px; width: 100%; padding: $space-xs 0;
+  @include reduced-motion {
+    > div, > div::after, > div::before { animation: none; }
+  }
+}

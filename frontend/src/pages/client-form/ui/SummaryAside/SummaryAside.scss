@@ -1,0 +1,18 @@
+@use 'tokens' as *;
+
+.client-form__calculation { display: grid; gap: $space-xs; margin: $space-sm 0; }
+// «Что понадобится»
+.client-form__needs {
+  @include reset-list;
+  display: flex; flex-direction: column; gap: $space-sm;
+  li {
+    display: flex; gap: 10px; align-items: flex-start; @include text($text-sm);
+    // Новые строки появляются плавно; у остальных key не меняется, поэтому они не мигают.
+    animation: client-form__needs-in 0.18s ease-out;
+    @include reduced-motion { animation: none; }
+  }
+  li > .muted { flex: none; white-space: nowrap; }
+}
+.client-form__needsTitle { flex: 1 1 auto; min-width: 0; overflow-wrap: break-word; }
+.client-form__needsOk { color: var(--cabinet-graphic-positive); }
+@keyframes client-form__needs-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }

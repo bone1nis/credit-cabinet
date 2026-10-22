@@ -1,1 +1,1 @@
-export { BankQueuePage } from './BankQueuePage'
+export { BankQueuePage } from './ui/BankQueuePage'

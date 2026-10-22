@@ -1,0 +1,5 @@
+@use 'tokens' as *;
+
+.document-slot__slot { display: flex; flex-direction: column; gap: 10px; }
+.document-slot__drop { display: flex; flex-wrap: wrap; align-items: center; gap: $space-sm $space-md; padding: $space-md $space-lg; }
+.document-slot__hint { flex: 1 1 200px; min-width: 0; }

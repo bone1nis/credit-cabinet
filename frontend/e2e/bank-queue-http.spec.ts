@@ -34,11 +34,11 @@ for (const width of [1280, 1440]) {
     await expect(table.getByRole('link', { name: /Открыть заявку КЗ-2026-10508/ })).toBeVisible()
     const heights = await page.evaluate(() => {
       const h = (el: Element | null) => el?.getBoundingClientRect().height ?? 0
-      const row = document.querySelectorAll('.queue__grid tbody tr')[1]
+      const row = document.querySelectorAll('[data-test-id="queue-grid"] tbody tr')[1]
       return {
         button: h(row.querySelector('td:nth-child(7) a, td:nth-child(7) button')),
         date: h(row.querySelector('td:nth-child(5) .nowrap')),
-        note: h(row.querySelector('.queue__note')),
+        note: h(row.querySelector('[data-test-id="queue-note"]')),
         row: h(row),
       }
     })
@@ -64,4 +64,19 @@ test('B05: поиск по номеру, ФИО и компании работа
   await expect(page.getByText(/ничего нет/)).toBeVisible()
   await search.fill('')
   await expect(rows).toHaveCount(1)
+})
+
+test('B06: очередь при масштабе 125% (окно 1024px) — страница без горизонтальной прокрутки, строка доступна с клавиатуры', async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 768 })
+  await page.goto('/bank')
+  const link = page.getByRole('link', { name: /Открыть заявку КЗ-2026-10508/ })
+  await expect(link).toBeVisible()
+  // прокручивается таблица, а не вся страница
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+  // Tab доходит до ссылки строки, фокус виден, Enter открывает заявку
+  await page.getByPlaceholder('Номер, компания, ИНН, ФИО').focus()
+  for (let i = 0; i < 20 && !(await link.evaluate((el) => el === document.activeElement)); i++) await page.keyboard.press('Tab')
+  await expect(link).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(page).toHaveURL(/\/bank\/applications\/22222222-2222-4222-8222-222222222222/)
 })

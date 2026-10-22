@@ -1,0 +1,10 @@
+@use 'tokens' as *;
+
+.rate-breakdown__root { display: flex; flex-direction: column; gap: $space-2xs; }
+.rate-breakdown__list {
+  @include reset-list;
+  margin: $space-2xs 0 0;
+  display: flex; flex-direction: column; gap: 6px; @include text($text-sm);
+  li { display: flex; justify-content: space-between; gap: $space-sm; }
+  b { flex: none; font-weight: 500; }
+}

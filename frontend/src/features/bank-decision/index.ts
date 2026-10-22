@@ -1,1 +1,1 @@
-export { DecisionPanel } from './DecisionPanel'
+export { DecisionPanel } from './ui/DecisionPanel'

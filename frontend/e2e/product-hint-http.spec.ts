@@ -26,7 +26,7 @@ test('B17: подсказка по описанию отмечает проду�
   await expect(page.getByText(/Подходит: Кредит на оборудование/)).toBeVisible()
   await expect(page.getByText('Подходит под описание')).toHaveCount(1)
   await expect(page.getByRole('radio', { checked: true })).toHaveCount(0) // без подтверждения продукт не выбран
-  await page.locator('.product__card', { hasText: 'Кредит на оборудование' }).click()
+  await page.getByTestId('product-card').filter({ hasText: 'Кредит на оборудование' }).click()
   await page.getByRole('button', { name: 'Продолжить' }).click()
   await expect(page).toHaveURL(/product=equipment&what=%D0%9F%D0%B5%D1%87%D1%8C/)
 })
@@ -37,7 +37,7 @@ test('B17: недоступный сервис подсказки показыв
   await page.getByRole('button', { name: 'Подобрать продукт' }).click()
   await expect(page.getByText('Сервис подбора недоступен')).toBeVisible()
   await expect(page.getByText('Подходит под описание')).toHaveCount(0)
-  await page.locator('.product__card', { hasText: 'Экспресс-кредит' }).click()
+  await page.getByTestId('product-card').filter({ hasText: 'Экспресс-кредит' }).click()
   await page.getByRole('button', { name: 'Продолжить' }).click()
   await expect(page).toHaveURL(/product=express/)
 })

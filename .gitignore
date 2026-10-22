@@ -45,3 +45,6 @@
 /COMMIT-NOTES.md
 /docs/CLAUDE-HANDOFF-*.md
 /docs/webinar-answers.md
+
+# Локальные настройки Claude Code (разрешения), не для репозитория.
+/.claude/

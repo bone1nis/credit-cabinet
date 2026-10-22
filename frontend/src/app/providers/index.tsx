@@ -1,11 +1,16 @@
 import type { ReactNode } from 'react'
+import { QueryClientProvider } from '@tanstack/react-query'
 import { BrowserRouter } from 'react-router'
-import { ToastProvider } from '@/shared/ui'
+import { queryClient } from '@/shared/api'
+import { Toaster } from '@/shared/ui'
 
 export function Providers({ children }: { children: ReactNode }) {
   return (
-    <BrowserRouter>
-      <ToastProvider>{children}</ToastProvider>
-    </BrowserRouter>
+    <QueryClientProvider client={queryClient}>
+      <BrowserRouter>
+        {children}
+        <Toaster />
+      </BrowserRouter>
+    </QueryClientProvider>
   )
 }

@@ -1,0 +1,6 @@
+@use 'tokens' as *;
+
+.bank-application__companyGrid {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: $space-xl;
+  @include below($bp-mobile) { grid-template-columns: minmax(0, 1fr); }
+}

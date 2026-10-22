@@ -87,7 +87,8 @@ src/
 ```
 
 - Бизнес-правила (переходы, валидация, расчёты) — чистые функции в `entities/application/model`, покрыты тестами.
-- Состояние заявок — один небольшой store на `useSyncExternalStore`; локальное состояние форм — в компонентах. Других библиотек состояния нет.
+- **Стили.** Обычный SCSS рядом с компонентами, импортируется как побочный эффект (`import './CandidatesBlock.scss'`); CSS Modules не используются. Классы имеют префикс компонента/экрана (`candidates-block__card`), чтобы не пересекаться в глобальном CSS. Слайс (pages, widgets, features) устроен по сегментам FSD: компоненты лежат в `ui/`, каждый в своей папке `ui/Name/` с файлами `Name.tsx`, `Name.scss` (если есть стили) и `index.ts`; общие для нескольких компонентов слайса стили — `ui/_*.scss` (например, `widgets/app-shell/ui/_surface.scss`); логика без UI — в `model/` (например, `role-switch.ts`), запросы — в `api/`. В корне слайса только `index.ts` (public API). Единый источник токенов — `src/shared/styles/_tokens.scss`, подключение `@use 'tokens' as *;` через loadPaths Vite. Глобальные стили — `_base.scss`, `_cabinet-vars.scss`, `_core-overrides.scss`, `_utilities.scss`. Тесты используют доступные имена/data-атрибуты, а не привязку к сгенерированным CSS-классам.
+- Серверное состояние — TanStack Query (`shared/api/query-client.ts`): списки и карточка заявки, опрос, обновление кэша после команд (`entities/application/model/store.ts`, публичный API хуков не менялся), серверный расчёт what-if, поиск компании и действия пользователя (`useOperation` — мутация с ключом идемпотентности). Клиентское состояние — zustand: сессия доступа (`shared/api/session.ts`, токен только в памяти) и уведомления (`shared/ui/toast`). Локальное состояние форм — в компонентах. Повторов запросов нет: ошибка HTTP показывается пользователю, повтор — по кнопке.
 - Роутинг — `react-router`: `/client`, `/client/new`, `/client/applications/:id[/edit|/accepted]`, `/bank`, `/bank/applications/:id`.
 
 ## Данные и HTTP API
@@ -110,7 +111,7 @@ Backend — C# / ASP.NET Core ([`../backend`](../backend/README.md)), контр
 
 Используются компоненты `@alfalab/core-components-*` и иконки `@alfalab/icons-glyph`; шрифт — системный (права на фирменные шрифты не подтверждены). Токены — из `@alfalab/core-components-vars`, поверх них — алиасы `--cabinet-*`.
 
-**Проверка переопределений handoff.** Файл `cabinet-overrides.UNVERIFIED.css` целиком не подключался. В [`src/app/styles/cabinet.css`](src/app/styles/cabinet.css) перенесены только правила, подтверждённые в браузере на настоящих компонентах: видимая обводка полей и кольцо фокуса, цвет главной кнопки, цвета статусов, видимый фокус ручки слайдера. Остальное (ссылки, плейсхолдеры, Amount, иконки файла) не переносилось.
+**Проверка переопределений handoff.** Файл `cabinet-overrides.UNVERIFIED.css` целиком не подключался. В [`src/app/styles/_core-overrides.scss`](src/app/styles/_core-overrides.scss) перенесены только правила, подтверждённые в браузере на настоящих компонентах: видимая обводка полей и кольцо фокуса, цвет главной кнопки, цвета статусов, видимый фокус ручки слайдера. Остальное (ссылки, плейсхолдеры, Amount, иконки файла) не переносилось.
 
 Отличия от макета и найденные особенности Core:
 - Core `Textarea` не связывает свой label с полем — добавлен `aria-label`.

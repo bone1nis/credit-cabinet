@@ -2,8 +2,12 @@ using System.Net;
 using System.Text;
 using System.Text.Json.Nodes;
 using CreditCabinet.Api.Integrations;
+using CreditCabinet.Api.Integrations.Assistant;
 using CreditCabinet.Api.Integrations.Http;
-using CreditCabinet.Domain;
+using CreditCabinet.Api.Integrations.Scoring;
+using CreditCabinet.Domain.Applications;
+using CreditCabinet.Domain.Decisioning;
+using CreditCabinet.Domain.Risk;
 
 namespace CreditCabinet.Tests.Contracts;
 

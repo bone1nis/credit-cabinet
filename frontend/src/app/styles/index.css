@@ -8,6 +8,3 @@
 @import '@alfalab/core-components-vars/typography-vars.css';
 @import '@alfalab/core-components-vars/common.css';
 @import '@alfalab/core-components-vars/colors-decorative.css';
-@import './tokens.css';
-@import './base.css';
-@import './cabinet.css';

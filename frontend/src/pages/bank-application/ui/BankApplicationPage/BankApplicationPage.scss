@@ -1,0 +1,9 @@
+@use 'tokens' as *;
+
+.bank-application__kpis {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: $space-md; margin-bottom: $space-xl;
+  @include below($bp-tablet) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  @include below($bp-phone) { grid-template-columns: minmax(0, 1fr); }
+}
+.bank-application__kpi { background: var(--color-light-base-bg-primary); border-radius: $radius-md; padding: $space-lg; }
+.bank-application__kpiValue { margin: $space-2xs 0; }

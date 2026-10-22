@@ -1,1 +1,1 @@
-export { ClientApplicationsPage } from './ClientApplicationsPage'
+export { ClientApplicationsPage } from './ui/ClientApplicationsPage'

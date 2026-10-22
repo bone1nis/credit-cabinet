@@ -1,0 +1,11 @@
+@use 'tokens' as *;
+
+.client-application__accepted {
+  max-width: 760px; margin: $space-xl auto 0; padding: 40px;
+  @include below($bp-mobile) { padding: $space-xl $space-md; }
+}
+.client-application__acceptedIcon {
+  width: 64px; height: 64px; border-radius: $radius-round; background: #d1f1d7; color: var(--cabinet-status-text-green);
+  display: flex; align-items: center; justify-content: center;
+  svg { width: 32px; height: 32px; }
+}

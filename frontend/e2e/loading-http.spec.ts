@@ -16,7 +16,7 @@ for (const width of [320, 1440]) {
     await expect(page.getByRole('radiogroup', { name: 'Продукт' })).toHaveCount(0)
     await expect(opening).toHaveAttribute('aria-busy', 'true')
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
-    const visibleBone = opening.locator('[aria-hidden="true"] > .loading-skeleton__heading > div').first()
+    const visibleBone = opening.getByTestId('skeleton-heading').locator('> div').first()
     expect(await visibleBone.evaluate(el => getComputedStyle(el, '::before').display)).not.toBe('none')
     const animations = await opening.evaluate(el => [...el.querySelectorAll('*')].map(child => getComputedStyle(child).animationName))
     expect(animations.every(name => name === 'none')).toBe(true)

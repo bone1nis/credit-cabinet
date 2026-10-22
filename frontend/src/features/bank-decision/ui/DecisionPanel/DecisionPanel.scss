@@ -1,0 +1,6 @@
+@use 'tokens' as *;
+
+.decision__pair {
+  display: flex; gap: $space-xs;
+  > * { flex: 1 1 0; }
+}

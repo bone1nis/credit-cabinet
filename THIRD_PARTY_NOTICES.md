@@ -11,6 +11,7 @@
 | Npgsql.EntityFrameworkCore.PostgreSQL (Npgsql) | PostgreSQL License | Доступ к PostgreSQL |
 | Microsoft.AspNetCore.Authentication.JwtBearer | MIT | Проверка токенов |
 | Microsoft.AspNetCore.OpenApi | MIT | Описание API (OpenAPI) |
+| Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore | MIT | Проверка готовности `/api/health` с доступностью БД |
 | xUnit, Microsoft.NET.Test.Sdk, Microsoft.AspNetCore.Mvc.Testing, coverlet | Apache-2.0 / MIT | Тесты |
 | Swagger UI 5.x (подключается со `unpkg.com` на странице `/swagger`) | Apache-2.0 | Просмотр API в браузере; нужен интернет у открывающего |
 
@@ -20,9 +21,12 @@
 |---|---|
 | React, React DOM | MIT |
 | react-router | MIT |
+| `@tanstack/react-query` (серверное состояние: кэш, опрос, обновление после команд) | MIT |
+| `zustand` (клиентское состояние: сессия доступа) | MIT |
 | `@alfalab/core-components-*`, `@alfalab/icons-glyph` ([Core Components](https://github.com/core-ds/core-components)) | MIT |
-| Vite, Vitest, ESLint, typescript-eslint | MIT |
+| Vite, Vitest, ESLint, typescript-eslint, Sass (`sass`, SCSS-модули) | MIT |
 | TypeScript, Playwright | Apache-2.0 |
+| `@axe-core/playwright`, axe-core (проверка доступности в e2e; только разработка, в сборку не входит) | MPL-2.0 |
 
 Шрифты не поставляются: интерфейс использует системный шрифт (права на фирменные шрифты не подтверждены).
 
@@ -75,3 +79,11 @@
 ## Разбор выписки формата обмена 1С
 
 Реализован собственным кодом (`ClientBankStatementParser`) по публичному описанию текстового формата обмена «1CClientBankExchange»; сторонние библиотеки не добавлялись. Кодировки Windows-1251/cp866 подключаются через `System.Text.Encoding.CodePages` из состава .NET (MIT). Демонстрационный файл `demo-documents/statement-1c.txt` — полностью синтетический.
+
+## Миграции БД
+
+`Microsoft.EntityFrameworkCore.Design` (MIT, только на этапе сборки/генерации миграций, не попадает в образ) и глобальный инструмент `dotnet-ef` (MIT) — генерация миграций EF Core.
+
+## Иконка сайта
+
+`frontend/public/favicon.ico` — иконка с публичного сайта alfabank.ru, использована по просьбе команды в демонстрационных целях. Знак принадлежит АО «Альфа-Банк» (товарный знак); права на него не передаются. Для любого использования вне хакатона заменить на собственную иконку или получить согласие правообладателя.

@@ -1,4 +1,6 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { sessionStore, useSessionRole } from '@/shared/api'
 import { demoLogin } from '../api/demo-login'
 import type { SessionRole } from './types'
 
@@ -7,31 +9,28 @@ export type SessionState =
   | { status: 'ready' }
   | { status: 'error'; message: string }
 
-/** Выполняет демонстрационный вход при открытии кабинета роли и при её смене. */
+/**
+ * Демонстрационный вход при открытии кабинета роли и при её смене. Запрос привязан к роли (ключ), поэтому
+ * устаревший ответ другой роли не станет сессией; токен кладётся в хранилище сессии только для текущей роли.
+ */
 export function useDemoSession(role: SessionRole) {
-  const [attempt, setAttempt] = useState(0)
-  const key = `${role}:${attempt}`
-  // Результат относится к конкретной паре «роль + попытка»: при смене роли он считается устаревшим сам.
-  const [result, setResult] = useState<{ key: string; error?: string } | null>(null)
+  const login = useQuery({
+    queryKey: ['demo-session', role],
+    queryFn: () => demoLogin(role),
+    staleTime: Infinity,
+    gcTime: 0,
+  })
+  const sessionRole = useSessionRole()
+  const token = login.data
 
   useEffect(() => {
-    let cancelled = false
-    demoLogin(role).then(
-      () => !cancelled && setResult({ key }),
-      (e: unknown) =>
-        !cancelled && setResult({ key, error: e instanceof Error ? e.message : 'Не удалось войти в систему' }),
-    )
-    return () => {
-      cancelled = true
-    }
-  }, [role, key])
+    if (token) sessionStore.getState().setSession(role, token)
+  }, [role, token])
 
-  const retry = useCallback(() => setAttempt((n) => n + 1), [])
-  const state: SessionState =
-    result?.key !== key
-        ? { status: 'loading' }
-        : result.error
-          ? { status: 'error', message: result.error }
-          : { status: 'ready' }
-  return { ...state, retry }
+  const state: SessionState = login.isError
+    ? { status: 'error', message: login.error instanceof Error ? login.error.message : 'Не удалось войти в систему' }
+    : token && sessionRole === role
+      ? { status: 'ready' }
+      : { status: 'loading' }
+  return { ...state, retry: () => void login.refetch() }
 }

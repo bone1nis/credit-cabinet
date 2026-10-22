@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { calculateWhatIf, type ApplicationForm, type DraftPayload, type Product, type WhatIfResponse } from '@/entities/application'
 
 export interface WhatIfState {
@@ -11,12 +12,9 @@ export interface WhatIfState {
 // Сумма/срок отправляются в запросе, остальные сведения what-if берёт из сохранённой формы.
 const profileKey = (form: ApplicationForm) => JSON.stringify({ ...form, amount: null, term: null })
 
+/** Серверный расчёт платежа и нагрузки: ключ запроса — сумма, срок и данные заявки, поздние ответы по другим ключам отбрасываются. */
 export function useWhatIf(id: string, product: Product, form: ApplicationForm, saved: DraftPayload,
   persisted: boolean, active: boolean): WhatIfState {
-  const [attempt, setAttempt] = useState(0)
-  const [response, setResponse] = useState<{
-    key: string; result: WhatIfResponse | null; error: string | null
-  } | null>(null)
   const { amount, term } = form
   const profile = profileKey(form)
   const savedProfile = profileKey(saved.form)
@@ -26,28 +24,30 @@ export function useWhatIf(id: string, product: Product, form: ApplicationForm, s
         || amount < product.min || amount > product.max || term < product.termMin || term > product.termMax
         ? 'Укажите сумму и срок в пределах продукта' : null
   const enabled = active && message === null
-  const key = JSON.stringify([id, product.id, product.rate, amount, term, profile, attempt])
 
+  // Запрос уходит через 400 мс после последнего изменения суммы, срока или данных, в том числе при первом открытии.
+  const signature = enabled ? JSON.stringify([id, product.id, product.rate, amount, term, profile]) : null
+  const [settledSignature, setSettledSignature] = useState<string | null>(null)
   useEffect(() => {
-    if (!enabled || amount === null || term === null) return
-    const controller = new AbortController()
-    const timer = setTimeout(() => {
-      void calculateWhatIf(id, amount, term, controller.signal).then(result => {
-        if (!controller.signal.aborted) setResponse({ key, result, error: null })
-      }).catch((error: unknown) => {
-        if (!controller.signal.aborted) setResponse({
-          key, result: null, error: error instanceof Error ? error.message : 'Не удалось рассчитать условия',
-        })
-      })
-    }, 400)
-    return () => { clearTimeout(timer); controller.abort() }
-  }, [enabled, id, amount, term, key])
+    if (signature === null) return
+    const timer = setTimeout(() => setSettledSignature(signature), 400)
+    return () => clearTimeout(timer)
+  }, [signature])
+  const settled = signature !== null && settledSignature === signature
+  const query = useQuery({
+    queryKey: ['what-if', id, product.id, product.rate, amount, term, profile],
+    queryFn: ({ signal }) => calculateWhatIf(id, amount!, term!, signal),
+    enabled: settled,
+    // Расчёт не переиспользуется между правками: каждое сочетание считается заново.
+    gcTime: 0,
+    staleTime: 0,
+  })
 
-  const current = enabled && response?.key === key ? response : null
+  const loading = enabled && (!settled || query.isFetching)
   return {
-    status: !enabled ? 'idle' : !current ? 'loading' : current.error ? 'error' : 'ready',
-    result: current?.result ?? null,
-    message: !enabled ? message : current?.error ?? null,
-    retry: () => setAttempt(value => value + 1),
+    status: !enabled ? 'idle' : loading ? 'loading' : query.isError ? 'error' : query.data ? 'ready' : 'loading',
+    result: enabled && !loading ? (query.data ?? null) : null,
+    message: !enabled ? message : !loading && query.isError ? (query.error instanceof Error ? query.error.message : 'Не удалось рассчитать условия') : null,
+    retry: () => void query.refetch(),
   }
 }

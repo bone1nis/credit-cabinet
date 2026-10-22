@@ -103,6 +103,8 @@ DOCUMENT_EXTRACTION_TIMEOUT_SECONDS=60
 |---|---|
 | `Database` | `Provider` (`Sqlite`/`Postgres`), строка подключения |
 | `Auth` | Ключ подписи токенов (`JwtKey`, в Production обязателен свой), срок токена, тестовые пользователи |
+
+**Про пароли в `Auth:Users`.** Это не вход пользователя: экрана входа и регистрации в продукте нет. Две записи (`client@demo.local` / `client-demo`, `analyst@demo.local` / `analyst-demo`) — технические демо-учётки. Frontend сам вызывает `POST /api/auth/login`, когда открывается кабинет или переключается «Демо · роль», и хранит JWT только в памяти вкладки. Токен нужен backend, чтобы проверять роль (клиент видит только свои заявки, сотрудник не видит черновики, чужое — 404). Данные синтетические; для реальных данных пароли и `JwtKey` задаются через `Auth__Users__N__Password` и `Auth__JwtKey`, в Production без своего ключа приложение не стартует.
 | `DocumentExtraction` | Независимое автозаполнение: Disabled/Http, BaseUrl одного обработчика документов, TimeoutSeconds |
 | `Integrations` | Режим `Stub`/`Http`, адреса и таймауты ML, режим ассистента и запасной вариант по правилам |
 | `Decision` | Пороги зон оценки, допустимая долговая нагрузка, отношение суммы к выручке, стоп-факторы, срок ответа клиента; `Decision:Pricing` — демонстрационная ценовая политика (смещение ставки каталога, не тарифы банка) |
@@ -116,9 +118,23 @@ DOCUMENT_EXTRACTION_TIMEOUT_SECONDS=60
 
 ```
 backend/
-  src/CreditCabinet.Domain/   домен: заявка, статусная машина, движок решений, расчёты, валидация (без EF и HTTP)
-  src/CreditCabinet.Api/      эндпоинты, DTO, EF Core, клиенты ML (Http и заглушки), пайплайн, фон
-  tests/CreditCabinet.Tests/  юнит-, интеграционные и контрактные тесты
+  src/CreditCabinet.Domain/   домен (без EF и HTTP), namespace = папка (CreditCabinet.Domain.Applications и т. д.)
+    Applications/  агрегат LoanApplication, статусная машина, анкета, оффер, отказ, валидация
+    Decisioning/   DecisionEngine, DecisionRules, результат/исход решения, черновик AiDraft
+    Risk/          сведения реестра и БКИ, оценка риска
+    Pricing/       ценовая политика, расчёт платежа и графика
+    Navigator/     диагностика препятствий и проверенные варианты
+    Catalog/ Users/ Files/ Operations/ Common/
+  src/CreditCabinet.Api/      namespace = папка
+    Program.cs     только вызовы Add*/Use*/Map*
+    Composition/   регистрация сервисов, политики, маршруты (ApiRoutes), проверка конфигурации
+    Features/      Auth, Applications (эндпоинты, сервис, Commands/, Dtos/, Mapping/, Processing/, Assistance/), Catalog, Files, Demo;
+                   в каждой фиче: Dtos/ (HTTP-контракт), *Mapper (запрос→команда, сущность→DTO), *Endpoints
+    Integrations/  интерфейсы внешних сервисов по папкам, Http/ и Stubs/
+    Infrastructure/Background/  фоновые задачи и воркер
+    Data/          EF Core: контекст, миграции, Seeding/
+    Configuration/ Options по одному классу на файл;  Common/ — ошибки API, общие типы
+  tests/CreditCabinet.Tests/  зеркалит структуру: Domain/<папка>, Features/<фича>, Integrations, Infrastructure, Contracts (ML и форма DTO), Support (TestApp, TestData)
   Dockerfile  dotnet.sh  CreditCabinet.slnx
 ```
 
@@ -126,17 +142,20 @@ backend/
 
 Реальные ЕГРЮЛ/БКИ и скоринг (заглушки или ML-сервисы), распознавание выписки (контракт описан, backend метод пока не вызывает), подписание и выдача денег (имитация), миграции EF (схема создаётся при старте), email/SMS (по условиям кейса не нужны). Docker: стадия сборки образа backend (`restore` + `publish`) и образа frontend проверены; финальные стадии (`mcr.microsoft.com/dotnet/aspnet`, `nginx`) и `docker compose up --build` целиком на этой машине не запускались — их нужно один раз проверить на чистой машине.
 
-### Добавление сохранённой диагностики (22.10.2026)
+### Готовность и защита входа
 
-Новая база создаётся штатно. Существующая PostgreSQL, созданная через EnsureCreated, требует **до запуска новой версии API** добавочного скрипта `schema/001-add-navigator.sql`. Он добавляет nullable text-колонку, сохраняет строки, допускает повтор и останавливается при несовместимом типе/NOT NULL. Автоматической миграции при старте нет; без обновления существующей схемы новая версия API работать не сможет.
+- `GET /api/health` — готовность сервиса с проверкой БД (без авторизации, данных не отдаёт); доступен и через nginx.
+- `POST /api/auth/login` ограничен по адресу клиента (по умолчанию 20 попыток в минуту, `RateLimit__LoginPerMinute`); при превышении — 429 `too_many_requests`. За nginx адрес берётся из `X-Forwarded-For`; если демо показывают с одного адреса многим людям, лимит можно поднять.
+- Первое сохранение заявки при параллельном создании повторяет выбор порядкового номера при конфликте уникального индекса.
 
-Из корня репозитория, на согласованной установке:
+### Миграции базы данных
 
-```sh
-docker compose up -d db
-docker compose exec -T db psql -U credit_cabinet -d credit_cabinet -v ON_ERROR_STOP=1 < backend/schema/001-add-navigator.sql
-docker compose up --build
-```
+PostgreSQL ведётся миграциями EF Core (`src/CreditCabinet.Api/Data/Migrations`); они применяются автоматически при старте API. Sqlite (локальный запуск без Docker и тесты) создаётся из модели.
+
+- **Новая база:** создаётся миграциями.
+- **База, созданная раньше через `EnsureCreated`** (нет таблицы `__EFMigrationsHistory`): при первом старте API идемпотентно добавляет колонку `Applications.Navigator`, записывает начальную миграцию `InitialCreate` как применённую и дальше работает по миграциям. Данные не меняются, ручной SQL не нужен. Проверено на PostgreSQL: новая база, «старая» база без истории и повторный старт.
+- **Новая миграция:** изменить модель и из папки `backend` выполнить (нужен `dotnet-ef`; через Docker — `./dotnet.sh` не подходит, запустите SDK-контейнер): `dotnet ef migrations add ИмяМиграции --project src/CreditCabinet.Api --output-dir Data/Migrations`. Миграции пишутся под PostgreSQL (`DesignTimeDbContextFactory`); файл миграции входит в коммит.
+- Перед выкладкой миграций, меняющих или удаляющих данные, сделайте резервную копию тома `pgdata`.
 
 Скрипт проверен на одноразовой PostgreSQL; на рабочую БД этого проекта не применялся. Старые заявки имеют Navigator=NULL. Подробный GET возвращает nullable navigator; списки и ответы команд не включают заполненную проекцию. Диагностика сохраняется при завершении автоматической проверки, устаревание вычисляется без записи при GET. Кандидаты пока not_evaluated, это не готовый двухвариантный навигатор.
 

@@ -1,4 +1,7 @@
-using CreditCabinet.Domain;
+using CreditCabinet.Domain.Applications;
+using CreditCabinet.Domain.Files;
+using CreditCabinet.Domain.Operations;
+using CreditCabinet.Domain.Users;
 using Microsoft.EntityFrameworkCore;
 
 namespace CreditCabinet.Api.Data;

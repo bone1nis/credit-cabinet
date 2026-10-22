@@ -80,7 +80,7 @@ export function validateStep(
 
 /** Ключи ошибок, которые показывает каждый шаг; серверные fields сопоставляются с ними. */
 const stepFields: Record<number, readonly string[]> = {
-  1: ['amount', 'term', 'purpose', 'what'],
+  1: ['amount', 'term', 'purpose', 'what', 'purchaseCost', 'ownFunds'],
   2: ['inn', 'company', 'companyName', 'companyOkved', 'companyAddress', 'registeredAt', 'contactName', 'position', 'phone'],
   3: ['revenue', 'expenses', 'debt', 'payments'],
   5: ['consent'],
@@ -120,7 +120,8 @@ export function validateDecision(app: Pick<Application, 'product' | 'form'>, dec
 
   if (decision.kind === 'counter_offer') {
     if (!decision.amount) e.amount = 'Укажите сумму'
-    else if (decision.amount >= requested) e.amount = `Сумма должна быть меньше запрошенной — ${rub(requested)}`
+    else if (decision.amount > requested) e.amount = `Сумма не может быть больше запрошенной — ${rub(requested)}`
+    else if (decision.amount === requested && decision.term === app.form.term) e.amount = 'Условия не отличаются от запрошенных: уменьшите сумму или измените срок'
     else if (decision.amount < product.min) e.amount = `Не меньше ${rub(product.min)} для этого продукта`
     if (!decision.term) e.term = 'Укажите срок'
     else if (!Number.isInteger(decision.term) || decision.term < product.termMin || decision.term > product.termMax)

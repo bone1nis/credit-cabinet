@@ -1,1 +1,1 @@
-export { AppShell } from './AppShell'
+export { AppShell } from './ui/AppShell'

@@ -1,0 +1,8 @@
+@use 'tokens' as *;
+
+.history__history {
+  @include reset-list;
+  display: flex; flex-direction: column; gap: $space-md;
+  li { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+  li > :last-child { margin-top: $space-2xs; }
+}

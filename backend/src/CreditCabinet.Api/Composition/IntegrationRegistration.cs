@@ -1,0 +1,71 @@
+using CreditCabinet.Api.Configuration;
+using CreditCabinet.Api.Integrations.Assistant;
+using CreditCabinet.Api.Integrations.Bureau;
+using CreditCabinet.Api.Integrations.Http;
+using CreditCabinet.Api.Integrations.Recommendation;
+using CreditCabinet.Api.Integrations.Registry;
+using CreditCabinet.Api.Integrations.Scoring;
+using CreditCabinet.Api.Integrations.Statements;
+using CreditCabinet.Api.Integrations.Stubs;
+
+namespace CreditCabinet.Api.Composition;
+
+public static class IntegrationRegistration
+{
+    /// <summary>Интеграции: заглушки или настоящие ML-сервисы (режим Http), ассистент и извлечение из выписки.</summary>
+    public static IServiceCollection AddIntegrations(this IServiceCollection services, IConfiguration cfg)
+    {
+        var integrations = cfg.GetSection("Integrations").Get<IntegrationsOptions>() ?? new();
+        var extraction = cfg.GetSection("DocumentExtraction").Get<DocumentExtractionOptions>() ?? new();
+
+        if (integrations.Mode.Equals("Http", StringComparison.OrdinalIgnoreCase))
+        {
+            services.AddHttpClient<MlServicesHttpClient>(c =>
+            {
+                c.BaseAddress = new Uri(integrations.Services.BaseUrl);
+                c.Timeout = TimeSpan.FromSeconds(integrations.Services.TimeoutSeconds);
+            });
+            services.AddTransient<IRegistryClient>(sp => sp.GetRequiredService<MlServicesHttpClient>());
+            services.AddTransient<ICreditBureauClient>(sp => sp.GetRequiredService<MlServicesHttpClient>());
+            services.AddTransient<IProductRecommender>(sp => sp.GetRequiredService<MlServicesHttpClient>());
+            services.AddHttpClient<ScoringHttpClient>(c =>
+            {
+                c.BaseAddress = new Uri(integrations.Scoring.BaseUrl);
+                c.Timeout = TimeSpan.FromSeconds(integrations.Scoring.TimeoutSeconds);
+            });
+            services.AddTransient<IScoringClient>(sp => sp.GetRequiredService<ScoringHttpClient>());
+        }
+        else
+        {
+            services.AddSingleton<StubMlServices>();
+            services.AddSingleton<IRegistryClient>(sp => sp.GetRequiredService<StubMlServices>());
+            services.AddSingleton<ICreditBureauClient>(sp => sp.GetRequiredService<StubMlServices>());
+            services.AddSingleton<IProductRecommender>(sp => sp.GetRequiredService<StubMlServices>());
+            services.AddSingleton<IScoringClient, StubScoringClient>();
+        }
+
+        if (integrations.Assistant.Mode.Equals("Http", StringComparison.OrdinalIgnoreCase))
+        {
+            services.AddHttpClient<AssistantHttpClient>(c =>
+            {
+                c.BaseAddress = new Uri(integrations.Assistant.BaseUrl);
+                c.Timeout = TimeSpan.FromSeconds(integrations.Assistant.TimeoutSeconds);
+            });
+            services.AddTransient<IAnalystAssistant>(sp => sp.GetRequiredService<AssistantHttpClient>());
+        }
+        else services.AddSingleton<IAnalystAssistant, DisabledAssistant>();
+
+        if (extraction.Mode == "Http")
+        {
+            services.AddHttpClient<StatementExtractionHttpClient>(c =>
+            {
+                c.BaseAddress = new Uri(extraction.BaseUrl);
+                c.Timeout = TimeSpan.FromSeconds(extraction.TimeoutSeconds);
+            });
+            services.AddTransient<IStatementExtractor>(sp => new FormatAwareStatementExtractor(sp.GetRequiredService<StatementExtractionHttpClient>()));
+        }
+        else services.AddSingleton<IStatementExtractor>(new FormatAwareStatementExtractor(new DisabledStatementExtractor()));
+
+        return services;
+    }
+}

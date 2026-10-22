@@ -1,2 +1,2 @@
-export { DocumentSlot } from './DocumentSlot'
-export { AttachmentList } from './AttachmentList'
+export { DocumentSlot } from './ui/DocumentSlot/DocumentSlot'
+export { AttachmentList } from './ui/AttachmentList/AttachmentList'

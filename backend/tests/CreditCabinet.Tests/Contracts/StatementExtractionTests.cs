@@ -1,9 +1,8 @@
 using System.Net;
 using System.Text;
-using System.Text.Json;
 using System.Text.Json.Nodes;
-using CreditCabinet.Api.Integrations;
-using CreditCabinet.Api.Services;
+using CreditCabinet.Api.Common;
+using CreditCabinet.Api.Integrations.Statements;
 
 namespace CreditCabinet.Tests.Contracts;
 

@@ -1,0 +1,65 @@
+@use 'sass:list';
+// Дизайн-токены кабинета. Цвета и типографику Core DS подключает app/styles/index.css (CSS-переменные --color-*, --gap-*);
+// здесь — шкалы, которых в Core нет: отступы, радиусы, размеры текста, брейкпоинты. Системный шрифт.
+
+// Отступы
+$space-2xs: 4px;
+$space-xs: 8px;
+$space-sm: 12px;
+$space-md: 16px;
+$space-lg: 20px;
+$space-xl: 24px;
+$space-2xl: 32px;
+
+// Радиусы
+$radius-xs: 8px;
+$radius-sm: 12px;
+$radius-md: 16px;
+$radius-round: 50%;
+
+// Размеры текста: размер / интерлиньяж
+$text-sm: (14px, 20px);
+$text-md: (16px, 24px);
+$text-xl: (30px, 36px);
+$font-size-sm: list.nth($text-sm, 1);
+$font-size-md: list.nth($text-md, 1);
+
+// Брейкпоинты (max-width)
+$bp-phone: 480px;
+$bp-mobile: 720px;
+$bp-tablet: 900px;
+$bp-steps: 1023px;
+
+$content-max: 1280px;
+
+@mixin text($scale) {
+  font-size: list.nth($scale, 1);
+  line-height: list.nth($scale, 2);
+}
+
+@mixin below($breakpoint) {
+  @media (max-width: $breakpoint) {
+    @content;
+  }
+}
+
+@mixin reduced-motion {
+  @media (prefers-reduced-motion: reduce) {
+    @content;
+  }
+}
+
+@mixin visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@mixin reset-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}

@@ -1,0 +1,139 @@
+import { LoadingSkeleton } from '@/shared/ui'
+import { useParams } from 'react-router'
+import { Button } from '@alfalab/core-components-button'
+import { Plate } from '@alfalab/core-components-plate'
+import { Typography } from '@alfalab/core-components-typography'
+import { ChevronLeftMIcon } from '@alfalab/icons-glyph/ChevronLeftMIcon'
+import {
+  CandidatesBlock,
+  DiagnosisBlock,
+  HistoryList,
+  StatusBadge,
+  amountToRevenue,
+  products,
+  debtLoadLimit,
+  applicationRate,
+  requestedPayment,
+  debtLoad,
+  useApplication,
+} from '@/entities/application'
+import { DecisionPanel } from '@/features/bank-decision'
+import { dateTime, months, percent, rub } from '@/shared/lib'
+import { Card, Columns, Eyebrow, Money, Page, PageHead, SectionTitle, useLinkProps } from '@/shared/ui'
+import { ApplicationDetails } from '../ApplicationDetails'
+import { ChecksCard } from '../ChecksCard'
+import { StatusAside } from '../StatusAside'
+import './BankApplicationPage.scss'
+
+const POLL_MS = 4000
+
+export function BankApplicationPage() {
+  const { id } = useParams()
+  const link = useLinkProps()
+  const { application, loading, notFound, error, reload } = useApplication(id, {
+    pollMs: POLL_MS,
+    // В ручной проверке ждём черновик ИИ: он готовится в фоне и появляется сам.
+    pollWhile: (a) => a.status === 'manual_review' && !a.aiDraft,
+  })
+
+  if (!application) {
+    return (
+      <Page>
+        {loading ? (
+          <LoadingSkeleton variant="detail" />
+        ) : (
+          <Plate
+            view={notFound ? 'attention' : 'negative'}
+            rounded
+            title={notFound ? 'Заявка не найдена' : 'Не удалось загрузить заявку'}
+            buttons={[
+              notFound ? (
+                <Button key="b" view="primary" size={40} {...link('/bank')}>К очереди заявок</Button>
+              ) : (
+                <Button key="r" view="primary" size={40} onClick={() => void reload()}>Повторить</Button>
+              ),
+            ]}
+          >
+            {notFound ? 'Такой заявки нет — возможно, данные демонстрации были сброшены.' : error}
+          </Plate>
+        )}
+      </Page>
+    )
+  }
+
+  const form = application.form
+  const product = products[application.product]
+  const load = debtLoad(requestedPayment(form, application.product, applicationRate(application, false)), form)
+
+  if (application.status === 'draft') {
+    return (
+      <Page>
+        <Plate view="attention" rounded title="Заявка ещё не отправлена" buttons={[<Button key="b" view="primary" size={40} {...link('/bank')}>К очереди заявок</Button>]}>
+          Черновики банк не видит.
+        </Plate>
+      </Page>
+    )
+  }
+
+  return (
+    <Page>
+      <Button view="text" size={40} leftAddons={<ChevronLeftMIcon aria-hidden />} {...link('/bank')}>
+        Очередь заявок
+      </Button>
+      <PageHead
+        title={form.company?.name ?? 'Заявка'}
+        badge={<StatusBadge status={application.status} />}
+        subtitle={`Заявка ${application.number} · ${product.name} · поступила ${dateTime(application.submittedAt ?? application.createdAt)} · ответственный Котова М.`}
+      />
+
+      <div className="bank-application__kpis">
+        <Kpi title="Запрошено" value={<Money>{rub(form.amount ?? 0)}</Money>} sub={`на ${months(form.term ?? 0)}`} />
+        <Kpi
+          title="Оценка риска"
+          value={application.scoring ? `${application.scoring.score} из 100` : 'Не рассчитана'}
+          sub={application.scoring ? `Модель ${application.scoring.modelVersion}${application.scoring.isStub ? ' (заглушка)' : ''}` : 'Скоринговая модель не подключена'}
+        />
+        <Kpi title="Долговая нагрузка" value={percent(load)} sub={`Платежи к чистому потоку, ориентир до ${Math.round(debtLoadLimit * 100)}%`} />
+        <Kpi title="Сумма к выручке" value={percent(amountToRevenue(form))} sub={`Выручка за 12 мес. ${form.revenue !== null ? rub(form.revenue) : '—'}`} />
+      </div>
+
+      <Columns
+        main={
+          <>
+            <ChecksCard application={application} />
+            <DiagnosisBlock navigator={application.navigator} audience="bank" />
+            <CandidatesBlock application={application} audience="bank" />
+            <ApplicationDetails application={application} />
+          </>
+        }
+        aside={
+          <>
+            <Card aria-label="Решение по заявке">
+              {application.status === 'manual_review' ? (
+                <DecisionPanel application={application} onRefresh={() => void reload()} />
+              ) : (
+                <StatusAside application={application} />
+              )}
+            </Card>
+            <Card aria-label="История статусов">
+              <SectionTitle>История статусов</SectionTitle>
+              <HistoryList entries={application.history} />
+            </Card>
+          </>
+        }
+      />
+    </Page>
+  )
+}
+
+function Kpi({ title, value, sub }: { title: string; value: React.ReactNode; sub: string }) {
+  return (
+    <div className="bank-application__kpi">
+      <Eyebrow>{title}</Eyebrow>
+      <Typography.Title tag="div" view="xsmall" font="system" className="bank-application__kpiValue">
+        {value}
+      </Typography.Title>
+      <Typography.Text view="primary-small" color="secondary">{sub}</Typography.Text>
+    </div>
+  )
+}

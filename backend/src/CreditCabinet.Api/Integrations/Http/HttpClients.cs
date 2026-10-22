@@ -1,8 +1,12 @@
 using System.Net;
-using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using CreditCabinet.Domain;
+using CreditCabinet.Api.Integrations.Bureau;
+using CreditCabinet.Api.Integrations.Recommendation;
+using CreditCabinet.Api.Integrations.Registry;
+using CreditCabinet.Api.Integrations.Scoring;
+using CreditCabinet.Domain.Common;
+using CreditCabinet.Domain.Risk;
 
 namespace CreditCabinet.Api.Integrations.Http;
 

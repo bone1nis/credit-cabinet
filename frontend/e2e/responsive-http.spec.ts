@@ -12,7 +12,7 @@ for (const width of widths) {
         document: document.documentElement.scrollWidth,
         offenders: [...document.querySelectorAll('body *')].filter(el => {
           const box = el.getBoundingClientRect()
-          return box.width > 0 && box.right > innerWidth + 1 && !el.closest('.sr-only, .queue__table')
+          return box.width > 0 && box.right > innerWidth + 1 && !el.closest('.sr-only, [data-queue-table]')
         }).slice(0, 6).map(el => `${el.tagName}.${el.className}`),
       }))
       if (process.env.MOBILE_AUDIT) console.log(JSON.stringify({ screen: name, ...overflow }))
@@ -51,7 +51,7 @@ for (const width of widths) {
     await expect(page.getByRole('heading', { name: 'Очередь заявок' })).toBeVisible()
     await expect(page.getByRole('link', { name: /Открыть заявку/ })).toBeVisible()
     await check('bank-queue')
-    if (width <= 720) await expect(page.locator('.queue__cards')).toBeVisible()
+    if (width <= 720) await expect(page.getByTestId('queue-cards')).toBeVisible()
     await page.getByRole('tab', { name: /Завершённые/ }).scrollIntoViewIfNeeded()
     await page.getByRole('tab', { name: /Завершённые/ }).click()
     await expect(page.getByRole('heading', { name: 'Заявок не найдено' })).toBeVisible()

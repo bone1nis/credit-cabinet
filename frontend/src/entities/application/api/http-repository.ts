@@ -42,6 +42,12 @@ export const httpRepository: ApplicationRepository = {
       body: { response },
       headers: headers(meta),
     }),
+  respondToNavigator: (id, input, meta) =>
+    request<Application>(`/applications/${encodeURIComponent(id)}/navigator-response`, {
+      method: 'POST',
+      body: input,
+      headers: headers(meta),
+    }),
   sign: (id, meta) =>
     request<Application>(`/applications/${encodeURIComponent(id)}/sign`, { method: 'POST', headers: headers(meta) }),
 }

@@ -1,0 +1,9 @@
+@use 'tokens' as *;
+
+.client-application__compare {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: $space-md;
+  @include below($bp-mobile) { grid-template-columns: minmax(0, 1fr); }
+}
+.client-application__compareCard { padding: $space-lg; border-radius: $radius-sm; box-shadow: inset 0 0 0 1px var(--color-light-border-primary); display: flex; flex-direction: column; gap: $space-sm; }
+.client-application__compareNew { box-shadow: inset 0 0 0 2px var(--color-light-accent-secondary); }
+.client-application__compareBig { @include text($text-xl); font-weight: 700; }

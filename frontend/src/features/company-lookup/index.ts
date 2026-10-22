@@ -1,1 +1,1 @@
-export { CompanyLookup } from './CompanyLookup'
+export { CompanyLookup } from './ui/CompanyLookup'

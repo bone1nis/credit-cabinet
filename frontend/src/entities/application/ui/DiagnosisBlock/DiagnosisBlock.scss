@@ -1,0 +1,11 @@
+@use 'tokens' as *;
+
+.diagnosis-block__list { @include reset-list; display: flex; flex-direction: column; gap: $space-md; }
+.diagnosis-block__item {
+  display: flex; flex-direction: column; gap: $space-xs; padding: $space-md; border-radius: $radius-sm;
+  background: var(--color-light-base-bg-secondary);
+}
+.diagnosis-block__fields { @include text($text-sm); color: var(--cabinet-text-secondary); }
+.diagnosis-block__pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: $space-sm $space-md; @include below($bp-mobile) { grid-template-columns: minmax(0, 1fr); } }
+.diagnosis-block__label { @include text($text-sm); font-weight: 500; color: var(--cabinet-text-secondary); }
+.diagnosis-block__meta { @include text($text-sm); color: var(--cabinet-text-secondary); }

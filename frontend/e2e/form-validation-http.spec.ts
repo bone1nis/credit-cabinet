@@ -47,10 +47,15 @@ test('B02: пустой шаг называет каждое обязатель�
   await expect(page.getByText('Если кредитов и лизинга нет, укажите 0')).toBeVisible()
   await expect(page.getByText('Если платежей нет, укажите 0')).toBeVisible()
   await expect(page.getByLabel('Выручка за 12 месяцев', { exact: true })).toBeFocused()
+  // текст ошибки связан с полем для скринридера
+  const revenue = page.getByLabel('Выручка за 12 месяцев', { exact: true })
+  await expect(revenue).toHaveAttribute('aria-describedby', /field-error-/)
+  await expect(page.locator('#' + (await revenue.getAttribute('aria-describedby')))).toHaveText('Укажите выручку за 12 месяцев')
   expect(state.saves()).toHaveLength(0) // клиентская проверка не отправляет заведомо неполный шаг
 
   await page.getByLabel('Выручка за 12 месяцев', { exact: true }).fill('1000000')
   await expect(page.getByText('Укажите выручку за 12 месяцев')).toHaveCount(0)
+  await expect(revenue).not.toHaveAttribute('aria-describedby', /./) // у исправленного поля связи нет
   await expect(page.getByText('Укажите расходы за 12 месяцев')).toBeVisible()
 })
 

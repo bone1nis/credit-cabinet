@@ -17,6 +17,8 @@ export const blankForm = (): ApplicationForm => ({
   payments: null,
   fromStatement: {},
   consent: false,
+  purchaseCost: null,
+  ownFunds: null,
 })
 
 /** Только несохранённые поля формы. ID получен от API, номер/история придут при сохранении. */

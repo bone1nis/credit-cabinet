@@ -1,0 +1,9 @@
+@use 'tokens' as *;
+
+@use '../surface';
+
+.app-shell__demobar { @extend %surface; }
+.app-shell__demobarIn {
+  @extend %bar; padding: $space-xs $space-2xl; gap: $space-xs $space-md;
+  @include below($bp-mobile) { padding-left: $space-md; padding-right: $space-md; }
+}

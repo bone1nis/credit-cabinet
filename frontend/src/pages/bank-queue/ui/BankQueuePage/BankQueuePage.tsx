@@ -1,0 +1,187 @@
+import { LoadingSkeleton } from '@/shared/ui'
+import { useMemo, useState } from 'react'
+import { Button } from '@alfalab/core-components-button'
+import { Input } from '@alfalab/core-components-input'
+import { Plate } from '@alfalab/core-components-plate'
+import { Table } from '@alfalab/core-components-table'
+import { Tab, Tabs } from '@alfalab/core-components-tabs'
+import { Typography } from '@alfalab/core-components-typography'
+import { MagnifierMIcon } from '@alfalab/icons-glyph/MagnifierMIcon'
+import {
+  StatusBadge,
+  finishedStatuses,
+  products,
+  useApplications,
+  type Application,
+} from '@/entities/application'
+import { dateTime, months, rub } from '@/shared/lib'
+import { Card, DefList, Hint, Page, PageHead, SectionTitle, useLinkProps } from '@/shared/ui'
+import { matchesQuery } from '../../model/search'
+import './BankQueuePage.scss'
+
+type Filter = 'all' | 'manual_review' | 'need_docs' | 'counter_offer' | 'done'
+
+const tabs: { id: Filter; title: string }[] = [
+  { id: 'all', title: 'Все' },
+  { id: 'manual_review', title: 'Ручная проверка' },
+  { id: 'need_docs', title: 'Нужны данные' },
+  { id: 'counter_offer', title: 'Другие условия' },
+  { id: 'done', title: 'Завершённые' },
+]
+
+const inFilter = (a: Application, f: Filter) =>
+  f === 'all' ? true : f === 'done' ? finishedStatuses.includes(a.status) : a.status === f
+
+function note(a: Application) {
+  switch (a.status) {
+    case 'manual_review':
+      return 'Требует решения'
+    case 'need_docs':
+      return 'Ждём клиента'
+    case 'counter_offer':
+      return 'Ждём ответа клиента'
+    case 'approved':
+      return a.ownership === 'other' ? 'Решение системы' : 'Ждём ответа клиента'
+    case 'declined':
+      return a.ownership === 'other' ? (a.decline?.comment ?? 'Отказ') : 'Отказ банка'
+    case 'signing':
+      return 'Клиент принял условия'
+    case 'closed':
+      return 'Клиент отказался'
+    default:
+      return null
+  }
+}
+
+export function BankQueuePage() {
+  const { items, status, error, reload } = useApplications('bank', { pollMs: 5000 })
+  const link = useLinkProps()
+  const [filter, setFilter] = useState<Filter>('all')
+  const [query, setQuery] = useState('')
+
+  const searched = useMemo(() => {
+    return items.filter((a) => matchesQuery(a, query))
+  }, [items, query])
+  const rows = searched.filter((a) => inFilter(a, filter))
+  const manualCount = items.filter((a) => a.status === 'manual_review').length
+  const loading = status !== 'ready' && status !== 'error'
+
+  return (
+    <Page>
+      <PageHead title="Очередь заявок" subtitle={`Требуют решения: ${manualCount} · данные синтетические`} />
+
+      {status === 'error' && (
+        <Plate view="negative" rounded title="Не удалось загрузить очередь" buttons={[<Button key="r" view="primary" size={40} onClick={() => void reload()}>Повторить</Button>]}>
+          {error}
+        </Plate>
+      )}
+
+      <Card variant="flush">
+        <div className="bank-queue__bar">
+          <div className="bank-queue__filters">
+          <Tabs view="secondary" size="s" selectedId={filter} onChange={(_, { selectedId }) => setFilter(selectedId as Filter)} aria-label="Фильтр по статусу">
+            {tabs.map((t) => (
+              <Tab
+                key={t.id}
+                id={t.id}
+                title={t.title}
+                rightAddons={<span className="bank-queue__count" aria-label={`заявок: ${searched.filter((a) => inFilter(a, t.id)).length}`}>{searched.filter((a) => inFilter(a, t.id)).length}</span>}
+              />
+            ))}
+          </Tabs>
+          </div>
+          <div className="bank-queue__search">
+            <Input
+              block
+              size={40}
+              aria-label="Поиск по номеру заявки, компании, ИНН или ФИО"
+              placeholder="Номер, компания, ИНН, ФИО"
+              leftAddons={<MagnifierMIcon aria-hidden />}
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+          </div>
+        </div>
+
+        {loading ? (
+          <LoadingSkeleton variant="list" label="Загружаем очередь" heading={false} />
+        ) : status === 'error' && items.length === 0 ? null : rows.length === 0 ? (
+          <div className="bank-queue__empty">
+            <SectionTitle>Заявок не найдено</SectionTitle>
+            <Hint>{query.trim() ? `По запросу «${query.trim()}» в этом статусе ничего нет.` : 'Заявок с таким статусом сейчас нет.'}</Hint>
+            <div>
+              <Button view="secondary" size={40} onClick={() => { setQuery(''); setFilter('all') }}>
+                Сбросить фильтры
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <>
+          <ul className="bank-queue__cards" data-testid="queue-cards" aria-label="Заявки">
+            {rows.map(a => (
+              <li key={a.id} className="bank-queue__card">
+                <div className="bank-queue__status">
+                  <StatusBadge status={a.status} />
+                  {note(a) && <Hint><span className="bank-queue__note">{note(a)}</span></Hint>}
+                </div>
+                <Typography.Text view="primary-medium" weight="bold">{a.form.company?.name ?? '—'}</Typography.Text>
+                <Hint>{a.number} · ИНН {a.form.inn}</Hint>
+                <DefList variant="single" items={[
+                  { label: 'Продукт', value: products[a.product].name },
+                  { label: 'Запрошено', value: `${rub(a.form.amount ?? 0)} на ${months(a.form.term ?? 0)}` },
+                  { label: 'Поступила', value: dateTime(a.submittedAt ?? a.createdAt) },
+                ]} />
+                <Button view="primary" size={48} {...link(`/bank/applications/${a.id}`)} aria-label={`Открыть заявку ${a.number}, ${a.form.company?.name ?? ''}`}>Открыть заявку</Button>
+              </li>
+            ))}
+          </ul>
+          <div className="bank-queue__table" data-queue-table>
+            <Table wrapper aria-label="Заявки" className="bank-queue__grid" dataTestId="queue-grid">
+              <Table.THead>
+                <Table.THeadCell>Заявка</Table.THeadCell>
+                <Table.THeadCell>Компания</Table.THeadCell>
+                <Table.THeadCell>Продукт</Table.THeadCell>
+                <Table.THeadCell textAlign="right">Сумма</Table.THeadCell>
+                <Table.THeadCell>Поступила</Table.THeadCell>
+                <Table.THeadCell>Статус</Table.THeadCell>
+                <Table.THeadCell>
+                  <span className="sr-only">Действие</span>
+                </Table.THeadCell>
+              </Table.THead>
+              <Table.TBody>
+                {rows.map((a) => (
+                  <Table.TRow key={a.id} className={a.status === 'manual_review' ? 'bank-queue__rowHl' : undefined}>
+                    <Table.TCell><span className="nowrap">{a.number}</span></Table.TCell>
+                    <Table.TCell>
+                      <Typography.Text view="primary-medium" weight="medium" tag="div">
+                        {a.form.company?.name ?? '—'}
+                      </Typography.Text>
+                      <Typography.Text view="primary-small" color="secondary">ИНН {a.form.inn}</Typography.Text>
+                    </Table.TCell>
+                    <Table.TCell>{products[a.product].name}</Table.TCell>
+                    <Table.TCell className="bank-queue__num">
+                      <span className="nowrap">{rub(a.form.amount ?? 0)}</span>
+                    </Table.TCell>
+                    <Table.TCell><span className="nowrap">{dateTime(a.submittedAt ?? a.createdAt)}</span></Table.TCell>
+                    <Table.TCell>
+                      <div className="bank-queue__status">
+                        <StatusBadge status={a.status} />
+                        {note(a) && <Typography.Text view="primary-small" color="secondary" className="bank-queue__note" dataTestId="queue-note" title={note(a) ?? undefined}>{note(a)}</Typography.Text>}
+                      </div>
+                    </Table.TCell>
+                    <Table.TCell>
+                      <Button view="primary" size={40} {...link(`/bank/applications/${a.id}`)} aria-label={`Открыть заявку ${a.number}, ${a.form.company?.name ?? ''}`}>
+                        Открыть
+                      </Button>
+                    </Table.TCell>
+                  </Table.TRow>
+                ))}
+              </Table.TBody>
+            </Table>
+          </div>
+          </>
+        )}
+      </Card>
+    </Page>
+  )
+}

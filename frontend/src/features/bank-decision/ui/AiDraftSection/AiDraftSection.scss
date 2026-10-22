@@ -1,0 +1,7 @@
+@use 'tokens' as *;
+
+.decision__aidraft {
+  display: flex; flex-direction: column; gap: $space-sm; padding: $space-md; border-radius: $radius-sm;
+  background: var(--color-light-base-bg-secondary);
+  .ul { margin-top: $space-2xs; }
+}

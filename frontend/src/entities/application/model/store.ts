@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useState, useSyncExternalStore } from 'react'
-import { ApiError } from '@/shared/api'
+import { useCallback } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { ApiError, queryClient } from '@/shared/api'
 import { applicationRepository } from '../api'
 import type { ListScope } from '../api/repository'
 import type {
@@ -9,77 +10,64 @@ import type {
   CommandMeta,
   DocumentKey,
   DraftPayload,
+  NavigatorResponseInput,
   OfferResponse,
 } from './types'
 
-type LoadStatus = 'idle' | 'loading' | 'ready' | 'error' | 'not_found'
+type LoadStatus = 'loading' | 'ready' | 'error'
 
-interface ScopeState {
-  items: Application[]
-  status: LoadStatus
-  error: string | null
-}
+const scopes: ListScope[] = ['client', 'bank']
+const listKey = (scope: ListScope) => ['applications', scope] as const
+const oneKey = (id: string) => ['application', id] as const
 
-interface State {
-  client: ScopeState
-  bank: ScopeState
-  /** Заявки, загруженные по id (например, прямая ссылка на карточку). */
-  single: Record<string, Application>
-}
-
-const empty = (): ScopeState => ({ items: [], status: 'idle', error: null })
-let state: State = { client: empty(), bank: empty(), single: {} }
-const listeners = new Set<() => void>()
-
-function setState(next: State) {
-  state = next
-  listeners.forEach((l) => l())
-}
-const subscribe = (l: () => void) => {
-  listeners.add(l)
-  return () => listeners.delete(l)
-}
 const messageOf = (e: unknown) => (e instanceof Error ? e.message : 'Не удалось загрузить данные')
 
 const belongs = (scope: ListScope, a: Application) => (scope === 'client' ? a.ownership === 'client' : a.status !== 'draft')
 
-async function load(scope: ListScope) {
-  const current = state[scope]
-  setState({ ...state, [scope]: { ...current, status: current.status === 'ready' ? 'ready' : 'loading', error: null } })
-  try {
-    const items = await applicationRepository.list(scope)
-    setState({ ...state, [scope]: { items, status: 'ready', error: null } })
-  } catch (e) {
-    setState({ ...state, [scope]: { items: current.items, status: 'error', error: messageOf(e) } })
+/** Кладёт свежую версию заявки в кэш: карточку и уже загруженные списки. Незагруженные списки не трогаем. */
+function upsert(app: Application) {
+  // Ответы команд и списки приходят без navigator/pricing (их отдаёт только подробный GET): не затираем ими
+  // уже загруженное и тут же перечитываем карточку с сервера.
+  const previous = queryClient.getQueryData<Application>(oneKey(app.id))
+  queryClient.setQueryData<Application>(oneKey(app.id), {
+    ...app,
+    navigator: app.navigator ?? previous?.navigator ?? null,
+    pricing: app.pricing ?? previous?.pricing ?? null,
+  })
+  void queryClient.invalidateQueries({ queryKey: oneKey(app.id), exact: true })
+  for (const scope of scopes) {
+    queryClient.setQueryData<Application[]>(listKey(scope), (items) => {
+      if (!items) return items
+      const rest = items.filter((a) => a.id !== app.id)
+      if (!belongs(scope, app)) return rest
+      return [app, ...rest].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+    })
   }
 }
 
-/** Кладёт свежую версию заявки в кэш всех списков. */
-function upsert(app: Application) {
-  const patch = (scope: ListScope): ScopeState => {
-    const s = state[scope]
-    const rest = s.items.filter((a) => a.id !== app.id)
-    if (!belongs(scope, app)) return { ...s, items: rest }
-    const sorted = [app, ...rest].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
-    return { ...s, items: sorted }
-  }
-  setState({ client: patch('client'), bank: patch('bank'), single: { ...state.single, [app.id]: app } })
-}
+/** Заявка из уже загруженных списков: показываем сразу, пока карточка обновляется с сервера. */
+const fromLists = (id: string) =>
+  scopes.flatMap((scope) => queryClient.getQueryData<Application[]>(listKey(scope)) ?? []).find((a) => a.id === id)
 
 /** pollMs — периодически обновлять список (для backend: статусы меняются без участия пользователя). */
 export function useApplications(scope: ListScope, options: { pollMs?: number } = {}) {
   const { pollMs } = options
-  const snapshot = useSyncExternalStore(subscribe, () => state[scope])
-  useEffect(() => {
-    void load(scope)
-  }, [scope])
-  useEffect(() => {
-    if (!pollMs) return
-    const timer = setInterval(() => void load(scope), pollMs)
-    return () => clearInterval(timer)
-  }, [scope, pollMs])
-  const reload = useCallback(() => load(scope), [scope])
-  return { ...snapshot, reload }
+  const query = useQuery({
+    queryKey: listKey(scope),
+    queryFn: () => applicationRepository.list(scope),
+    refetchInterval: pollMs || false,
+  })
+  // Пока идёт повторная загрузка, показываем прежние данные; ошибка не стирает уже загруженный список.
+  const status: LoadStatus = query.data ? (query.isError ? 'error' : 'ready') : query.isError ? 'error' : 'loading'
+  const reload = useCallback(async () => {
+    await query.refetch()
+  }, [query])
+  return {
+    items: query.data ?? [],
+    status,
+    error: query.isError ? messageOf(query.error) : null,
+    reload,
+  }
 }
 
 /**
@@ -90,46 +78,28 @@ export function useApplication(
   id: string | undefined,
   options: { pollMs?: number; pollWhile?: (application: Application) => boolean } = {},
 ) {
-  const cached = useSyncExternalStore(subscribe, () =>
-    id ? (state.single[id] ?? state.client.items.find((a) => a.id === id) ?? state.bank.items.find((a) => a.id === id)) : undefined,
-  )
-  const [status, setStatus] = useLoadStatus()
-  const fetchOne = useCallback(async () => {
-    if (!id) return
-    setStatus({ state: 'loading', error: null })
-    try {
-      upsert(await applicationRepository.get(id))
-      setStatus({ state: 'ready', error: null })
-    } catch (e) {
-      const notFound = (e instanceof ApiError && e.status === 404)
-      setStatus({ state: notFound ? 'not_found' : 'error', error: messageOf(e) })
-    }
-  }, [id, setStatus])
-  useEffect(() => {
-    void fetchOne()
-  }, [fetchOne])
-
-  const polling = Boolean(cached && options.pollMs && options.pollWhile?.(cached))
-  useEffect(() => {
-    if (!id || !polling || !options.pollMs) return
-    // Тихое обновление: без смены состояния загрузки, ошибки повторит следующий опрос.
-    const timer = setInterval(() => {
-      applicationRepository.get(id).then(upsert, () => undefined)
-    }, options.pollMs)
-    return () => clearInterval(timer)
-  }, [id, polling, options.pollMs])
+  const { pollMs, pollWhile } = options
+  const query = useQuery({
+    queryKey: oneKey(id ?? ''),
+    queryFn: () => applicationRepository.get(id!),
+    enabled: Boolean(id),
+    placeholderData: () => (id ? fromLists(id) : undefined),
+    // Тихое обновление: ошибки опроса не меняют экран, их повторит следующий опрос.
+    refetchInterval: (q) => (pollMs && q.state.data && pollWhile?.(q.state.data) ? pollMs : false),
+  })
+  const application = query.data
+  const notFound = query.error instanceof ApiError && query.error.status === 404
+  const reload = useCallback(async () => {
+    await query.refetch()
+  }, [query])
   return {
-    application: cached,
+    application,
     /** Пока идёт первая загрузка. */
-    loading: (status.state === 'idle' || status.state === 'loading') && !cached,
-    notFound: status.state === 'not_found' && !cached,
-    error: status.state === 'error' ? status.error : null,
-    reload: fetchOne,
+    loading: Boolean(id) && !application && !query.isError,
+    notFound: notFound && !application,
+    error: query.isError && !notFound ? messageOf(query.error) : null,
+    reload,
   }
-}
-
-function useLoadStatus() {
-  return useState<{ state: LoadStatus; error: string | null }>({ state: 'idle', error: null })
 }
 
 /** Команды изменяют заявку через репозиторий и обновляют кэш. */
@@ -163,6 +133,11 @@ export const applicationCommands = {
   },
   async respondToOffer(id: string, response: OfferResponse, meta: CommandMeta) {
     const app = await applicationRepository.respondToOffer(id, response, meta)
+    upsert(app)
+    return app
+  },
+  async respondToNavigator(id: string, input: NavigatorResponseInput, meta: CommandMeta) {
+    const app = await applicationRepository.respondToNavigator(id, input, meta)
     upsert(app)
     return app
   },

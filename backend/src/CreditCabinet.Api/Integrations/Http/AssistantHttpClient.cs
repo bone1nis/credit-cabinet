@@ -1,4 +1,8 @@
-using CreditCabinet.Domain;
+using CreditCabinet.Api.Integrations.Assistant;
+using CreditCabinet.Domain.Applications;
+using CreditCabinet.Domain.Common;
+using CreditCabinet.Domain.Decisioning;
+using CreditCabinet.Domain.Risk;
 
 namespace CreditCabinet.Api.Integrations.Http;
 

@@ -1,0 +1,4 @@
+@use 'tokens' as *;
+
+.client-form__range { margin-top: $space-sm; }
+.client-form__rangeScale { @include text($text-sm); color: var(--cabinet-text-secondary); margin-top: $space-2xs; }

@@ -1,9 +1,18 @@
-import { createContext, useContext } from 'react'
+import { create } from 'zustand'
 
-export interface ToastApi {
-  show: (message: string) => void
+interface ToastState {
+  message: { text: string; key: number } | null
+  show: (text: string) => void
+  hide: () => void
 }
 
-export const ToastContext = createContext<ToastApi>({ show: () => undefined })
+/** Глобальное состояние уведомления (zustand): показать можно откуда угодно, компонент Toaster отрисовывает одно. */
+export const useToastStore = create<ToastState>()((set) => ({
+  message: null,
+  show: (text) => set({ message: { text, key: Date.now() } }),
+  hide: () => set({ message: null }),
+}))
 
-export const useToast = () => useContext(ToastContext)
+/** Стабильный API для компонентов: toast.show('текст'). Не вызывает перерисовок при смене сообщения. */
+const api = { show: (text: string) => useToastStore.getState().show(text) }
+export const useToast = () => api

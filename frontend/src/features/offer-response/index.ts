@@ -1,1 +1,1 @@
-export { OfferResponse } from './OfferResponse'
+export { OfferResponse } from './ui/OfferResponse'

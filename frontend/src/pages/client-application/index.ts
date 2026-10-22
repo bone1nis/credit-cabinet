@@ -1,2 +1,2 @@
-export { ClientAcceptedPage } from './ClientAcceptedPage'
-export { ClientApplicationPage } from './ClientApplicationPage'
+export { ClientAcceptedPage } from './ui/ClientAcceptedPage'
+export { ClientApplicationPage } from './ui/ClientApplicationPage'

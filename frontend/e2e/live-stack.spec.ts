@@ -93,7 +93,7 @@ test('Docker HTTP: what-if, реальные файлы, проверенные 
   for (const key of ['invoice', 'statement']) {
     await page.getByTestId(`file-input-${key}`).setInputFiles({ name: `${key}.pdf`, mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4\nSynthetic integration file\n%%EOF') })
     await expect(page.getByText(`${key}.pdf`, { exact: true })).toBeVisible()
-    await expect(page.locator('.doc-slot').filter({ hasText: `${key}.pdf` }).getByRole('button', { name: 'скачать', exact: true })).toBeVisible()
+    await expect(page.locator('[data-doc-slot]').filter({ hasText: `${key}.pdf` }).getByRole('button', { name: 'скачать', exact: true })).toBeVisible()
   }
   await page.getByRole('button', { name: 'Далее', exact: true }).click()
   await page.getByText(/Подтверждаю, что данные достоверны/).click()
@@ -127,5 +127,5 @@ test('Docker HTTP: what-if, реальные файлы, проверенные 
   await expect(page.getByRole('heading', { name: 'Кредит выдан', exact: true })).toBeVisible()
   await page.reload()
   await expect(page.getByRole('heading', { name: 'Кредит выдан', exact: true })).toBeVisible()
-  await expect(page.locator('.timeline__item--done')).toHaveCount(7)
+  await expect(page.locator('[data-state="done"]')).toHaveCount(7)
 })
