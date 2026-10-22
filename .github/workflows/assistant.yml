@@ -1,0 +1,26 @@
+name: assistant-contract
+on:
+  push:
+    paths: ['ml/assistant/**', 'ml/cashflow/**', 'docs/ml-examples/chat*', 'docs/ml-schemas/chat*', '.github/workflows/assistant.yml']
+  pull_request:
+    paths: ['ml/assistant/**', 'ml/cashflow/**', 'docs/ml-examples/chat*', 'docs/ml-schemas/chat*', '.github/workflows/assistant.yml']
+permissions:
+  contents: read
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12.14'
+      - run: python -m unittest discover -s tests -v
+        working-directory: ml/assistant
+      - run: python evaluate.py --mode template
+        working-directory: ml/assistant
+      - run: |
+          python docs/build_contract.py
+          python docs/build_examples.py
+          python docs/build_web_contract.py
+          git -C ../.. diff --exit-code -- ml/assistant/docs ml/assistant/examples docs/ml-examples/chat* docs/ml-schemas/chat*
+        working-directory: ml/assistant

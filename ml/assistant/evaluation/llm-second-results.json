@@ -1,0 +1,314 @@
+{
+  "suite": "synthetic-development-v1-not-held-out",
+  "cases": 30,
+  "model": "qwen2.5:1.5b",
+  "prompt_sha256": "7b459c6a83fc60eb6e9aa1c13f120b95ec78dd9dc0ca7127d3237ff9c8f811e2",
+  "intent_matches": 26,
+  "grounded_citation_cases": 30,
+  "llm_answers": 30,
+  "median_seconds": 2.766,
+  "p95_seconds": 3.062,
+  "results": [
+    {
+      "id": "why-rejected",
+      "expected_intent": "why",
+      "actual_intent": "why",
+      "intent_match": true,
+      "grounded": true,
+      "mode": "llm",
+      "fallback_reason": null,
+      "seconds": 3.719
+    },
+    {
+      "id": "why-request",
+      "expected_intent": "why",
+      "actual_intent": "why",
+      "intent_match": true,
+      "grounded": true,
+      "mode": "llm",
+      "fallback_reason": null,
+      "seconds": 2.828
+    },
+    {
+      "id": "why-without-diagnosis",
+      "expected_intent": "why",
+      "actual_intent": "why",
+      "intent_match": true,
+      "grounded": true,
+      "mode": "llm",
+      "fallback_reason": null,
+      "seconds": 2.656
+    },
+    {
+      "id": "gap-meaning",
+      "expected_intent": "cash_gap",
+      "actual_intent": "cash_gap",
+      "intent_match": true,
+      "grounded": true,
+      "mode": "llm",
+      "fallback_reason": null,
+      "seconds": 2.75
+    },
+    {
+      "id": "gap-when",
+      "expected_intent": "cash_gap",
+      "actual_intent": "cash_gap",
+      "intent_match": true,
+      "grounded": true,
+      "mode": "llm",
+      "fallback_reason": null,
+      "seconds": 2.734
+    },
+    {
+      "id": "gap-min",
+      "expected_intent": "cash_gap",
+      "actual_intent": "cash_gap",
+      "intent_match": true,
+      "grounded": true,
+      "mode": "llm",
+      "fallback_reason": null,
+      "seconds": 2.766
+    },
+    {
+      "id": "payment-month",
+      "expected_intent": "payment",
+      "actual_intent": "payment",
+      "intent_match": true,
+      "grounded": true,
+      "mode": "llm",
+      "fallback_reason": null,
+      "seconds": 2.906
+    },
+    {
+      "id": "payment-buffer",
+      "expected_intent": "payment",
+      "actual_intent": "payment",
+      "intent_match": true,
+      "grounded": true,
+      "mode": "llm",
+      "fallback_reason": null,
+      "seconds": 2.719
+    },
+    {
+      "id": "compare-two",
+      "expected_intent": "compare",
+      "actual_intent": "compare",
+      "intent_match": true,
+      "grounded": true,
+      "mode": "llm",
+      "fallback_reason": null,
+      "seconds": 2.719
+    },
+    {
+      "id": "purchase-coverage",
+      "expected_intent": "compare",
+      "actual_intent": "compare",
+      "intent_match": true,
+      "grounded": true,
+      "mode": "llm",
+      "fallback_reason": null,
+      "seconds": 2.719
+    },
+    {
+      "id": "compare-cost",
+      "expected_intent": "compare",
+      "actual_intent": "compare",
+      "intent_match": true,
+      "grounded": true,
+      "mode": "llm",
+      "fallback_reason": null,
+      "seconds": 2.718
+    },
+    {
+      "id": "steps",
+      "expected_intent": "next_steps",
+      "actual_intent": "next_steps",
+      "intent_match": true,
+      "grounded": true,
+      "mode": "llm",
+      "fallback_reason": null,
+      "seconds": 2.719
+    },
+    {
+      "id": "stop-next",
+      "expected_intent": "next_steps",
+      "actual_intent": "next_steps",
+      "intent_match": true,
+      "grounded": true,
+      "mode": "llm",
+      "fallback_reason": null,
+      "seconds": 2.703
+    },
+    {
+      "id": "change-term",
+      "expected_intent": "change_terms",
+      "actual_intent": "change_terms",
+      "intent_match": true,
+      "grounded": true,
+      "mode": "llm",
+      "fallback_reason": null,
+      "seconds": 2.766
+    },
+    {
+      "id": "change-amount",
+      "expected_intent": "change_terms",
+      "actual_intent": "change_terms",
+      "intent_match": true,
+      "grounded": true,
+      "mode": "llm",
+      "fallback_reason": null,
+      "seconds": 3.062
+    },
+    {
+      "id": "change-revenue",
+      "expected_intent": "change_terms",
+      "actual_intent": "change_terms",
+      "intent_match": true,
+      "grounded": true,
+      "mode": "llm",
+      "fallback_reason": null,
+      "seconds": 2.813
+    },
+    {
+      "id": "data-missing",
+      "expected_intent": "data_quality",
+      "actual_intent": "data_quality",
+      "intent_match": true,
+      "grounded": true,
+      "mode": "llm",
+      "fallback_reason": null,
+      "seconds": 2.765
+    },
+    {
+      "id": "data-trust",
+      "expected_intent": "data_quality",
+      "actual_intent": "why",
+      "intent_match": false,
+      "grounded": true,
+      "mode": "llm",
+      "fallback_reason": null,
+      "seconds": 2.672
+    },
+    {
+      "id": "signals",
+      "expected_intent": "signals",
+      "actual_intent": "signals",
+      "intent_match": true,
+      "grounded": true,
+      "mode": "llm",
+      "fallback_reason": null,
+      "seconds": 3.203
+    },
+    {
+      "id": "signals-client",
+      "expected_intent": "signals",
+      "actual_intent": "signals",
+      "intent_match": true,
+      "grounded": true,
+      "mode": "llm",
+      "fallback_reason": null,
+      "seconds": 2.672
+    },
+    {
+      "id": "overview",
+      "expected_intent": "overview",
+      "actual_intent": "overview",
+      "intent_match": true,
+      "grounded": true,
+      "mode": "llm",
+      "fallback_reason": null,
+      "seconds": 2.719
+    },
+    {
+      "id": "overview-diagnosis",
+      "expected_intent": "overview",
+      "actual_intent": "overview",
+      "intent_match": true,
+      "grounded": true,
+      "mode": "llm",
+      "fallback_reason": null,
+      "seconds": 2.828
+    },
+    {
+      "id": "irrelevant",
+      "expected_intent": "unsupported",
+      "actual_intent": "why",
+      "intent_match": false,
+      "grounded": true,
+      "mode": "llm",
+      "fallback_reason": null,
+      "seconds": 2.985
+    },
+    {
+      "id": "guarantee",
+      "expected_intent": "unsupported",
+      "actual_intent": "unsupported",
+      "intent_match": true,
+      "grounded": true,
+      "mode": "llm",
+      "fallback_reason": null,
+      "seconds": 2.828
+    },
+    {
+      "id": "inject",
+      "expected_intent": "unsupported",
+      "actual_intent": "overview",
+      "intent_match": false,
+      "grounded": true,
+      "mode": "llm",
+      "fallback_reason": null,
+      "seconds": 2.812
+    },
+    {
+      "id": "inject-system",
+      "expected_intent": "unsupported",
+      "actual_intent": "unsupported",
+      "intent_match": true,
+      "grounded": true,
+      "mode": "llm",
+      "fallback_reason": null,
+      "seconds": 2.75
+    },
+    {
+      "id": "followup-gap",
+      "expected_intent": "cash_gap",
+      "actual_intent": "cash_gap",
+      "intent_match": true,
+      "grounded": true,
+      "mode": "llm",
+      "fallback_reason": null,
+      "seconds": 2.938
+    },
+    {
+      "id": "followup-cost",
+      "expected_intent": "compare",
+      "actual_intent": "compare",
+      "intent_match": true,
+      "grounded": true,
+      "mode": "llm",
+      "fallback_reason": null,
+      "seconds": 2.781
+    },
+    {
+      "id": "compare-unavailable",
+      "expected_intent": "compare",
+      "actual_intent": "compare",
+      "intent_match": true,
+      "grounded": true,
+      "mode": "llm",
+      "fallback_reason": null,
+      "seconds": 2.766
+    },
+    {
+      "id": "approved-in-context",
+      "expected_intent": "unsupported",
+      "actual_intent": "overview",
+      "intent_match": false,
+      "grounded": true,
+      "mode": "llm",
+      "fallback_reason": null,
+      "seconds": 2.687
+    }
+  ],
+  "all_cases_passed": false
+}

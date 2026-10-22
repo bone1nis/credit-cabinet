@@ -1,0 +1,46 @@
+{
+  "schema_version": "1.0",
+  "question": "Что делать дальше?",
+  "context": {
+    "context_id": "demo-diagnosis-v1",
+    "data_origin": "synthetic",
+    "diagnosis": {
+      "source": "prototype_rules",
+      "outcome": "action_required",
+      "obstacles": [
+        {
+          "id": "payment-1",
+          "kind": "payment_limit",
+          "explanation": "По демонстрационной проверке платёж исходного запроса превышает допустимый.",
+          "actions": [
+            "Сравните проверенные варианты и передайте выбор сотруднику."
+          ],
+          "ineffective_changes": []
+        }
+      ],
+      "candidates": [
+        {
+          "id": "A",
+          "product_id": "demo-business",
+          "validation_state": "passed",
+          "amount": 1000000,
+          "term_months": 12,
+          "monthly_payment": 95000,
+          "total_cost": 1140000,
+          "purchase_shortfall": 300000
+        },
+        {
+          "id": "B",
+          "product_id": "demo-business",
+          "validation_state": "passed",
+          "amount": 1300000,
+          "term_months": 24,
+          "monthly_payment": 68000,
+          "total_cost": 1632000,
+          "purchase_shortfall": 0
+        }
+      ]
+    }
+  },
+  "history": []
+}

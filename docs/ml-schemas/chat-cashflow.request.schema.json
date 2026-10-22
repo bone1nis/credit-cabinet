@@ -1,0 +1,77 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "question": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2000
+    },
+    "contextId": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 80
+    },
+    "history": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "contextId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "question": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "intent": {
+            "type": "string",
+            "enum": [
+              "overview",
+              "why",
+              "cash_gap",
+              "payment",
+              "signals",
+              "compare",
+              "next_steps",
+              "data_quality",
+              "change_terms",
+              "unsupported"
+            ]
+          }
+        },
+        "required": [
+          "contextId",
+          "question",
+          "intent"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 4
+    },
+    "financialData": {
+      "type": "object",
+      "required": [
+        "opening_balance"
+      ],
+      "properties": {
+        "opening_balance": {
+          "type": "number",
+          "minimum": -1000000000000.0,
+          "maximum": 1000000000000.0
+        }
+      },
+      "description": "Full AnalyzeRequest is defined in ml/cashflow/docs/openapi.json"
+    }
+  },
+  "required": [
+    "question",
+    "financialData"
+  ],
+  "additionalProperties": false
+}

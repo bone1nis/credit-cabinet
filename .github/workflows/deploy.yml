@@ -3,7 +3,7 @@ name: deploy-vps
 on:
   push:
     branches: [main]
-    paths: ['frontend/**', 'backend/**', 'ml/cashflow/**', 'docs/**', 'deploy/**', 'docker-compose.yml', '.nvmrc', '.github/workflows/deploy.yml']
+    paths: ['frontend/**', 'backend/**', 'ml/**', 'docs/**', 'deploy/**', 'docker-compose.yml', '.nvmrc', '.github/workflows/deploy.yml']
   workflow_dispatch:
 
 permissions:
@@ -53,6 +53,8 @@ jobs:
       - run: python3 -m unittest discover -s deploy -p 'test_*.py'
       - run: python3 -m unittest discover -s tests -v
         working-directory: ml/cashflow
+      - run: python3 -m unittest discover -s tests -v
+        working-directory: ml/assistant
 
   integration:
     needs: [frontend, backend]
@@ -68,6 +70,7 @@ jobs:
           set -euo pipefail
           docker compose -p alpha-ci build backend
           docker compose -p alpha-ci build ml-cashflow
+          docker compose -p alpha-ci build ml-chat
           docker compose -p alpha-ci build frontend
           docker compose -p alpha-ci up -d --wait --wait-timeout 180
       - name: Verify outcomes, file bytes and restart persistence
@@ -81,7 +84,7 @@ jobs:
         if: failure()
         run: |
           docker compose -p alpha-ci ps -a
-          docker compose -p alpha-ci logs --no-color --tail=100 backend frontend db ml-cashflow
+          docker compose -p alpha-ci logs --no-color --tail=100 backend frontend db ml-cashflow ml-chat
       - name: Remove only disposable CI stack
         if: always()
         run: docker compose -p alpha-ci down --volumes

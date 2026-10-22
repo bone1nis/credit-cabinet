@@ -43,6 +43,10 @@ services:
       Cashflow__Mode: ${CASHFLOW_MODE:-Http}
       Cashflow__BaseUrl: http://ml-cashflow:8000
       Cashflow__TimeoutSeconds: ${CASHFLOW_TIMEOUT_SECONDS:-10}
+      Chat__Mode: ${CHAT_MODE:-Http}
+      Chat__BaseUrl: http://ml-chat:8003
+      Chat__TimeoutSeconds: ${CHAT_TIMEOUT_SECONDS:-40}
+      Chat__ServiceToken: ${CHAT_SERVICE_TOKEN:-demo-chat-token-change-me-0123456789abcdef}
       # Симулятор сотрудника банка: сам принимает черновик ИИ, если живой аналитик не успел.
       Simulator__Enabled: ${SIMULATOR_ENABLED:-false}
       Simulator__DelaySeconds: ${SIMULATOR_DELAY_SECONDS:-20}
@@ -65,6 +69,24 @@ services:
     pids_limit: 64
     restart: unless-stopped
     # Без публичного порта и depends_on: основной процесс работает при недоступности ML.
+
+  ml-chat:
+    build: ./ml/assistant
+    environment:
+      ASSISTANT_MODE: ${CHAT_LLM_MODE:-local}
+      ASSISTANT_LLM_BASE_URL: ${CHAT_LLM_URL:-http://host.docker.internal:11434/v1}
+      ASSISTANT_LLM_MODEL: ${CHAT_LLM_MODEL:-qwen2.5:1.5b}
+      ASSISTANT_LLM_TIMEOUT: ${CHAT_LLM_TIMEOUT_SECONDS:-30}
+      ASSISTANT_SERVICE_TOKEN: ${CHAT_SERVICE_TOKEN:-demo-chat-token-change-me-0123456789abcdef}
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 256m
+    cpus: 1
+    pids_limit: 64
+    restart: unless-stopped
+    # No public port; an unavailable LLM gives an explicitly marked template response.
 
   frontend:
     build:

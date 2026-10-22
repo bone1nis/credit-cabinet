@@ -44,10 +44,15 @@ public sealed class ApplicationService(
     public async Task<LoanApplication> GetAsync(Guid id, ClaimsPrincipal user, CancellationToken ct) =>
         await FindForAsync(id, user, ct) ?? throw DomainException.NotFound("Заявка не найдена.");
 
+    /// <summary>Новый read-only снимок для проверки актуальности длительного ответа помощника.</summary>
+    public async Task<LoanApplication> GetSnapshotAsync(Guid id, ClaimsPrincipal user, CancellationToken ct) =>
+        await FindForAsync(id, user, ct, tracking: false) ?? throw DomainException.NotFound("Заявка не найдена.");
+
     /// <summary>Клиент видит только свои заявки, аналитик — любые, кроме черновиков. Чужая заявка выглядит как «не найдена».</summary>
-    private async Task<LoanApplication?> FindForAsync(Guid id, ClaimsPrincipal user, CancellationToken ct)
+    private async Task<LoanApplication?> FindForAsync(Guid id, ClaimsPrincipal user, CancellationToken ct, bool tracking = true)
     {
-        var app = await Query().FirstOrDefaultAsync(a => a.Id == id, ct);
+        var query = Query();
+        var app = await (tracking ? query : query.AsNoTracking()).FirstOrDefaultAsync(a => a.Id == id, ct);
         if (app is null) return null;
         if (user.IsAnalyst()) return app.Status == ApplicationStatus.Draft ? null : app;
         return app.OwnerUserId == user.UserId() ? app : null;

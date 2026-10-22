@@ -45,6 +45,10 @@ services:
       Cashflow__Mode: ${CASHFLOW_MODE:-Http}
       Cashflow__BaseUrl: http://ml-cashflow:8000
       Cashflow__TimeoutSeconds: ${CASHFLOW_TIMEOUT_SECONDS:-10}
+      Chat__Mode: ${CHAT_MODE:-Http}
+      Chat__BaseUrl: http://ml-chat:8003
+      Chat__TimeoutSeconds: ${CHAT_TIMEOUT_SECONDS:-40}
+      Chat__ServiceToken: ${CHAT_SERVICE_TOKEN:?Set CHAT_SERVICE_TOKEN of at least 32 characters in .env.vps}
       Simulator__Enabled: "false"
       Demo__SeedDemoData: "true"
       Demo__AllowReset: "false"
@@ -63,6 +67,24 @@ services:
     read_only: true
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
+
+  ml-chat:
+    build: ../ml/assistant
+    restart: unless-stopped
+    mem_limit: 256m
+    cpus: 1
+    pids_limit: 64
+    logging: *logging
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    environment:
+      ASSISTANT_MODE: ${CHAT_LLM_MODE:-local}
+      ASSISTANT_LLM_BASE_URL: ${CHAT_LLM_URL:-http://host.docker.internal:11434/v1}
+      ASSISTANT_LLM_MODEL: ${CHAT_LLM_MODEL:-qwen2.5:1.5b}
+      ASSISTANT_LLM_TIMEOUT: ${CHAT_LLM_TIMEOUT_SECONDS:-30}
+      ASSISTANT_SERVICE_TOKEN: ${CHAT_SERVICE_TOKEN:?Set CHAT_SERVICE_TOKEN of at least 32 characters in .env.vps}
+    extra_hosts: ["host.docker.internal:host-gateway"]
 
   frontend:
     build:

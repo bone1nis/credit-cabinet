@@ -1,0 +1,36 @@
+{
+  "schema_version": "1.0",
+  "question": "Что делать дальше?",
+  "context": {
+    "context_id": "demo-stop-v1",
+    "data_origin": "synthetic",
+    "diagnosis": {
+      "source": "prototype_rules",
+      "outcome": "declined",
+      "obstacles": [
+        {
+          "id": "stop-1",
+          "kind": "stop_factor",
+          "explanation": "В прототипе обнаружен подтверждённый стоп-фактор.",
+          "actions": [
+            "При ошибке в сведениях запросите проверку источника у сотрудника."
+          ],
+          "ineffective_changes": [
+            "Увеличение срока не снимает стоп-фактор."
+          ]
+        },
+        {
+          "id": "amount-1",
+          "kind": "amount_limit",
+          "explanation": "Дополнительно действует ограничение по сумме.",
+          "actions": [],
+          "ineffective_changes": [
+            "Увеличение срока не снимает абсолютный лимит суммы."
+          ]
+        }
+      ],
+      "candidates": []
+    }
+  },
+  "history": []
+}

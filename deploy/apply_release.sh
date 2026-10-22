@@ -23,6 +23,7 @@ build_with_retry() {
 }
 build_with_retry backend
 build_with_retry ml-cashflow
+build_with_retry ml-chat
 build_with_retry frontend
 "${compose[@]}" up -d --wait --wait-timeout 180
 "${compose[@]}" restart frontend

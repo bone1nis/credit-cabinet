@@ -6,6 +6,7 @@ import { Status } from '@alfalab/core-components-status'
 import { Typography } from '@alfalab/core-components-typography'
 import { DocumentMIcon } from '@alfalab/icons-glyph/DocumentMIcon'
 import { CashflowCrashTest } from '@/features/cashflow-crash-test'
+import { ResultAssistant } from '@/features/result-assistant'
 import {
   STATEMENT_EXTENSIONS,
   checkFile,
@@ -243,7 +244,7 @@ export function FinanceStep({ form, product, errors, update, setDocument, docume
           )}
         </span>
       </Note>
-      <CashflowCrashTest form={form} product={product} />
+      <CashflowCrashTest form={form} product={product} renderAssistant={financialData => <ResultAssistant source={{ kind: 'cashflow', financialData }} />} />
     </>
   )
 }

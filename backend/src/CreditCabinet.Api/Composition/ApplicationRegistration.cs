@@ -4,6 +4,7 @@ using CreditCabinet.Api.Features.Applications.Assistance;
 using CreditCabinet.Api.Features.Applications.Processing;
 using CreditCabinet.Api.Features.Demo;
 using CreditCabinet.Api.Features.Files;
+using CreditCabinet.Api.Features.Chat;
 using CreditCabinet.Api.Infrastructure.Background;
 
 namespace CreditCabinet.Api.Composition;
@@ -14,6 +15,7 @@ public static class ApplicationRegistration
     {
         services.AddScoped<ApplicationPipeline>();
         services.AddScoped<ApplicationService>();
+        services.AddScoped<ChatService>();
         services.AddScoped<AiDraftService>();
         services.AddScoped<AnalystSimulator>();
         services.AddScoped<InsightsService>();

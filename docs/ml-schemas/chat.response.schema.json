@@ -1,0 +1,125 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "contextId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+    },
+    "mode": {
+      "type": "string",
+      "enum": [
+        "llm",
+        "template"
+      ]
+    },
+    "model": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 200
+    },
+    "fallbackReason": {
+      "enum": [
+        null,
+        "disabled",
+        "unavailable",
+        "invalid_output",
+        "busy",
+        "routing_conflict"
+      ]
+    },
+    "intent": {
+      "type": "string",
+      "enum": [
+        "overview",
+        "why",
+        "cash_gap",
+        "payment",
+        "signals",
+        "compare",
+        "next_steps",
+        "data_quality",
+        "change_terms",
+        "unsupported"
+      ]
+    },
+    "modelIntent": {
+      "enum": [
+        null,
+        "overview",
+        "why",
+        "cash_gap",
+        "payment",
+        "signals",
+        "compare",
+        "next_steps",
+        "data_quality",
+        "change_terms",
+        "unsupported"
+      ]
+    },
+    "answer": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 40000
+    },
+    "citations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 240
+          },
+          "value": {}
+        },
+        "required": [
+          "path",
+          "value"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 160
+    },
+    "suggestedQuestions": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 200
+      },
+      "maxItems": 4
+    },
+    "requiresHuman": {
+      "type": "boolean"
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 1200
+      },
+      "maxItems": 35
+    }
+  },
+  "required": [
+    "contextId",
+    "mode",
+    "model",
+    "fallbackReason",
+    "intent",
+    "modelIntent",
+    "answer",
+    "citations",
+    "suggestedQuestions",
+    "requiresHuman",
+    "warnings"
+  ],
+  "additionalProperties": false
+}

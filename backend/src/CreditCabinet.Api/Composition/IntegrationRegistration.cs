@@ -1,5 +1,6 @@
 using CreditCabinet.Api.Configuration;
 using CreditCabinet.Api.Features.Cashflow;
+using CreditCabinet.Api.Features.Chat;
 using CreditCabinet.Api.Integrations.Assistant;
 using CreditCabinet.Api.Integrations.Bureau;
 using CreditCabinet.Api.Integrations.Http;
@@ -19,6 +20,12 @@ public static class IntegrationRegistration
         var integrations = cfg.GetSection("Integrations").Get<IntegrationsOptions>() ?? new();
         var extraction = cfg.GetSection("DocumentExtraction").Get<DocumentExtractionOptions>() ?? new();
         var cashflow = cfg.GetSection("Cashflow").Get<CashflowOptions>() ?? new();
+        var chat = cfg.GetSection("Chat").Get<ChatOptions>() ?? new();
+        services.AddHttpClient<ChatClient>(c =>
+        {
+            c.BaseAddress = new Uri(chat.BaseUrl.TrimEnd('/') + "/");
+            c.Timeout = Timeout.InfiniteTimeSpan; // linked deadline also covers reading the body
+        }).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
         services.AddHttpClient<CashflowService>(c =>
         {
             c.BaseAddress = new Uri(cashflow.BaseUrl.TrimEnd('/') + "/");

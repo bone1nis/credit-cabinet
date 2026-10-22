@@ -1,0 +1,783 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Credit assistant — INTERNAL ML service",
+    "version": "1.0.0"
+  },
+  "servers": [
+    {
+      "url": "http://127.0.0.1:8003"
+    }
+  ],
+  "security": [
+    {
+      "serviceToken": []
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "serviceToken": {
+        "type": "http",
+        "scheme": "bearer"
+      }
+    }
+  },
+  "paths": {
+    "/health": {
+      "get": {
+        "summary": "Liveness only; does not prove model readiness",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Process alive"
+          }
+        }
+      }
+    },
+    "/api/v1/chat": {
+      "post": {
+        "summary": "Explain trusted public snapshot; no credit action",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "schema_version": {
+                    "type": "string",
+                    "enum": [
+                      "1.0"
+                    ]
+                  },
+                  "question": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 2000
+                  },
+                  "context": {
+                    "type": "object",
+                    "properties": {
+                      "context_id": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 80,
+                        "pattern": "^[A-Za-z0-9_.:-]+$"
+                      },
+                      "data_origin": {
+                        "type": "string",
+                        "enum": [
+                          "synthetic",
+                          "user_provided_unverified"
+                        ]
+                      },
+                      "cashflow": {
+                        "type": "object",
+                        "properties": {
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "ok",
+                              "insufficient_data"
+                            ]
+                          },
+                          "model_mode": {
+                            "type": "string",
+                            "enum": [
+                              "history_forecast",
+                              "aggregate_estimate",
+                              "unavailable"
+                            ]
+                          },
+                          "baseline": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "properties": {
+                              "minimum_balance": {
+                                "type": "number",
+                                "minimum": -1000000000000.0,
+                                "maximum": 1000000000000.0
+                              },
+                              "cash_gap": {
+                                "type": "number",
+                                "minimum": 0,
+                                "maximum": 1000000000000.0
+                              },
+                              "first_gap_date": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "minLength": 1,
+                                "maxLength": 10,
+                                "format": "date"
+                              },
+                              "loan_payment": {
+                                "type": "number",
+                                "minimum": 0,
+                                "maximum": 1000000000000.0
+                              },
+                              "min_payment_reserve": {
+                                "type": [
+                                  "number",
+                                  "null"
+                                ],
+                                "minimum": -1000000000000.0,
+                                "maximum": 1000000000000.0
+                              }
+                            },
+                            "required": [
+                              "minimum_balance",
+                              "cash_gap",
+                              "first_gap_date",
+                              "loan_payment",
+                              "min_payment_reserve"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "scenario": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "properties": {
+                              "minimum_balance": {
+                                "type": "number",
+                                "minimum": -1000000000000.0,
+                                "maximum": 1000000000000.0
+                              },
+                              "cash_gap": {
+                                "type": "number",
+                                "minimum": 0,
+                                "maximum": 1000000000000.0
+                              },
+                              "first_gap_date": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "minLength": 1,
+                                "maxLength": 10,
+                                "format": "date"
+                              },
+                              "loan_payment": {
+                                "type": "number",
+                                "minimum": 0,
+                                "maximum": 1000000000000.0
+                              },
+                              "min_payment_reserve": {
+                                "type": [
+                                  "number",
+                                  "null"
+                                ],
+                                "minimum": -1000000000000.0,
+                                "maximum": 1000000000000.0
+                              }
+                            },
+                            "required": [
+                              "minimum_balance",
+                              "cash_gap",
+                              "first_gap_date",
+                              "loan_payment",
+                              "min_payment_reserve"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "signals": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 80,
+                                  "pattern": "^[A-Za-z0-9_.:-]+$"
+                                },
+                                "kind": {
+                                  "type": "string",
+                                  "enum": [
+                                    "income_drop",
+                                    "expense_growth",
+                                    "client_concentration",
+                                    "large_transaction"
+                                  ]
+                                },
+                                "reliability": {
+                                  "type": "string",
+                                  "enum": [
+                                    "low",
+                                    "medium",
+                                    "high"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "kind",
+                                "reliability"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "maxItems": 10
+                          },
+                          "warnings": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 1200
+                            },
+                            "maxItems": 30
+                          }
+                        },
+                        "required": [
+                          "status",
+                          "model_mode",
+                          "baseline",
+                          "scenario",
+                          "signals",
+                          "warnings"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "diagnosis": {
+                        "type": "object",
+                        "properties": {
+                          "source": {
+                            "type": "string",
+                            "enum": [
+                              "prototype_rules"
+                            ]
+                          },
+                          "outcome": {
+                            "type": "string",
+                            "enum": [
+                              "approved",
+                              "action_required",
+                              "declined",
+                              "insufficient_data"
+                            ]
+                          },
+                          "obstacles": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 80,
+                                  "pattern": "^[A-Za-z0-9_.:-]+$"
+                                },
+                                "kind": {
+                                  "type": "string",
+                                  "enum": [
+                                    "missing_data",
+                                    "payment_limit",
+                                    "amount_limit",
+                                    "stop_factor",
+                                    "product_mismatch",
+                                    "review_required"
+                                  ]
+                                },
+                                "explanation": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 1200
+                                },
+                                "actions": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 500
+                                  },
+                                  "maxItems": 5
+                                },
+                                "ineffective_changes": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 500
+                                  },
+                                  "maxItems": 5
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "kind",
+                                "explanation",
+                                "actions",
+                                "ineffective_changes"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "maxItems": 6
+                          },
+                          "candidates": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 80,
+                                  "pattern": "^[A-Za-z0-9_.:-]+$"
+                                },
+                                "product_id": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 80,
+                                  "pattern": "^[A-Za-z0-9_.:-]+$"
+                                },
+                                "validation_state": {
+                                  "type": "string",
+                                  "enum": [
+                                    "passed"
+                                  ]
+                                },
+                                "amount": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "maximum": 1000000000000.0
+                                },
+                                "term_months": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 600
+                                },
+                                "monthly_payment": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "maximum": 1000000000000.0
+                                },
+                                "total_cost": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "maximum": 1000000000000.0
+                                },
+                                "purchase_shortfall": {
+                                  "type": [
+                                    "number",
+                                    "null"
+                                  ],
+                                  "minimum": 0,
+                                  "maximum": 1000000000000.0
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "product_id",
+                                "validation_state",
+                                "amount",
+                                "term_months",
+                                "monthly_payment",
+                                "total_cost",
+                                "purchase_shortfall"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "maxItems": 2
+                          }
+                        },
+                        "required": [
+                          "source",
+                          "outcome",
+                          "obstacles",
+                          "candidates"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": [
+                      "context_id",
+                      "data_origin"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "history": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "context_id": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 80,
+                          "pattern": "^[A-Za-z0-9_.:-]+$"
+                        },
+                        "question": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 2000
+                        },
+                        "intent": {
+                          "type": "string",
+                          "enum": [
+                            "overview",
+                            "why",
+                            "cash_gap",
+                            "payment",
+                            "signals",
+                            "compare",
+                            "next_steps",
+                            "data_quality",
+                            "change_terms",
+                            "unsupported"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "context_id",
+                        "question",
+                        "intent"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "maxItems": 4
+                  }
+                },
+                "required": [
+                  "schema_version",
+                  "question",
+                  "context"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "400": {
+            "description": "Invalid JSON",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing/wrong service token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "408": {
+            "description": "Read timeout",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "411": {
+            "description": "Fixed Content-Length required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Maximum 128 KiB",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Need application/json",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid or inconsistent snapshot/history",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal failure",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "LLM-routed or explicitly marked template answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "schema_version": {
+                      "type": "string",
+                      "enum": [
+                        "1.0"
+                      ]
+                    },
+                    "context_id": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 80,
+                      "pattern": "^[A-Za-z0-9_.:-]+$"
+                    },
+                    "mode": {
+                      "type": "string",
+                      "enum": [
+                        "llm",
+                        "template"
+                      ]
+                    },
+                    "model": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "maxLength": 200
+                    },
+                    "fallback_reason": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "enum": [
+                        null,
+                        "disabled",
+                        "unavailable",
+                        "invalid_output",
+                        "busy",
+                        "routing_conflict"
+                      ]
+                    },
+                    "model_intent": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "enum": [
+                        null,
+                        "overview",
+                        "why",
+                        "cash_gap",
+                        "payment",
+                        "signals",
+                        "compare",
+                        "next_steps",
+                        "data_quality",
+                        "change_terms",
+                        "unsupported"
+                      ]
+                    },
+                    "intent": {
+                      "type": "string",
+                      "enum": [
+                        "overview",
+                        "why",
+                        "cash_gap",
+                        "payment",
+                        "signals",
+                        "compare",
+                        "next_steps",
+                        "data_quality",
+                        "change_terms",
+                        "unsupported"
+                      ]
+                    },
+                    "answer": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 40000
+                    },
+                    "citations": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 240
+                          },
+                          "value": {}
+                        },
+                        "required": [
+                          "path",
+                          "value"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "maxItems": 160
+                    },
+                    "suggested_questions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
+                      },
+                      "maxItems": 4
+                    },
+                    "requires_human": {
+                      "type": "boolean"
+                    },
+                    "warnings": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 1200
+                      },
+                      "maxItems": 35
+                    }
+                  },
+                  "required": [
+                    "schema_version",
+                    "context_id",
+                    "mode",
+                    "model",
+                    "fallback_reason",
+                    "model_intent",
+                    "intent",
+                    "answer",
+                    "citations",
+                    "suggested_questions",
+                    "requires_human",
+                    "warnings"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

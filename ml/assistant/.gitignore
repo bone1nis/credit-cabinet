@@ -1,0 +1,4 @@
+.env
+*.gguf
+*.bin
+evaluation.local.json

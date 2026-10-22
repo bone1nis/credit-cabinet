@@ -6,6 +6,7 @@ using CreditCabinet.Api.Data.Seeding;
 using CreditCabinet.Api.Features.Applications.Dtos;
 using CreditCabinet.Api.Features.Applications.Mapping;
 using CreditCabinet.Api.Features.Auth.Dtos;
+using CreditCabinet.Api.Features.Chat;
 using CreditCabinet.Api.Integrations;
 using CreditCabinet.Api.Integrations.Assistant;
 using CreditCabinet.Api.Integrations.Bureau;
@@ -76,7 +77,8 @@ internal sealed class TestApp : IDisposable
     public FakeAssistant? Assistant { get; }
 
     public TestApp(bool seedDemo = false, bool assistant = false, Dictionary<string, string?>? settings = null,
-        IStatementExtractor? extractor = null, ICreditBureauClient? bureau = null, IScoringClient? scoringClient = null)
+        IStatementExtractor? extractor = null, ICreditBureauClient? bureau = null, IScoringClient? scoringClient = null,
+        HttpMessageHandler? chatHandler = null)
     {
         var name = "cc" + Guid.NewGuid().ToString("N");
         var connection = $"Data Source=file:{name}?mode=memory&cache=shared";
@@ -99,6 +101,8 @@ internal sealed class TestApp : IDisposable
             foreach (var (key, value) in settings ?? []) b.UseSetting(key, value);
             b.ConfigureTestServices(services =>
             {
+                if (chatHandler is not null)
+                    services.AddHttpClient<ChatClient>().ConfigurePrimaryHttpMessageHandler(() => chatHandler);
                 services.RemoveAll<TimeProvider>();
                 services.AddSingleton<TimeProvider>(Clock);
                 if (bureau is not null)

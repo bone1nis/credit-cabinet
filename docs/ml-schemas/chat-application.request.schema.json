@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "question": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2000
+    },
+    "contextId": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 80
+    },
+    "history": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "contextId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "question": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "intent": {
+            "type": "string",
+            "enum": [
+              "overview",
+              "why",
+              "cash_gap",
+              "payment",
+              "signals",
+              "compare",
+              "next_steps",
+              "data_quality",
+              "change_terms",
+              "unsupported"
+            ]
+          }
+        },
+        "required": [
+          "contextId",
+          "question",
+          "intent"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 4
+    },
+    "expectedVersion": {
+      "type": "integer",
+      "minimum": 1
+    }
+  },
+  "required": [
+    "question",
+    "expectedVersion"
+  ],
+  "additionalProperties": false
+}

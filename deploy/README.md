@@ -155,3 +155,6 @@ LIVE_BASE_URL=http://localhost:8081 pnpm test:e2e:live
 ## Краш-тест денежных потоков
 
 VPS Compose включает отдельный внутренний `ml-cashflow` (Python stdlib, 256 MiB, без публичного порта). Пакет исходников включает `ml/`; release-скрипт явно пересобирает Python-образ перед `up`, поэтому изменения расчёта не остаются в старом контейнере. `CASHFLOW_MODE=Disabled` отключает вызовы со стороны backend, `CASHFLOW_TIMEOUT_SECONDS` задаёт таймаут (по умолчанию 10). Ошибка ML не останавливает основной кредитный путь. Эти изменения конфигурации сами не выполняют публикацию или обновление VPS.
+
+## ML-чат
+В релиз входит ml/assistant; apply_release.sh отдельно пересобирает ml-chat. До следующего запуска deploy/compose.vps.yml добавьте в .env.vps случайный CHAT_SERVICE_TOKEN длиной ≥32 (общий backend/ML). CHAT_LLM_URL по умолчанию http://host.docker.internal:11434/v1; локальный runtime/веса ставятся отдельно, см. ../ml/assistant/README.md. Без LLM чат явно показывает шаблон, с CHAT_MODE=Disabled backend возвращает503 без влияния на кредитный процесс. Ни service token, ни веса/кэши не входят в ZIP. Compose config не подтверждает сборку или доступность runtime. Публичный стенд автоматически этим изменением не обновлялся.

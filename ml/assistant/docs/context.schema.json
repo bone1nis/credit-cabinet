@@ -1,0 +1,346 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "context_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80,
+      "pattern": "^[A-Za-z0-9_.:-]+$"
+    },
+    "data_origin": {
+      "type": "string",
+      "enum": [
+        "synthetic",
+        "user_provided_unverified"
+      ]
+    },
+    "cashflow": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": [
+            "ok",
+            "insufficient_data"
+          ]
+        },
+        "model_mode": {
+          "type": "string",
+          "enum": [
+            "history_forecast",
+            "aggregate_estimate",
+            "unavailable"
+          ]
+        },
+        "baseline": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "minimum_balance": {
+              "type": "number",
+              "minimum": -1000000000000.0,
+              "maximum": 1000000000000.0
+            },
+            "cash_gap": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1000000000000.0
+            },
+            "first_gap_date": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "minLength": 1,
+              "maxLength": 10,
+              "format": "date"
+            },
+            "loan_payment": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1000000000000.0
+            },
+            "min_payment_reserve": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "minimum": -1000000000000.0,
+              "maximum": 1000000000000.0
+            }
+          },
+          "required": [
+            "minimum_balance",
+            "cash_gap",
+            "first_gap_date",
+            "loan_payment",
+            "min_payment_reserve"
+          ],
+          "additionalProperties": false
+        },
+        "scenario": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "minimum_balance": {
+              "type": "number",
+              "minimum": -1000000000000.0,
+              "maximum": 1000000000000.0
+            },
+            "cash_gap": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1000000000000.0
+            },
+            "first_gap_date": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "minLength": 1,
+              "maxLength": 10,
+              "format": "date"
+            },
+            "loan_payment": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1000000000000.0
+            },
+            "min_payment_reserve": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "minimum": -1000000000000.0,
+              "maximum": 1000000000000.0
+            }
+          },
+          "required": [
+            "minimum_balance",
+            "cash_gap",
+            "first_gap_date",
+            "loan_payment",
+            "min_payment_reserve"
+          ],
+          "additionalProperties": false
+        },
+        "signals": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80,
+                "pattern": "^[A-Za-z0-9_.:-]+$"
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "income_drop",
+                  "expense_growth",
+                  "client_concentration",
+                  "large_transaction"
+                ]
+              },
+              "reliability": {
+                "type": "string",
+                "enum": [
+                  "low",
+                  "medium",
+                  "high"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "kind",
+              "reliability"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 10
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1200
+          },
+          "maxItems": 30
+        }
+      },
+      "required": [
+        "status",
+        "model_mode",
+        "baseline",
+        "scenario",
+        "signals",
+        "warnings"
+      ],
+      "additionalProperties": false
+    },
+    "diagnosis": {
+      "type": "object",
+      "properties": {
+        "source": {
+          "type": "string",
+          "enum": [
+            "prototype_rules"
+          ]
+        },
+        "outcome": {
+          "type": "string",
+          "enum": [
+            "approved",
+            "action_required",
+            "declined",
+            "insufficient_data"
+          ]
+        },
+        "obstacles": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80,
+                "pattern": "^[A-Za-z0-9_.:-]+$"
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "missing_data",
+                  "payment_limit",
+                  "amount_limit",
+                  "stop_factor",
+                  "product_mismatch",
+                  "review_required"
+                ]
+              },
+              "explanation": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1200
+              },
+              "actions": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 500
+                },
+                "maxItems": 5
+              },
+              "ineffective_changes": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 500
+                },
+                "maxItems": 5
+              }
+            },
+            "required": [
+              "id",
+              "kind",
+              "explanation",
+              "actions",
+              "ineffective_changes"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 6
+        },
+        "candidates": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80,
+                "pattern": "^[A-Za-z0-9_.:-]+$"
+              },
+              "product_id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80,
+                "pattern": "^[A-Za-z0-9_.:-]+$"
+              },
+              "validation_state": {
+                "type": "string",
+                "enum": [
+                  "passed"
+                ]
+              },
+              "amount": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1000000000000.0
+              },
+              "term_months": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 600
+              },
+              "monthly_payment": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1000000000000.0
+              },
+              "total_cost": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1000000000000.0
+              },
+              "purchase_shortfall": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "minimum": 0,
+                "maximum": 1000000000000.0
+              }
+            },
+            "required": [
+              "id",
+              "product_id",
+              "validation_state",
+              "amount",
+              "term_months",
+              "monthly_payment",
+              "total_cost",
+              "purchase_shortfall"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 2
+        }
+      },
+      "required": [
+        "source",
+        "outcome",
+        "obstacles",
+        "candidates"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "context_id",
+    "data_origin"
+  ],
+  "additionalProperties": false
+}

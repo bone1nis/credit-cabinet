@@ -21,7 +21,9 @@ REQUIRED = {'frontend/package.json', 'frontend/pnpm-lock.yaml', 'frontend/Docker
             'backend/src/CreditCabinet.Api/Data/JsonColumns.cs',
             'deploy/compose.vps.yml', 'docker-compose.yml', 'README.md',
             'ml/cashflow/Dockerfile', 'ml/cashflow/ml_service/engine.py',
-            'ml/cashflow/ml_service/server.py', 'ml/cashflow/docs/openapi.json'}
+            'ml/cashflow/ml_service/server.py', 'ml/cashflow/docs/openapi.json',
+            'ml/assistant/Dockerfile', 'ml/assistant/assistant_service/server.py',
+            'ml/assistant/assistant_service/engine.py', 'ml/assistant/docs/openapi.json'}
 MANIFEST = 'RELEASE-MANIFEST.json'
 
 
@@ -43,7 +45,8 @@ def excluded(name):
         return True
     return (base in {'.ds_store', 'credentials.json'} or base.startswith('service-account')
             or base.endswith(('.pem', '.key', '.p12', '.pfx', '.db', '.sqlite', '.sqlite3',
-                              '.db-wal', '.db-shm', '.sqlite-wal', '.sqlite-shm', '.pyc', '.log', '.zip', '.sha256', '.tar.gz')))
+                              '.db-wal', '.db-shm', '.sqlite-wal', '.sqlite-shm', '.pyc', '.log', '.zip', '.sha256', '.tar.gz',
+                              '.gguf', '.safetensors', '.onnx', '.pt', '.bin')))
 
 
 def source_files(root):

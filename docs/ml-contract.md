@@ -44,3 +44,18 @@
 Options Cashflow: Mode Disabled/Http (по умолчанию Disabled), BaseUrl (локально http://127.0.0.1:8002), TimeoutSeconds 1–60 (по умолчанию 10). В обоих Compose настроен Http на ml-cashflow:8000. При недоступности ML основной кредитный путь продолжает работать. Ограничения: 8 MiB входа, 4 MiB ответа, 20 000 операций, 24 месяца горизонта. Backend проверяет schema_version, status/model.mode, денежные диапазоны, даты, размер массивов, виды/надёжность сигналов; таймаут покрывает чтение тела ответа.
 
 Frontend делит годовые revenue/expenses на 12 и использует payments как месячный. Неполные категории не придумываются, rent/purchases задаются отдельно как части общих расходов. Без источников поступлений задержка клиента не включается. Полная история загружается через JSON только в краш-тест и не заменяет значения анкеты. Нет размеченных кредитных исходов — качество скоринга оценить нельзя. Надёжность сигналов — эвристика достаточности данных, не вероятность мошенничества или дефолта.
+
+## Чат-помощник результата
+
+Оба маршрута требуют существующий JWT client/analyst. Ответ только для пояснения, без изменения заявки/статуса/офера. If-Match/Idempotency-Key не нужны: это read-only запрос.
+
+- `POST /api/applications/{id}/assistant/chat`: `{question, expectedVersion, contextId?, history?}`. Доступ проверяется через ApplicationService: клиент только к своей, аналитик не к черновику; чужая — 404. Контекст строит сервер из актуального NavigatorEvaluation. В ML уходят фиксированные публичные формулировки, проверенные кандидаты, их график/стоимость/покрытие; внутренние Detail/trace/пороги не передаются. Рассмотрение специалистом (`review_required`) не скрывает уже проверенные альтернативы. Версия и контекст проверяются до и после длительного ответа; изменение — 409 `chat_context_stale`.
+- `POST /api/assistant/cashflow`: `{question, financialData, contextId?, history?}`. FinancialData — вход существующего краш-теста, не готовый ответ браузера. Backend запрашивает новый анализ и проецирует только публичные метрики. Вход связывается с contextId, история старого сценария — 409. Операции и контрагенты в LLM не передаются.
+
+`history` — до четырёх `{contextId,question,intent}`. Вопрос до 2000 символов, contextId до 80. Произвольные `context`, `diagnosis`, `candidates` в HTTP-запросе запрещены. Финансовые данные для краш-теста пользователь может менять как исходные допущения; этим нельзя менять банковскую диагностику.
+
+Ответ camelCase: `{contextId,mode,model,fallbackReason,intent,modelIntent,answer,citations,suggestedQuestions,requiresHuman,warnings}`. `mode=llm` — модель выбрала тему; окончательный ответ из контролируемых фраз/фактов. `mode=template` — явно подписанное пояснение; причины disabled/unavailable/invalid_output/busy/routing_conflict. При routing_conflict `modelIntent` хранит отвергнутую тему модели, `intent` — итоговую. `answer` plain text; citations = `{path,value}` из того же серверного снимка. Backend проверяет типы/перечисления/контекст/каждое значение ссылки; ответ ограничен 1 MiB, запрос в ML — 128 KiB.
+
+Ошибки `{code,message,fields?}`: 400 неверные поля, 401 нет сессии, 404 нет доступа к заявке, 409 снимок/история изменились, 503 ML-сервис отключён/недоступен/ответ не прошёл валидацию. При отсутствии самой LLM Python возвращает 200 template/unavailable — это честный шаблон, не mock-расчёт. Не подменять 503 фиктивным ответом в браузере.
+
+Примеры `docs/ml-examples/chat-application.request.json`, `chat-cashflow.request.json`, `chat.response.json`; схемы `docs/ml-schemas/chat-*.schema.json`. Иллюстративные ответы имеют демонстрационный ID; реальный contextId вычисляет backend. Внутренний `/api/v1/chat` сохраняет snake_case и отдельный service token, не пользовательский JWT.

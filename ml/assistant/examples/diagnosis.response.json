@@ -1,0 +1,101 @@
+{
+  "schema_version": "1.0",
+  "context_id": "demo-diagnosis-v1",
+  "mode": "template",
+  "model": null,
+  "model_intent": null,
+  "fallback_reason": "disabled",
+  "intent": "next_steps",
+  "answer": "По демонстрационной проверке платёж исходного запроса превышает допустимый.\n\nСледующее действие: Сравните проверенные варианты и передайте выбор сотруднику.\n\nВариант 1: сумма 1 000 000,00 ₽, срок 12 мес., платёж 95 000,00 ₽ в месяц, общая стоимость 1 140 000,00 ₽; недостаток на покупку 300 000,00 ₽.\n\nВариант 2: сумма 1 300 000,00 ₽, срок 24 мес., платёж 68 000,00 ₽ в месяц, общая стоимость 1 632 000,00 ₽; недостаток на покупку 0,00 ₽.\n\nВарианты проверены правилами прототипа на этом снимке данных. Для оформления требуется актуальное предложение и его подтверждение.\n\nБанковские проверки в прототипе демонстрационные. Краш-тест оценивает денежный поток, а не вероятность одобрения. Выбор варианта ещё не означает принятия предложения.",
+  "citations": [
+    {
+      "path": "diagnosis.outcome",
+      "value": "action_required"
+    },
+    {
+      "path": "diagnosis.obstacles.0.explanation",
+      "value": "По демонстрационной проверке платёж исходного запроса превышает допустимый."
+    },
+    {
+      "path": "diagnosis.obstacles.0.actions.0",
+      "value": "Сравните проверенные варианты и передайте выбор сотруднику."
+    },
+    {
+      "path": "diagnosis.candidates.0.id",
+      "value": "A"
+    },
+    {
+      "path": "diagnosis.candidates.0.product_id",
+      "value": "demo-business"
+    },
+    {
+      "path": "diagnosis.candidates.0.validation_state",
+      "value": "passed"
+    },
+    {
+      "path": "diagnosis.candidates.0.amount",
+      "value": 1000000
+    },
+    {
+      "path": "diagnosis.candidates.0.term_months",
+      "value": 12
+    },
+    {
+      "path": "diagnosis.candidates.0.monthly_payment",
+      "value": 95000
+    },
+    {
+      "path": "diagnosis.candidates.0.total_cost",
+      "value": 1140000
+    },
+    {
+      "path": "diagnosis.candidates.0.purchase_shortfall",
+      "value": 300000
+    },
+    {
+      "path": "diagnosis.candidates.1.id",
+      "value": "B"
+    },
+    {
+      "path": "diagnosis.candidates.1.product_id",
+      "value": "demo-business"
+    },
+    {
+      "path": "diagnosis.candidates.1.validation_state",
+      "value": "passed"
+    },
+    {
+      "path": "diagnosis.candidates.1.amount",
+      "value": 1300000
+    },
+    {
+      "path": "diagnosis.candidates.1.term_months",
+      "value": 24
+    },
+    {
+      "path": "diagnosis.candidates.1.monthly_payment",
+      "value": 68000
+    },
+    {
+      "path": "diagnosis.candidates.1.total_cost",
+      "value": 1632000
+    },
+    {
+      "path": "diagnosis.candidates.1.purchase_shortfall",
+      "value": 0
+    },
+    {
+      "path": "data_origin",
+      "value": "synthetic"
+    }
+  ],
+  "warnings": [
+    "Синтетические демонстрационные данные."
+  ],
+  "requires_human": false,
+  "suggested_questions": [
+    "Что означает кассовый разрыв?",
+    "Какой запас после платежа?",
+    "Какие данные нужно уточнить?"
+  ]
+}

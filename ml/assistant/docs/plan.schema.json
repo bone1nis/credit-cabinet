@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "intent": {
+      "type": "string",
+      "enum": [
+        "overview",
+        "why",
+        "cash_gap",
+        "payment",
+        "signals",
+        "compare",
+        "next_steps",
+        "data_quality",
+        "change_terms",
+        "unsupported"
+      ]
+    }
+  },
+  "required": [
+    "intent"
+  ],
+  "additionalProperties": false
+}

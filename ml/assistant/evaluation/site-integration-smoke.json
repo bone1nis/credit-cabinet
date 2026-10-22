@@ -1,0 +1,160 @@
+{
+  "synthetic": true,
+  "applicationId": "079c7e38-8e96-49a0-baea-fa0d7d2a5f4d",
+  "applicationVersion": 7,
+  "applicationStatus": "manual_review",
+  "navigatorCandidateCount": 1,
+  "bank": {
+    "contextId": "chat:1b3b6878d9930e1938a7e81ebc2c159377f98c2d37ff51ebb067c111fa116404",
+    "mode": "llm",
+    "model": "qwen2.5:1.5b",
+    "fallbackReason": null,
+    "intent": "compare",
+    "modelIntent": "compare",
+    "answer": "Вариант 1: сумма 2 900 000,00 ₽, срок 36 мес., платёж 109 257,70 ₽ в месяц, общая стоимость 3 933 276,96 ₽; покрытие покупки не оценено.\n\nВарианты проверены правилами прототипа на этом снимке данных. Для оформления требуется актуальное предложение и его подтверждение.\n\nБанковские проверки в прототипе демонстрационные. Краш-тест оценивает денежный поток, а не вероятность одобрения. Выбор варианта ещё не означает принятия предложения.",
+    "citations": [
+      {
+        "path": "diagnosis.candidates.0.id",
+        "value": "f21b1983f38d458b95fcde2d3ae839fd:lower_amount"
+      },
+      {
+        "path": "diagnosis.candidates.0.product_id",
+        "value": "equipment"
+      },
+      {
+        "path": "diagnosis.candidates.0.validation_state",
+        "value": "passed"
+      },
+      {
+        "path": "diagnosis.candidates.0.amount",
+        "value": 2900000
+      },
+      {
+        "path": "diagnosis.candidates.0.term_months",
+        "value": 36
+      },
+      {
+        "path": "diagnosis.candidates.0.monthly_payment",
+        "value": 109257.7
+      },
+      {
+        "path": "diagnosis.candidates.0.total_cost",
+        "value": 3933276.96
+      },
+      {
+        "path": "diagnosis.candidates.0.purchase_shortfall",
+        "value": null
+      },
+      {
+        "path": "data_origin",
+        "value": "synthetic"
+      }
+    ],
+    "suggestedQuestions": [
+      "Что означает кассовый разрыв?",
+      "Какой запас после платежа?",
+      "Какие данные нужно уточнить?"
+    ],
+    "requiresHuman": false,
+    "warnings": [
+      "Синтетические демонстрационные данные."
+    ]
+  },
+  "cashflow": {
+    "contextId": "chat:189311bd0581389989844da7f613fc6c3a9c67c9de199e141166f0a74fc74684",
+    "mode": "llm",
+    "model": "qwen2.5:1.5b",
+    "fallbackReason": null,
+    "intent": "cash_gap",
+    "modelIntent": "cash_gap",
+    "answer": "База: минимальный остаток 300 000,00 ₽; расчётный дефицит 0,00 ₽.\n\nСценарий: минимальный остаток 269 104,20 ₽; расчётный дефицит 0,00 ₽.\n\nДефицит показывает нехватку денег при заданных допущениях. Нулевой дефицит не гарантирует отсутствие будущих проблем.\n\nБанковские проверки в прототипе демонстрационные. Краш-тест оценивает денежный поток, а не вероятность одобрения. Выбор варианта ещё не означает принятия предложения.",
+    "citations": [
+      {
+        "path": "cashflow.baseline.cash_gap",
+        "value": 0
+      },
+      {
+        "path": "cashflow.baseline.minimum_balance",
+        "value": 300000.0
+      },
+      {
+        "path": "cashflow.scenario.cash_gap",
+        "value": 0
+      },
+      {
+        "path": "cashflow.scenario.minimum_balance",
+        "value": 269104.2
+      },
+      {
+        "path": "data_origin",
+        "value": "synthetic"
+      },
+      {
+        "path": "cashflow.warnings.0",
+        "value": "Нужно минимум 3 полных месяца выписки для прогноза; 6 — для сравнения с baseline. Кассовые разрывы при неизвестных датах могут быть пропущены."
+      }
+    ],
+    "suggestedQuestions": [
+      "Что означает кассовый разрыв?",
+      "Какой запас после платежа?",
+      "Какие данные нужно уточнить?"
+    ],
+    "requiresHuman": false,
+    "warnings": [
+      "Синтетические демонстрационные данные.",
+      "Нужно минимум 3 полных месяца выписки для прогноза; 6 — для сравнения с baseline. Кассовые разрывы при неизвестных датах могут быть пропущены."
+    ]
+  },
+  "followup": {
+    "contextId": "chat:189311bd0581389989844da7f613fc6c3a9c67c9de199e141166f0a74fc74684",
+    "mode": "llm",
+    "model": "qwen2.5:1.5b",
+    "fallbackReason": null,
+    "intent": "cash_gap",
+    "modelIntent": "cash_gap",
+    "answer": "База: минимальный остаток 300 000,00 ₽; расчётный дефицит 0,00 ₽.\n\nСценарий: минимальный остаток 269 104,20 ₽; расчётный дефицит 0,00 ₽.\n\nДефицит показывает нехватку денег при заданных допущениях. Нулевой дефицит не гарантирует отсутствие будущих проблем.\n\nБанковские проверки в прототипе демонстрационные. Краш-тест оценивает денежный поток, а не вероятность одобрения. Выбор варианта ещё не означает принятия предложения.",
+    "citations": [
+      {
+        "path": "cashflow.baseline.cash_gap",
+        "value": 0
+      },
+      {
+        "path": "cashflow.baseline.minimum_balance",
+        "value": 300000.0
+      },
+      {
+        "path": "cashflow.scenario.cash_gap",
+        "value": 0
+      },
+      {
+        "path": "cashflow.scenario.minimum_balance",
+        "value": 269104.2
+      },
+      {
+        "path": "data_origin",
+        "value": "synthetic"
+      },
+      {
+        "path": "cashflow.warnings.0",
+        "value": "Нужно минимум 3 полных месяца выписки для прогноза; 6 — для сравнения с baseline. Кассовые разрывы при неизвестных датах могут быть пропущены."
+      }
+    ],
+    "suggestedQuestions": [
+      "Что означает кассовый разрыв?",
+      "Какой запас после платежа?",
+      "Какие данные нужно уточнить?"
+    ],
+    "requiresHuman": false,
+    "warnings": [
+      "Синтетические демонстрационные данные.",
+      "Нужно минимум 3 полных месяца выписки для прогноза; 6 — для сравнения с baseline. Кассовые разрывы при неизвестных датах могут быть пропущены."
+    ]
+  },
+  "checks": [
+    "server-built-context",
+    "unmodified-application",
+    "reject-version-409",
+    "reject-context-injection-400",
+    "reject-stale-history-409"
+  ]
+}

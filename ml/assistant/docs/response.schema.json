@@ -1,0 +1,141 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "enum": [
+        "1.0"
+      ]
+    },
+    "context_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80,
+      "pattern": "^[A-Za-z0-9_.:-]+$"
+    },
+    "mode": {
+      "type": "string",
+      "enum": [
+        "llm",
+        "template"
+      ]
+    },
+    "model": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 200
+    },
+    "fallback_reason": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        null,
+        "disabled",
+        "unavailable",
+        "invalid_output",
+        "busy",
+        "routing_conflict"
+      ]
+    },
+    "model_intent": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        null,
+        "overview",
+        "why",
+        "cash_gap",
+        "payment",
+        "signals",
+        "compare",
+        "next_steps",
+        "data_quality",
+        "change_terms",
+        "unsupported"
+      ]
+    },
+    "intent": {
+      "type": "string",
+      "enum": [
+        "overview",
+        "why",
+        "cash_gap",
+        "payment",
+        "signals",
+        "compare",
+        "next_steps",
+        "data_quality",
+        "change_terms",
+        "unsupported"
+      ]
+    },
+    "answer": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 40000
+    },
+    "citations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 240
+          },
+          "value": {}
+        },
+        "required": [
+          "path",
+          "value"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 160
+    },
+    "suggested_questions": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 200
+      },
+      "maxItems": 4
+    },
+    "requires_human": {
+      "type": "boolean"
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 1200
+      },
+      "maxItems": 35
+    }
+  },
+  "required": [
+    "schema_version",
+    "context_id",
+    "mode",
+    "model",
+    "fallback_reason",
+    "model_intent",
+    "intent",
+    "answer",
+    "citations",
+    "suggested_questions",
+    "requires_human",
+    "warnings"
+  ],
+  "additionalProperties": false
+}

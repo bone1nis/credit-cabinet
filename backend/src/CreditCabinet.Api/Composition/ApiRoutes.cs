@@ -3,6 +3,7 @@ using CreditCabinet.Api.Features.Applications;
 using CreditCabinet.Api.Features.Auth;
 using CreditCabinet.Api.Features.Catalog;
 using CreditCabinet.Api.Features.Cashflow;
+using CreditCabinet.Api.Features.Chat;
 using CreditCabinet.Api.Features.Demo;
 using CreditCabinet.Api.Features.Files;
 
@@ -17,6 +18,7 @@ public static class ApiRoutes
         api.MapAuthEndpoints()
             .MapCatalogEndpoints()
             .MapCashflowEndpoints()
+            .MapChatEndpoints()
             .MapFileEndpoints()
             .MapApplicationEndpoints()
             .MapDemoEndpoints();

@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import { Button } from '@alfalab/core-components-button'
 import { Input } from '@alfalab/core-components-input'
 import { Plate } from '@alfalab/core-components-plate'
@@ -6,14 +6,14 @@ import type { ApplicationForm, Product } from '@/entities/application'
 import { Caption, Hint, MoneyInput, SubTitle } from '@/shared/ui'
 import { rub } from '@/shared/lib'
 import { buildCashflowInput, parseHistory, type ScenarioSettings } from '../../model/input'
-import type { CashflowHistory } from '../../model/types'
+import type { CashflowHistory, CashflowInput } from '../../model/types'
 import { useCashflow } from '../../model/use-cashflow'
 import './CashflowCrashTest.scss'
 
 const reliability = { low: 'низкая', medium: 'средняя', high: 'высокая' }
 const money = (value: number | null | undefined) => value == null ? 'Недостаточно данных' : rub(Math.round(value))
 
-export function CashflowCrashTest({ form, product }: { form: ApplicationForm; product: Product }) {
+export function CashflowCrashTest({ form, product, renderAssistant }: { form: ApplicationForm; product: Product; renderAssistant?: (input: CashflowInput) => ReactNode }) {
   const [active, setActive] = useState(false)
   const [history, setHistory] = useState<CashflowHistory | null>(null)
   const [fileError, setFileError] = useState<string | null>(null)
@@ -112,6 +112,7 @@ export function CashflowCrashTest({ form, product }: { form: ApplicationForm; pr
             <ul>{[...result.warnings, ...(result.assumptions ?? []), ...result.limitations].map((text, i) => <li key={i}>{text}</li>)}</ul>
           </details>
           <Caption>Это сценарная оценка денежных потоков, не банковский скоринг и не вероятность одобрения. Запас рассчитан без накопленного остатка. Отсутствие сигналов не гарантирует отсутствие рисков.</Caption>
+          {typeof input !== 'string' && renderAssistant?.(input)}
         </div>}
       </div>}
     </details>

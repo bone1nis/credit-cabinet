@@ -1,0 +1,31 @@
+{
+  "schema_version": "1.0",
+  "question": "Что делать дальше?",
+  "context": {
+    "context_id": "demo-cashflow-v1",
+    "data_origin": "synthetic",
+    "cashflow": {
+      "status": "ok",
+      "model_mode": "aggregate_estimate",
+      "baseline": {
+        "minimum_balance": 300000.0,
+        "cash_gap": 0,
+        "first_gap_date": null,
+        "loan_payment": 50895.8,
+        "min_payment_reserve": 124104.2
+      },
+      "scenario": {
+        "minimum_balance": 269104.2,
+        "cash_gap": 0,
+        "first_gap_date": null,
+        "loan_payment": 50895.8,
+        "min_payment_reserve": -30895.8
+      },
+      "signals": [],
+      "warnings": [
+        "Нужно минимум 3 полных месяца выписки для прогноза; 6 — для сравнения с baseline. Кассовые разрывы при неизвестных датах могут быть пропущены."
+      ]
+    }
+  },
+  "history": []
+}

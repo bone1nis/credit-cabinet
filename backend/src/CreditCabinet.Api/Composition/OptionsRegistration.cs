@@ -27,6 +27,13 @@ public static class OptionsRegistration
         services.Configure<DatabaseOptions>(cfg.GetSection("Database"));
         services.Configure<AuthOptions>(cfg.GetSection("Auth"));
         services.Configure<IntegrationsOptions>(cfg.GetSection("Integrations"));
+        services.AddOptions<ChatOptions>().Bind(cfg.GetSection("Chat"))
+            .Validate(o => o.Mode is "Disabled" or "Http", "Chat:Mode должен быть Disabled или Http.")
+            .Validate(o => o.TimeoutSeconds is >= 1 and <= 150, "Chat:TimeoutSeconds должен быть от 1 до 150.")
+            .Validate(o => Uri.TryCreate(o.BaseUrl, UriKind.Absolute, out var uri) && uri.Scheme is "http" or "https",
+                "Chat:BaseUrl должен быть HTTP(S)-адресом ML-помощника.")
+            .Validate(o => string.IsNullOrEmpty(o.ServiceToken) || o.ServiceToken.Length >= 32, "Chat:ServiceToken должен быть не короче 32 символов.")
+            .ValidateOnStart();
         services.AddOptions<CashflowOptions>().Bind(cfg.GetSection("Cashflow"))
             .Validate(o => o.Mode is "Disabled" or "Http", "Cashflow:Mode должен быть Disabled или Http.")
             .Validate(o => o.TimeoutSeconds is >= 1 and <= 60, "Cashflow:TimeoutSeconds должен быть от 1 до 60.")

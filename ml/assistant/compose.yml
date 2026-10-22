@@ -1,0 +1,22 @@
+# Independent ML-only preview. Main site's Compose is deliberately not modified.
+services:
+  assistant:
+    build: .
+    ports:
+      - "127.0.0.1:8003:8003"
+    environment:
+      ASSISTANT_MODE: ${ASSISTANT_MODE:-local}
+      ASSISTANT_LLM_BASE_URL: ${ASSISTANT_LLM_BASE_URL:-http://host.docker.internal:11434/v1}
+      ASSISTANT_LLM_MODEL: ${ASSISTANT_LLM_MODEL:-qwen2.5:1.5b}
+      ASSISTANT_LLM_TIMEOUT: ${ASSISTANT_LLM_TIMEOUT:-30}
+      ASSISTANT_SERVICE_TOKEN: ${ASSISTANT_SERVICE_TOKEN:?Set a random service token of at least 32 characters}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    mem_limit: 256m
+    cpus: 1
+    pids_limit: 64
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL

@@ -1,0 +1,22 @@
+{
+  "model": "Qwen2.5-1.5B-Instruct-GGUF",
+  "repository": "https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF",
+  "revision": "91cad51170dc346986eccefdc2dd33a9da36ead9",
+  "filename": "qwen2.5-1.5b-instruct-q4_k_m.gguf",
+  "quantization": "Q4_K_M",
+  "bytes": 1117320736,
+  "sha256": "6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e",
+  "license": "Apache-2.0",
+  "verified_runtime": {
+    "project": "https://github.com/ggml-org/llama.cpp",
+    "version": "b11827",
+    "asset": "llama-b11827-bin-win-cpu-x64.zip",
+    "asset_sha256": "2740eeac6ed9b727a3a1002f5a42e74defa3c4cbb9a8b42b11356a07f969cb13",
+    "license": "MIT",
+    "model_alias": "qwen2.5:1.5b",
+    "threads": 4,
+    "context_tokens": 4096,
+    "parallel_slots": 1
+  },
+  "note": "Weights/runtime are external local files, not Git content. Ollama tag is an alternative, not the measured runtime. Use 8192 context for long histories."
+}
