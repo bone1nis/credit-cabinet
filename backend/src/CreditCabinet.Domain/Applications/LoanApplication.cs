@@ -84,7 +84,7 @@ public sealed class LoanApplication
             Version = 1, Step = 5, MaxStep = 5, CreatedAt = submittedAt, UpdatedAt = submittedAt, SubmittedAt = submittedAt,
             Form = form,
         };
-        app.History.Add(new StatusHistoryEntry { ApplicationId = id, At = submittedAt, Actor = actor, From = null, To = ApplicationStatus.Submitted, Text = "Заявка поступила (демонстрационные данные)" });
+        app.History.Add(new StatusHistoryEntry { ApplicationId = id, At = submittedAt, Actor = ClientActor, From = null, To = ApplicationStatus.Submitted, Text = "Заявка поступила" });
         app.History.Add(new StatusHistoryEntry { ApplicationId = id, At = submittedAt, Actor = actor, From = ApplicationStatus.Submitted, To = status, Text = text });
         return app;
     }

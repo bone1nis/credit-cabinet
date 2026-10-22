@@ -29,6 +29,7 @@ export { stepProgress } from './model/progress'
 export type { StepProgress } from './model/progress'
 export { decidedBySystem, decisionNoteTitle } from './model/decision-source'
 export { blankForm, createDraft, isDraft, isInProgress, isSystemStage, needsClientAction } from './model/transitions'
+export { StageTimeline } from './ui/StageTimeline'
 export { applicationCommands, useApplication, useApplications } from './model/store'
 export type {
   Application,

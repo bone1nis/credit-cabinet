@@ -132,7 +132,7 @@ public sealed class DatabaseInitializer(
     private async Task SeedDemoApplicationsAsync(CancellationToken ct, bool emptyClient = false)
     {
         var now = clock.GetUtcNow().UtcDateTime;
-        const string actor = "Демонстрационные данные";
+        const string actor = LoanApplication.SystemActor;
         // Демо-кредит принадлежит первому клиенту из конфигурации (порядок записей в БД не гарантирован).
         var clientEmail = auth.Value.Users
             .Where(u => Snake.TryParse<UserRole>(u.Role, out var r) && r == UserRole.Client)
@@ -158,7 +158,7 @@ public sealed class DatabaseInitializer(
             ("7802345671", "КЗ-2026-10477", ApplicationStatus.ManualReview, 1, "Сумма велика относительно выручки — направлена специалисту"),
             ("500312345678", "КЗ-2026-10475", ApplicationStatus.NeedDocs, 3, "Запрошен договор аренды помещения"),
             ("6658123450", "КЗ-2026-10471", ApplicationStatus.CounterOffer, 20, "Предложены другие условия"),
-            ("7715432109", "КЗ-2026-10468", ApplicationStatus.Approved, 22, "Одобрено автоматически по правилам (демонстрационные данные)"),
+            ("7715432109", "КЗ-2026-10468", ApplicationStatus.Approved, 22, "Одобрено автоматически по правилам"),
             ("7725987650", "КЗ-2026-10463", ApplicationStatus.Declined, 25, "Стоп-фактор: бизнесу меньше 3 месяцев"),
         ];
         foreach (var row in queue)
@@ -167,7 +167,7 @@ public sealed class DatabaseInitializer(
             var product = catalog.Require(c.Product);
             var app = LoanApplication.CreateSeeded(
                 Guid.NewGuid(), ++seq, row.Number, null, product, FormOf(c, CompanyOf(c, now)), row.Status,
-                at.AddHours(-row.HoursAgo), actor, row.Text);
+                at.AddHours(-row.HoursAgo), row.Status is ApplicationStatus.NeedDocs or ApplicationStatus.CounterOffer ? "Котова Мария" : actor, row.Text);
             var validUntil = now.AddDays(7);
             app.AttachSeedDetails(
                 row.Status switch

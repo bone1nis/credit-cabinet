@@ -7,3 +7,4 @@
   @extend %bar; padding: $space-xs $space-2xl; gap: $space-xs $space-md;
   @include below($bp-mobile) { padding-left: $space-md; padding-right: $space-md; }
 }
+.app-shell__demoNote { margin-left: auto; font-size: 13px; line-height: 20px; color: var(--color-light-text-secondary); }

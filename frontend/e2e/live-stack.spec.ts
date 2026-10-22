@@ -106,6 +106,10 @@ test('Docker HTTP: what-if, реальные файлы, проверенные 
   expect(evaluatedResponse.ok()).toBeTruthy()
   expect((await evaluatedResponse.json()).scoring).not.toBeNull()
   await page.getByRole('tab', { name: 'Сотрудник банка', exact: true }).click()
+  // Смена роли открывает очередь; заявку сотрудник открывает из неё.
+  await expect(page).toHaveURL(/\/bank$/)
+  const number = (await snapshot()).number as string
+  await page.getByRole('link', { name: new RegExp(`Открыть заявку ${number}`) }).click()
   await expect(page).toHaveURL(new RegExp(`/bank/applications/${id}$`))
   await page.getByRole('button', { name: 'Предложить другие условия', exact: true }).click()
   const dialog = page.getByRole('dialog')
@@ -118,6 +122,8 @@ test('Docker HTTP: what-if, реальные файлы, проверенные 
   await dialog.getByRole('button', { name: 'Отправить клиенту', exact: true }).click()
   await expect(dialog).toHaveCount(0)
   await page.getByRole('tab', { name: 'Клиент', exact: true }).click()
+  await expect(page).toHaveURL(/\/client$/)
+  await page.getByRole('link', { name: new RegExp(number) }).first().click()
   await expect(page.getByRole('heading', { name: 'Банк предлагает другие условия', exact: true })).toBeVisible()
   await page.getByRole('button', { name: 'Принять предложение', exact: true }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'Принять', exact: true }).click()

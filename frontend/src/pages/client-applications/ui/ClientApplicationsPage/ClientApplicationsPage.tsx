@@ -58,7 +58,7 @@ const note = (a: Application): string | null => {
     case 'manual_review':
       return 'Смотрит специалист'
     case 'signing':
-      return 'Подтвердите подписание в демо'
+      return 'Подтвердите подписание'
     case 'issued':
       return a.offer ? 'Кредит выдан' : a.form.debt ? `Остаток долга ${rub(a.form.debt)}` : null
     default:

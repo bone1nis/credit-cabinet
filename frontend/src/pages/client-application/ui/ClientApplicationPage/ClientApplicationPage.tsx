@@ -4,11 +4,10 @@ import { useNavigate, useParams } from 'react-router'
 import { Button } from '@alfalab/core-components-button'
 import { Plate } from '@alfalab/core-components-plate'
 import { ChevronLeftMIcon } from '@alfalab/icons-glyph/ChevronLeftMIcon'
-import { CandidatesBlock, DiagnosisBlock, HistoryList, StatusBadge, isDraft, isInProgress, isSystemStage, products, useApplication } from '@/entities/application'
+import { CandidatesBlock, StageTimeline, DiagnosisBlock, HistoryList, StatusBadge, isDraft, isInProgress, isSystemStage, products, useApplication } from '@/entities/application'
 import { dateTime, months, rub } from '@/shared/lib'
 import { Card, Columns, DefList, Money, Page, PageHead, SectionTitle, useLinkProps } from '@/shared/ui'
 import { AttachmentList } from '@/features/document-upload'
-import { StageTimeline } from '../StageTimeline'
 import {
   ClosedBlock,
   DeclinedBlock,

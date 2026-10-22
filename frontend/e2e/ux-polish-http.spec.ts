@@ -123,3 +123,39 @@ test('сотрудник: в карточке заявки нет «заглуш
   await expect(page.locator('main')).not.toContainText(noise)
   await expect(page.getByRole('region', { name: 'Оценка риска' })).toContainText('Средний риск')
 })
+
+test('сотрудник: на карточке заявки видны этапы рассмотрения, ожидание решения помечено словом', async ({ page }) => {
+  const a = app('manual_review', { ownership: 'other' })
+  await open(page, a, `/bank/applications/${a.id}`)
+  const stages = page.getByRole('list', { name: 'Этапы рассмотрения заявки' })
+  await expect(stages.getByRole('listitem')).toHaveCount(7)
+  await expect(stages.getByRole('listitem').nth(4)).toContainText('Нужно решение')
+  await expect(stages.getByRole('listitem').nth(0)).toContainText('Пройдено')
+  await expect(stages.getByRole('listitem').nth(5)).toContainText('Впереди')
+})
+
+test('сотрудник: при отказе этап решения красный, последующие — «Не будет»', async ({ page }) => {
+  const a = app('declined', { ownership: 'other' })
+  await open(page, a, `/bank/applications/${a.id}`)
+  const stages = page.getByRole('list', { name: 'Этапы рассмотрения заявки' })
+  await expect(stages.getByRole('listitem').nth(4)).toHaveAttribute('data-state', 'failed')
+  await expect(stages.getByRole('listitem').nth(6)).toContainText('Не будет')
+})
+
+test('в демо-панели обеих ролей есть пометка о тестовых данных', async ({ page }) => {
+  const a = app('manual_review')
+  await open(page, a, `/client/applications/${a.id}`)
+  const bar = page.getByRole('region', { name: 'Демонстрационная панель' })
+  await expect(bar).toContainText('Тестовые данные')
+})
+
+for (const [name, path] of [['клиент', (id: string) => `/client/applications/${id}`], ['сотрудник', (id: string) => `/bank/applications/${id}`]] as const) {
+  test(`масштаб 125% (окно ~1230 px): ${name} — без горизонтальной прокрутки`, async ({ page }) => {
+    const a = app('manual_review', { ownership: 'other' })
+    await page.setViewportSize({ width: 1229, height: 720 })
+    await open(page, a, path(a.id))
+    await expect(page.locator('main')).toBeVisible()
+    await page.waitForTimeout(500)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1)
+  })
+}

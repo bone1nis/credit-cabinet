@@ -8,6 +8,7 @@ import {
   CandidatesBlock,
   DiagnosisBlock,
   HistoryList,
+  StageTimeline,
   StatusBadge,
   amountToRevenue,
   products,
@@ -101,6 +102,10 @@ export function BankApplicationPage() {
       <Columns
         main={
           <>
+            <Card aria-label="Этапы рассмотрения">
+              <SectionTitle>Этапы рассмотрения</SectionTitle>
+              <StageTimeline application={application} audience="bank" />
+            </Card>
             <ChecksCard application={application} />
             <DiagnosisBlock navigator={application.navigator} audience="bank" />
             <CandidatesBlock application={application} audience="bank" />

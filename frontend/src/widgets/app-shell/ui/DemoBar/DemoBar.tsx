@@ -26,6 +26,7 @@ export function DemoBar({ role }: { role: Role }) {
           <Tab id="client" title="Клиент" />
           <Tab id="bank" title="Сотрудник банка" />
         </Tabs>
+        <span className="app-shell__demoNote">Тестовые данные: компании и заявки синтетические</span>
       </div>
     </div>
   )
