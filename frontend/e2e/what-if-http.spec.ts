@@ -78,7 +78,8 @@ test('неизвестная нагрузка нейтральна и не вы�
   await page.route('**/what-if', route => route.fulfill({ json: response(null) }))
   await page.goto(edit)
   const summary = page.getByLabel('Ваша заявка', { exact: true })
-  await expect(summary).toContainText('Недостаточно данных для расчёта нагрузки')
+  // Финансы ещё не заполнены — нагрузка появится после соответствующего раздела.
+  await expect(summary).toContainText('Нагрузку покажем после раздела «Финансы»')
   await expect(summary).not.toContainText('В пределах нормы')
   await expect(summary.locator('.cabinet-status-green, .cabinet-status-red')).toHaveCount(0)
 })

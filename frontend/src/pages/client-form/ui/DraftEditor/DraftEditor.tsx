@@ -25,9 +25,10 @@ import { DocumentsStep } from '../steps/DocumentsStep'
 import { FinanceStep } from '../steps/FinanceStep'
 import { ParametersStep } from '../steps/ParametersStep'
 import { ReviewStep } from '../steps/ReviewStep'
+import { PrecheckBlock } from '../PrecheckBlock'
 import { SummaryAside } from '../SummaryAside'
 import { resolveFormStep } from '../../model/form-step'
-import { useWhatIf } from '../../model/use-what-if'
+import { useWhatIf, type WhatIfState } from '../../model/use-what-if'
 import './DraftEditor.scss'
 
 const progressLabel = { empty: 'не начат', partial: 'заполнен частично', complete: 'заполнен' } as const
@@ -67,7 +68,8 @@ export function DraftEditor({ initial }: { initial: Application }) {
   const [savedCalculation, setSavedCalculation] = useState(() => payloadOf(initial))
 
   const product = products[draft.product]
-  const whatIf = useWhatIf(initial.id, product, draft.form, savedCalculation, persisted, step === 1)
+  // Шаг 1 — слайдеры с паузой 400 мс; шаги 4–5 — один расчёт по сохранённым данным (после согласия — полная предварительная проверка).
+  const whatIf = useWhatIf(initial.id, product, draft.form, savedCalculation, persisted, step === 1 || step >= 4, step === 1 ? 400 : 0, step >= 4)
   const dirty = JSON.stringify(draft) !== savedPayload
   const progress = formSteps.map((_, i) => stepProgress(i + 1, draft.product, draft.form, draft.documents))
 
@@ -194,6 +196,23 @@ export function DraftEditor({ initial }: { initial: Application }) {
       })
     }
   }
+  // Согласие и «Применить» — явные действия клиента: сохраняем черновик штатно, после чего what-if пересчитывается.
+  const saveConsent = useOperation(async (operationId, consent: boolean) => {
+    update({ consent }, 'consent')
+    await persist({ ...draft, form: { ...draft.form, consent } }, operationId)
+  })
+  const applyConditions = useOperation(async (operationId, amount: number, term: number) => {
+    update({ amount, term }, 'amount', 'term')
+    await persist({ ...draft, form: { ...draft.form, amount, term } }, operationId)
+  })
+  // Несохранённое согласие или условия оставили бы проверку в ожидании: показываем ошибку сохранения с повтором.
+  const precheck: WhatIfState = saveConsent.error
+    ? { ...whatIf, status: 'error', message: saveConsent.error, retry: () => void saveConsent.run(draft.form.consent) }
+    // Применённые сумма и срок уже в форме — повтор сохраняет их же.
+    : applyConditions.error && draft.form.amount !== null && draft.form.term !== null
+      ? { ...whatIf, status: 'error', message: applyConditions.error, retry: () => void applyConditions.run(draft.form.amount!, draft.form.term!) }
+      : whatIf
+
   const setDocument = (key: DocumentKey, attachment: Attachment | undefined) => {
     setDraft((d) => {
       const documents = { ...d.documents }
@@ -222,7 +241,7 @@ export function DraftEditor({ initial }: { initial: Application }) {
   const stepProps = { product, form: draft.form, documents: draft.documents, errors: activeErrors, update, setDocument }
   const errorCount = Object.keys(activeErrors).filter((k) => k !== 'formStep' && k !== 'form').length
   const footError = activeErrors.form ?? (attempted && errorStep === step && errorCount > 0 ? (draft.step === 4 ? 'Загрузите обязательные документы' : errorCount === 1 ? 'Исправьте отмеченное поле' : `Исправьте отмеченные поля: ${errorCount}`) : undefined)
-  const busy = save.pending || next.pending || submit.pending || changeProduct.pending
+  const busy = save.pending || next.pending || submit.pending || changeProduct.pending || saveConsent.pending || applyConditions.pending
   const actionError = save.error ?? next.error ?? submit.error ?? changeProduct.error
 
   const indicator = savedAt
@@ -288,7 +307,22 @@ export function DraftEditor({ initial }: { initial: Application }) {
               {draft.step === 2 && <CompanyStep {...stepProps} />}
               {draft.step === 3 && <FinanceStep {...stepProps} />}
               {draft.step === 4 && <DocumentsStep {...stepProps} />}
-              {draft.step === 5 && <ReviewStep {...stepProps} goStep={goStep} />}
+              {draft.step === 5 && (
+                <ReviewStep
+                  {...stepProps}
+                  goStep={goStep}
+                  onConsentChange={(consent) => void saveConsent.run(consent)}
+                  consentSaving={saveConsent.pending}
+                  precheck={
+                    <PrecheckBlock
+                      consent={draft.form.consent}
+                      state={precheck}
+                      applying={applyConditions.pending}
+                      onApply={(amount, term) => void applyConditions.run(amount, term)}
+                    />
+                  }
+                />
+              )}
             </div>
             <div className="footbar">
               {draft.step > 1 && (

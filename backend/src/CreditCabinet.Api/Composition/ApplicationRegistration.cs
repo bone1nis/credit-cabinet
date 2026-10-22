@@ -12,6 +12,7 @@ public static class ApplicationRegistration
 {
     public static IServiceCollection AddApplicationServices(this IServiceCollection services)
     {
+        services.AddScoped<EnrichmentSource>();
         services.AddScoped<ApplicationPipeline>();
         services.AddScoped<ApplicationService>();
         services.AddScoped<AiDraftService>();

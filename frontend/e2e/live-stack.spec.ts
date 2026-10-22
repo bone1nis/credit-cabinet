@@ -40,7 +40,7 @@ test('Docker HTTP: what-if, реальные файлы, проверенные 
   expect(preview.debtLoad).toBeNull()
   expect(preview.monthlyPayment).toBe(164952)
   const summary = page.getByLabel('Ваша заявка', { exact: true })
-  await expect(summary).toContainText('Недостаточно данных для расчёта нагрузки')
+  await expect(summary).toContainText('Нагрузку покажем после раздела «Финансы»')
   const beforePreview = await snapshot()
   const smallerPreview = calculation(2000000, 24)
   await page.getByLabel('Сумма кредита', { exact: true }).fill('2000000')

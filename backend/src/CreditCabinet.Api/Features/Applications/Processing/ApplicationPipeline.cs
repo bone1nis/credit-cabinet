@@ -1,8 +1,6 @@
 using CreditCabinet.Api.Configuration;
 using CreditCabinet.Api.Data;
 using CreditCabinet.Api.Integrations;
-using CreditCabinet.Api.Integrations.Bureau;
-using CreditCabinet.Api.Integrations.Registry;
 using CreditCabinet.Api.Integrations.Scoring;
 using CreditCabinet.Domain.Applications;
 using CreditCabinet.Domain.Catalog;
@@ -21,10 +19,8 @@ public sealed class ApplicationPipeline(
     AppDbContext db,
     LoanCatalog catalog,
     IOptions<DecisionRules> rules,
-    IOptions<IntegrationsOptions> integrations,
     IOptions<PipelineOptions> pipelineOptions,
-    IRegistryClient registry,
-    ICreditBureauClient bureau,
+    EnrichmentSource enrichment,
     IScoringClient scoring,
     TimeProvider clock,
     ILogger<ApplicationPipeline> log)
@@ -87,19 +83,13 @@ public sealed class ApplicationPipeline(
     {
         try
         {
-            var inn = ApplicationValidator.Digits(app.Form.Inn);
-            var company = await registry.GetCompanyAsync(inn, ct);
-            var history = await bureau.GetHistoryAsync(inn, ct);
-            var stub = integrations.Value.Mode.Equals("Stub", StringComparison.OrdinalIgnoreCase);
-            app.SetEnrichment(new EnrichmentSnapshot
-            {
-                Registry = company, CreditHistory = history, At = now, Source = stub ? "stub" : "ml-services",
-            });
+            var snapshot = await enrichment.FetchAsync(app, now, ct);
+            app.SetEnrichment(snapshot);
             app.SetProcessing(null);
             var text = "Получены данные "
-                       + (company is null ? "реестра: сведения о компании не подтверждены" : "ЕГРЮЛ")
+                       + (snapshot.Registry is null ? "реестра: сведения о компании не подтверждены" : "ЕГРЮЛ")
                        + " и "
-                       + (history is null ? "кредитной истории: сведения не подтверждены" : "кредитной истории");
+                       + (snapshot.CreditHistory is null ? "кредитной истории: сведения не подтверждены" : "кредитной истории");
             app.Advance(ApplicationStatus.Scoring, LoanApplication.SystemActor, text, now);
             return true;
         }
