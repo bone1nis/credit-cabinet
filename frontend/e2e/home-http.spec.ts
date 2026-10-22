@@ -18,29 +18,21 @@ async function mock(page: Page, client: unknown[]) {
   })
 }
 
-test('главная без заявок: ценность и четыре шага видны сразу, одно главное действие', async ({ page }) => {
+test('главная без заявок: понятное пустое состояние с одним главным действием, без пояснительных блоков', async ({ page }) => {
   await mock(page, [])
   await page.goto('/client')
   await expect(page.getByRole('heading', { name: 'Заявок пока нет' })).toBeVisible()
-  const how = page.getByRole('region', { name: 'Как работает Альфа.Навигатор' })
-  await expect(how.getByRole('listitem')).toHaveCount(4)
-  await expect(how).toContainText('Проверяем заявку')
-  await expect(how).toContainText('Объясняем ограничения')
-  await expect(how).toContainText('Предлагаем допустимые пути')
-  await expect(how).toContainText('Продолжаем с банком')
-  await expect(how).toContainText('Проверенные варианты суммы и срока') // в пустом состоянии — с пояснениями
   await expect(page.getByRole('link', { name: 'Подать заявку', exact: true })).toHaveCount(1)
+  await expect(page.getByText('Как работает')).toHaveCount(0)
 })
 
-test('главная с заявками: схема в одну строку, заявка с действием клиента выделена и в плашке, и в списке', async ({ page }) => {
+test('главная с заявками: заявка с действием клиента выделена и в плашке, и в списке', async ({ page }) => {
   await mock(page, [needsAction])
   await page.goto('/client')
-  const how = page.getByRole('region', { name: 'Как работает Альфа.Навигатор' })
-  await expect(how).toBeVisible()
-  await expect(how).not.toContainText('Проверенные варианты суммы и срока') // компактный вид без пояснений
   await expect(page.getByText(/Банк предложил другие условия по заявке/)).toBeVisible()
   await expect(page.getByTestId('application-row').first()).toHaveAttribute('data-attention', '')
   await expect(page.getByRole('link', { name: 'Подать заявку', exact: true })).toHaveCount(1)
+  await expect(page.getByText('Как работает')).toHaveCount(0)
 })
 
 test('мобильная ширина 390: главная без горизонтальной прокрутки', async ({ page }) => {

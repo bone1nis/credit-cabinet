@@ -1,4 +1,6 @@
 using CreditCabinet.Api.Configuration;
+using CreditCabinet.Api.Features.Applications;
+using CreditCabinet.Api.Features.Applications.Processing;
 using CreditCabinet.Api.Features.Auth;
 using CreditCabinet.Api.Integrations.Stubs;
 using CreditCabinet.Domain.Applications;
@@ -17,6 +19,7 @@ public sealed class DatabaseInitializer(
     IOptions<AuthOptions> auth,
     IOptions<DemoOptions> demo,
     TimeProvider clock,
+    ApplicationPipeline pipeline,
     ILogger<DatabaseInitializer> log)
 {
     public async Task InitializeAsync(CancellationToken ct = default)
@@ -152,10 +155,13 @@ public sealed class DatabaseInitializer(
             db.Applications.Add(loan);
         }
 
-        // Очередь банка: чужие заявки в разных статусах (как в handoff). Они не прогонялись через пайплайн.
+        // Заявка в ручной проверке проходит настоящий пайплайн (реестр, БКИ, оценка, правила, навигатор): иначе у неё нет
+        // оценки риска и аналитик не мог бы проверить и предложить другие условия. Пекарня — сценарий «ручная проверка».
+        await SeedPipelineApplicationAsync(TestCompanies.Find("7701234567")!, "КЗ-2026-10477", ++seq, now, ct);
+
+        // Остальная очередь банка: чужие заявки в разных статусах (как в handoff). Они не прогонялись через пайплайн.
         (string Inn, string Number, ApplicationStatus Status, int HoursAgo, string Text)[] queue =
         [
-            ("7802345671", "КЗ-2026-10477", ApplicationStatus.ManualReview, 1, "Сумма велика относительно выручки — направлена специалисту"),
             ("500312345678", "КЗ-2026-10475", ApplicationStatus.NeedDocs, 3, "Запрошен договор аренды помещения"),
             ("6658123450", "КЗ-2026-10471", ApplicationStatus.CounterOffer, 20, "Предложены другие условия"),
             ("7715432109", "КЗ-2026-10468", ApplicationStatus.Approved, 22, "Одобрено автоматически по правилам"),
@@ -185,5 +191,22 @@ public sealed class DatabaseInitializer(
             db.Applications.Add(app);
         }
         await db.SaveChangesAsync(ct);
+    }
+
+    /// <summary>Заявка тестовой компании без владельца: черновик → отправка → автоматические этапы, как у обычной заявки.</summary>
+    private async Task SeedPipelineApplicationAsync(TestCompany c, string number, int seq, DateTime now, CancellationToken ct)
+    {
+        var product = catalog.Require(c.Product);
+        var app = LoanApplication.CreateDraft(Guid.NewGuid(), seq, number, null, product, null, now);
+        var documents = product.RequiredDocuments.Select(key => new ApplicationDocument
+        {
+            Key = key, Id = Guid.NewGuid(), Name = $"{key}-{c.Inn}.pdf", Size = 250_000, MimeType = "application/pdf",
+            UploadedAt = now, Origin = AttachmentOrigin.Application, Demo = true,
+        }).ToList();
+        app.SaveDraft(new DraftPayload(product.Id, FormOf(c, CompanyOf(c, now)), documents, 5, 5), catalog, now);
+        app.Submit(catalog, now);
+        db.Applications.Add(app);
+        await db.SaveChangesAsync(ct);
+        await pipeline.RunAsync(app, ct);
     }
 }

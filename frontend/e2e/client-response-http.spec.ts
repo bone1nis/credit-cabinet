@@ -58,7 +58,7 @@ test('сотрудник: ответ клиента — заметный бло�
   await expect(dialog.getByLabel('Комментарий для клиента')).toHaveValue('')
   // источники различаются явно, черновик не выдан за проверенный вариант
   await expect(dialog).toContainText('Выбор клиента · проверенный вариант Навигатора')
-  await expect(dialog).toContainText('Рекомендация системы · черновик по правилам')
+  await expect(dialog).toContainText('Рекомендация системы')
   await expect(dialog).toContainText('Не входит в проверенные варианты Навигатора')
   await dialog.getByRole('button', { name: 'Подставить' }).click()
   await expect(dialog.getByLabel('Сумма', { exact: true })).toHaveValue(/3\D?600\D?000/)

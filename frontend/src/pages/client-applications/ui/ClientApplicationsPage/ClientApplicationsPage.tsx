@@ -17,7 +17,6 @@ import {
 } from '@/entities/application'
 import { dateShort, dateTime, months, rub, time } from '@/shared/lib'
 import { Card, Page, PageHead, SectionTitle, Hint, useLinkProps } from '@/shared/ui'
-import { HowItWorks } from '../HowItWorks'
 import './ClientApplicationsPage.scss'
 
 const LIST_POLL_MS = 5000
@@ -106,8 +105,6 @@ export function ClientApplicationsPage() {
         <LoadingSkeleton variant="list" label="Загружаем заявки" heading={false} />
       )}
 
-      {items.length > 0 && <HowItWorks compact />}
-
       {attention && (
         <div className="client-applications__attn">
           <Plate
@@ -146,8 +143,6 @@ export function ClientApplicationsPage() {
           </div>
         </Card>
       )}
-
-      {status === 'ready' && items.length === 0 && <HowItWorks />}
 
       {current.length > 0 && <AppSection title="Текущие" items={current} />}
       {done.length > 0 && <AppSection title="Завершённые" items={done} />}

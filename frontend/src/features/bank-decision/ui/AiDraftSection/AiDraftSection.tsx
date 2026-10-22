@@ -9,7 +9,7 @@ import {
   type Application,
 } from '@/entities/application'
 import { months, rub, useOperation } from '@/shared/lib'
-import { Caption, Eyebrow, FieldError, Note, SkeletonLines, SubTitle } from '@/shared/ui'
+import { Eyebrow, FieldError, SkeletonLines, SubTitle } from '@/shared/ui'
 import './AiDraftSection.scss'
 
 export type DecisionDialog = 'offer' | 'docs' | 'approve' | 'decline'
@@ -83,13 +83,14 @@ export function AiDraftSection({ application, onUse }: { application: Applicatio
       <div className="row-between">
         <SubTitle>Черновик решения</SubTitle>
         <Status view="muted-alt" color={llm ? 'blue' : 'orange'} uppercase={false} className={llm ? 'cabinet-status-blue' : 'cabinet-status-orange'}>
-          {llm ? `ИИ · ${draft.model}` : 'По правилам, не нейросеть'}
+          {llm ? `ИИ · ${draft.model}` : 'По правилам'}
         </Status>
       </div>
       <Typography.Text view="primary-medium" weight="bold" tag="p">{recommendationText(draft)}</Typography.Text>
-      <Note title="Текст клиенту">
+      <div className="decision__clienttext">
+        <Eyebrow>Текст клиенту</Eyebrow>
         <Typography.Text view="primary-small" tag="p">«{draft.commentForClient}»</Typography.Text>
-      </Note>
+      </div>
       {(draft.rationale.length > 0 || draft.risks.length > 0) && (
         <details className="decision__more">
           <summary>Почему и какие риски</summary>
@@ -102,7 +103,6 @@ export function AiDraftSection({ application, onUse }: { application: Applicatio
         Использовать черновик
       </Button>
       <Eyebrow>Решение принимаете вы</Eyebrow>
-      <Caption>Поля в окне решения можно изменить перед отправкой клиенту. Ответ ИИ проверяется теми же правилами, что и ваше решение.</Caption>
     </div>
   )
 }
