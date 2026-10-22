@@ -77,6 +77,7 @@ docker compose up --build
 ## Документация
 
 - [Архитектура](docs/architecture.md) и [путь пользователя](docs/user-journey.md).
+- [Карта решений](docs/decision-map.md): что это, как работает и зачем.
 - [Правила решения и ценообразования](docs/decision-rules.md) (продукты, зоны оценки, стоп-факторы, ставка, факторы) и [обоснование состава MVP](docs/mvp-rationale.md).
 - [Frontend](frontend/README.md), [backend](backend/README.md), [API-контракт](frontend/docs/api-draft.md).
 - [Подготовленные технические точки расширения ML](docs/ml-contract.md) — описание существующих возможностей, не обязательная архитектура ML.

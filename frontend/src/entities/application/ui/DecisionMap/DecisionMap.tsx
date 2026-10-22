@@ -149,17 +149,15 @@ export function DecisionMap({ application }: { application: Application }) {
   return (
     <Card aria-label="Карта решений" className="decision-map">
       <SectionTitle>Карта решений</SectionTitle>
-      <div className="decision-map__scope">
       <ol className="decision-map__flow" aria-label="Путь заявки: запрос, ограничения, варианты">
-        <li className="decision-map__node" data-node="request" data-active={active ? '' : undefined}>
-          <Caption>1 · Ваш запрос</Caption>
-          <div className="decision-map__big nowrap">{rub(form.amount ?? 0)}</div>
-          <div>на {months(form.term ?? 0)}</div>
+        <li className="decision-map__node" data-node="request">
+          <Caption>Ваш запрос</Caption>
+          <div className="decision-map__big nowrap">{rub(form.amount ?? 0)} <span className="decision-map__term">на {months(form.term ?? 0)}</span></div>
           <div className="decision-map__status" data-tone={status.tone}>{status.text}</div>
         </li>
 
-        <li className="decision-map__node" data-node="constraints" data-active={active ? '' : undefined}>
-          <Caption>{mode === 'data' ? '2 · Что нужно уточнить' : '2 · Ограничения'}</Caption>
+        <li className="decision-map__node" data-node="constraints">
+          <Caption>{mode === 'data' ? 'Что нужно уточнить' : 'Что не проходит'}</Caption>
           {navigator.obstacles.length === 0 ? (
             <Typography.Text view="primary-medium" tag="p">Причины ограничения не указаны.</Typography.Text>
           ) : (
@@ -187,37 +185,46 @@ export function DecisionMap({ application }: { application: Application }) {
           )}
         </li>
 
-        <li className="decision-map__node" data-node="options" data-active={active ? '' : undefined}>
-          <Caption>3 · Проверенные варианты</Caption>
+        <li className="decision-map__node" data-node="options" data-current>
+          <Caption>Проверенные варианты</Caption>
           {candidates.length > 0 ? (
             <>
-              <CompareTable columns={columns} />
-              <Caption><span className="decision-map__scrollHint">Таблицу можно прокрутить вбок.</span></Caption>
               <ul className="decision-map__candidates">
                 {candidates.map((c) => {
                   const chosen = navigator.response?.kind === 'select' && navigator.response.candidateId === c.candidateId
                   const open = picked === c.candidateId
                   const detailsId = `${uid}-${c.candidateId}`.replace(/[^a-zA-Z0-9_-]/g, '')
+                  const t = tradeoff(c, { amount: form.amount, term: form.term })
                   return (
                     <li key={c.candidateId} className="decision-map__candidate" data-candidate={c.kind}
                       data-picked={open ? '' : undefined} data-dim={active && !open ? '' : undefined}>
                       <div className="decision-map__candHead">
+                        <span className="decision-map__radio" aria-hidden />
                         <div className="decision-map__candMain">
-                          <Typography.Text view="primary-medium" color="secondary" weight="medium" tag="div">{kindTitle[c.kind]}</Typography.Text>
-                          <div className="decision-map__big nowrap">{rub(c.amount)}</div>
-                          <div>на {months(c.term)} · <Money>{kopecks(c.regularPayment)}</Money> в месяц</div>
+                          <Typography.Text view="primary-medium" weight="bold" tag="div">
+                            {kindTitle[c.kind]}: <span className="nowrap">{rub(c.amount)}</span> на {months(c.term)}
+                          </Typography.Text>
+                          <div className="decision-map__muted">
+                            {t ? `${t.amountDelta ? `сумма ${signed(t.amountDelta, rub)}` : 'сумма та же'}, ${t.termDelta ? `срок ${signed(t.termDelta, months)}` : 'срок тот же'} · ` : ''}переплата {kopecks(c.interestTotal)}
+                          </div>
                           {chosen && <div className="decision-map__status" data-tone="ok">Вы выбрали этот вариант</div>}
                         </div>
-                        <Button view="secondary" size={40} aria-expanded={open} aria-controls={open ? detailsId : undefined}
-                          onClick={() => setPicked(open ? null : c.candidateId)}>
-                          {open ? 'Скрыть детали' : 'Показать детали'}
-                        </Button>
+                        <div className="decision-map__pay">
+                          <strong className="nowrap">{kopecks(c.regularPayment)}</strong>
+                          <span className="decision-map__muted">в месяц</span>
+                        </div>
                       </div>
+                      <Button view="secondary" size={32} aria-expanded={open} aria-controls={open ? detailsId : undefined}
+                        onClick={() => setPicked(open ? null : c.candidateId)}>
+                        {open ? 'Скрыть детали' : 'Показать детали'}
+                      </Button>
                       {open && <CandidateDetails id={detailsId} candidate={c} application={application} />}
                     </li>
                   )
                 })}
               </ul>
+              <CompareTable columns={columns} />
+              <Caption><span className="decision-map__scrollHint">Таблицу можно прокрутить вбок.</span></Caption>
             </>
           ) : (
             <Typography.Text view="primary-medium" tag="p">
@@ -228,7 +235,6 @@ export function DecisionMap({ application }: { application: Application }) {
           )}
         </li>
       </ol>
-      </div>
 
       <div className="decision-map__next">
         <Caption>Что дальше</Caption>

@@ -89,6 +89,7 @@ test('клавиатура: таблица сравнения доступна �
   const compare = page.getByRole('region', { name: 'Сравнение с исходным запросом' })
   await compare.focus()
   await expect(compare).toBeFocused()
-  await page.keyboard.press('Tab')
-  await expect(page.locator('[data-candidate]').first().getByRole('button', { name: 'Показать детали' })).toBeFocused()
+  // порядок по Tab: кнопки вариантов, затем таблица сравнения
+  await page.keyboard.press('Shift+Tab')
+  await expect(page.locator('[data-candidate]').last().getByRole('button', { name: 'Показать детали' })).toBeFocused()
 })

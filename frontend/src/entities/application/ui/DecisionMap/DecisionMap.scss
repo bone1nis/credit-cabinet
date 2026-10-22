@@ -1,29 +1,21 @@
 @use 'tokens' as *;
 
-// Раскладка зависит от ширины самой карты (колонка страницы), а не окна.
-.decision-map__scope { container-type: inline-size; margin-top: $space-md; }
-
-// Запрос и ограничения — в первой строке, проверенные варианты — на всю ширину ниже.
+// Лента хода решения: вертикальная линия и маркеры слева, без рамок и стрелок между блоками.
+// Связей «причина → вариант» не рисуем: backend их не отдаёт.
 .decision-map__flow {
-  @include reset-list; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: $space-2xl $space-xl; align-items: start;
-  @container (max-width: 640px) { grid-template-columns: minmax(0, 1fr); }
+  @include reset-list; position: relative; display: grid; gap: $space-xl; margin-top: $space-md; padding-left: 34px;
+  &::before { content: ''; position: absolute; left: 11px; top: 8px; bottom: 8px; width: 2px; background: var(--color-light-border-primary); }
 }
 .decision-map__node {
-  position: relative; display: flex; flex-direction: column; gap: $space-xs; padding: $space-md; border-radius: $radius-sm; min-width: 0;
-  background: var(--color-light-base-bg-secondary); box-shadow: inset 0 0 0 1px var(--color-light-border-primary);
-  &[data-active] { box-shadow: inset 0 0 0 2px var(--color-light-accent-secondary); }
-  &[data-node='options'] { grid-column: 1 / -1; }
-  // Стрелки связывают только блоки между собой; связей «причина → вариант» не рисуем: backend их не отдаёт.
-  &::after, &::before { position: absolute; text-align: center; font-size: 20px; line-height: 1; color: var(--cabinet-text-secondary); }
-  &[data-node='request']::after { content: '→' / ''; top: 50%; right: -#{$space-xl}; width: $space-xl; transform: translateY(-50%); }
-  &[data-node='options']::before { content: '↓' / ''; top: -#{$space-2xl}; left: 0; width: 100%; padding-top: $space-xs; }
-  &[data-active]::after, &[data-active]::before { color: var(--color-light-accent-secondary); }
-  @container (max-width: 640px) {
-    &[data-node='request']::after, &[data-node='constraints']::after { content: '↓' / ''; top: 100%; right: auto; left: 0; width: 100%; transform: none; padding-top: $space-xs; }
-    &[data-node='options']::before { content: none; }
+  position: relative; display: flex; flex-direction: column; gap: $space-xs; min-width: 0;
+  &::before {
+    content: ''; position: absolute; left: -30px; top: 2px; width: 14px; height: 14px; border-radius: $radius-round;
+    background: var(--color-light-base-bg-primary); box-shadow: inset 0 0 0 2px var(--color-light-border-secondary);
   }
+  &[data-current]::before { background: var(--color-light-accent-secondary); box-shadow: none; }
 }
 .decision-map__big { @include text($text-xl); font-weight: 700; }
+.decision-map__term { @include text($text-md); font-weight: 400; color: var(--cabinet-text-secondary); }
 .decision-map__muted { @include text($text-sm); color: var(--cabinet-text-secondary); }
 .decision-map__status {
   @include text($text-sm); font-weight: 500;
@@ -38,9 +30,28 @@
   div { margin-top: $space-2xs; }
 }
 
+// Варианты — строки с индикатором выбора, а не карточки в рамках.
+.decision-map__candidates { @include reset-list; display: flex; flex-direction: column; }
+.decision-map__candidate {
+  display: flex; flex-direction: column; align-items: flex-start; gap: $space-xs; padding: $space-md 0; min-width: 0;
+  border-top: 1px solid var(--color-light-border-primary);
+  &:last-child { border-bottom: 1px solid var(--color-light-border-primary); }
+}
+.decision-map__candHead { display: flex; align-items: flex-start; gap: $space-sm; width: 100%; }
+.decision-map__radio {
+  flex: none; width: 18px; height: 18px; margin-top: 3px; border-radius: $radius-round; box-shadow: inset 0 0 0 2px var(--color-light-border-secondary);
+}
+.decision-map__candidate[data-picked] .decision-map__radio { box-shadow: inset 0 0 0 5px var(--color-light-accent-secondary); }
+.decision-map__candMain { display: flex; flex-direction: column; gap: $space-2xs; flex: 1 1 auto; min-width: 0; }
+.decision-map__pay { display: flex; flex-direction: column; align-items: flex-end; flex: none; text-align: right; }
+.decision-map__details {
+  display: flex; flex-direction: column; gap: $space-sm; width: 100%; padding-top: $space-sm; margin-top: $space-2xs;
+  border-top: 1px dashed var(--color-light-border-primary);
+}
+
 // Сравнение: прокручивается только сама таблица, не страница.
 .decision-map__compare {
-  overflow-x: auto; border-radius: $radius-xs; background: var(--color-light-base-bg-primary); box-shadow: inset 0 0 0 1px var(--color-light-border-primary);
+  margin-top: $space-md; overflow-x: auto; border-radius: $radius-xs; background: var(--color-light-base-bg-primary); box-shadow: inset 0 0 0 1px var(--color-light-border-primary);
   &:focus-visible { outline: 2px solid var(--color-light-accent-secondary); outline-offset: 2px; }
   table { width: 100%; min-width: 460px; border-collapse: collapse; @include text($text-sm); }
   th, td { padding: $space-xs $space-sm; text-align: right; vertical-align: top; border-top: 1px solid var(--color-light-border-primary); }
@@ -55,17 +66,11 @@
   background: var(--color-light-base-bg-secondary); color: var(--cabinet-text-secondary);
 }
 
-.decision-map__candidates { @include reset-list; display: flex; flex-direction: column; gap: $space-sm; }
-.decision-map__candidate {
-  display: flex; flex-direction: column; gap: $space-sm; padding: $space-md; border-radius: $radius-sm; min-width: 0;
-  background: var(--color-light-base-bg-primary); box-shadow: inset 0 0 0 1px var(--color-light-border-primary);
-  &[data-picked] { box-shadow: inset 0 0 0 2px var(--color-light-accent-secondary); }
+// Панель действия внизу карты: «что дальше» и ответ клиента.
+.decision-map__next {
+  display: flex; flex-direction: column; gap: $space-sm; margin-top: $space-xl; padding: $space-md; border-radius: $radius-sm;
+  background: var(--color-light-base-bg-secondary);
 }
-.decision-map__candHead { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: $space-sm $space-md; }
-.decision-map__candMain { display: flex; flex-direction: column; gap: $space-2xs; min-width: 0; }
-.decision-map__candidate .decision-map__big { font-size: 24px; line-height: 30px; }
-.decision-map__details { display: flex; flex-direction: column; gap: $space-sm; padding-top: $space-sm; border-top: 1px solid var(--color-light-border-primary); }
-.decision-map__next { display: flex; flex-direction: column; gap: $space-sm; margin-top: $space-lg; }
 
 // Успешные проверки: один компактный блок.
 .decision-map_compact { padding-top: $space-md; padding-bottom: $space-md; }
@@ -77,6 +82,5 @@
 }
 .decision-map__passesBody { display: flex; flex-direction: column; gap: $space-2xs; min-width: 0; p { margin: 0; } }
 
-// Подсказка о прокрутке таблицы нужна только в узкой колонке.
-.decision-map__scrollHint { display: none; }
-@container (max-width: 640px) { .decision-map__scrollHint { display: block; } }
+// Подсказка о прокрутке таблицы нужна только на узком экране.
+.decision-map__scrollHint { display: none; @media (max-width: 720px) { display: block; } }
