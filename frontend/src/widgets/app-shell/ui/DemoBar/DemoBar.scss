@@ -1,13 +1,10 @@
 @use 'tokens' as *;
 
-// Демо-панель не часть продукта: тёмная полоса отличается от белой шапки кабинета.
-.app-shell__demobar { background: #1b1d22; color: #fff; }
+@use '../surface';
+
+.app-shell__demobar { @extend %surface; }
 .app-shell__demobarIn {
-  max-width: $content-max; margin: 0 auto; display: flex; flex-wrap: wrap; align-items: center; gap: $space-2xs $space-md;
-  padding: $space-2xs $space-2xl;
+  @extend %bar; padding: $space-xs $space-2xl; gap: $space-xs $space-md;
   @include below($bp-mobile) { padding-left: $space-md; padding-right: $space-md; }
 }
-.app-shell__demoLabel { @include text($text-sm); font-weight: 500; color: rgba(255, 255, 255, 0.72); }
-.app-shell__demoTabs { background: #fff; border-radius: 999px; padding: 2px 4px; }
-.app-shell__demoNote { @include text($text-sm); margin-left: auto; color: rgba(255, 255, 255, 0.72); }
-@include below($bp-mobile) { .app-shell__demoWide { display: none; } }
+.app-shell__demoNote { margin-left: auto; font-size: 13px; line-height: 20px; color: var(--color-light-text-secondary); }

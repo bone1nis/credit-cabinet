@@ -1,11 +1,11 @@
 import './RateBreakdown.scss'
 import { Typography } from '@alfalab/core-components-typography'
+import { ratePercent as percent } from '@/shared/lib'
 import type { RateAdjustment } from '../../model/types'
 
-const percent = (value: number) => `${new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 2 }).format(value * 100)}%`
 const points = (delta: number) => `${delta > 0 ? '+' : '−'}${new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 2 }).format(Math.abs(delta) * 100)} п. п.`
 
-/** Итоговая ставка и из чего она сложилась. Ставки и политика демонстрационные. */
+/** Итоговая ставка и из чего она сложилась. */
 export function RateBreakdown({
   rate,
   baseRate,

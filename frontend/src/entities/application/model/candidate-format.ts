@@ -1,4 +1,4 @@
-import { rub } from '@/shared/lib'
+import { ratePercent, rub } from '@/shared/lib'
 import type { NavigatorCandidate, NotSuitableReason } from './types'
 
 export const notSuitableReasons: Record<NotSuitableReason, string> = {
@@ -10,7 +10,7 @@ export const notSuitableReasons: Record<NotSuitableReason, string> = {
 
 export const kindTitle = { lower_amount: 'Меньшая сумма', longer_term: 'Больший срок' } as const
 export const kopecks = (value: number) => rub(Math.round(value))
-export const percent = (rate: number) => `${new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 2 }).format(rate * 100)}%`
+export const percent = ratePercent
 
 export function coverageText(c: NavigatorCandidate['coverage']) {
   if (!c.known) return `Недостаточно данных для оценки покрытия: ${c.reason?.toLowerCase() ?? 'не указаны стоимость покупки и свои средства'}.`

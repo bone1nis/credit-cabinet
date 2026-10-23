@@ -1,0 +1,13 @@
+@use 'tokens' as *;
+
+.precheck { display: flex; flex-direction: column; gap: $space-sm; padding-top: $space-lg; border-top: 1px solid var(--color-light-border-primary); }
+.precheck__figures {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: $space-xs $space-md; margin: 0;
+  div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  dt { @include text($text-sm); color: var(--cabinet-text-secondary); }
+  dd { margin: 0; @include text($text-md); font-weight: 500; }
+}
+.precheck__rate summary { cursor: pointer; @include text($text-sm); color: var(--cabinet-text-secondary); }
+.precheck__rate[open] summary { margin-bottom: $space-xs; }
+.precheck__status { display: flex; flex-direction: column; gap: $space-xs; }
+.precheck__outcome:empty { display: none; }

@@ -154,7 +154,8 @@ export function CandidatesBlock({ application, audience = 'client' }: { applicat
           </div>
         ))}
       </div>
-      {navigator.response && <ResponseSummary response={navigator.response} audience={audience} />}
+      {/* У сотрудника ответ клиента показан заметным блоком вверху карточки — здесь он не повторяется. */}
+      {navigator.response && audience === 'client' && <ResponseSummary response={navigator.response} audience={audience} />}
       {audience === 'client' && application.status === 'manual_review' && <ClientActions application={application} candidates={candidates} />}
     </Card>
   )

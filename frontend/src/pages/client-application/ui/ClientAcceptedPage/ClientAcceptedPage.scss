@@ -1,7 +1,7 @@
 @use 'tokens' as *;
 
 .client-application__accepted {
-  max-width: 760px; margin: $space-xl auto 0; padding: 40px;
+  max-width: 760px; margin: $space-xl auto 0; padding: 40px; gap: $space-lg; @include enter;
   @include below($bp-mobile) { padding: $space-xl $space-md; }
 }
 .client-application__acceptedIcon {

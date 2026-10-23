@@ -80,3 +80,14 @@ test('B06: очередь при масштабе 125% (окно 1024px) — с�
   await page.keyboard.press('Enter')
   await expect(page).toHaveURL(/\/bank\/applications\/22222222-2222-4222-8222-222222222222/)
 })
+
+test('Б2: во вкладке «Все» сначала заявки, требующие решения, затем по дате поступления (новые выше)', async ({ page }) => {
+  const newer = { ...base, id: '33333333-3333-4333-8333-333333333333', number: 'КЗ-2026-10600', status: 'approved' as const, ownership: 'other' as const, submittedAt: '2026-10-22T12:00:00Z' }
+  const responded = { ...base, id: '44444444-4444-4444-8444-444444444444', number: 'КЗ-2026-10601', status: 'manual_review' as const, clientResponded: true, ownership: 'other' as const, submittedAt: '2026-10-19T08:00:00Z' }
+  await page.route('**/api/bank/applications', route => route.fulfill({ json: [items[1], newer, items[0], responded] }))
+  await page.goto('/bank')
+  const numbers = page.getByRole('table', { name: 'Заявки' }).locator('tbody tr td:first-child')
+  await expect(numbers).toHaveText(['КЗ-2026-10507', 'КЗ-2026-10601', 'КЗ-2026-10600', 'КЗ-2026-10508'])
+  // Номер — ссылка на заявку; главная (чёрная) кнопка — только у строк, требующих решения.
+  await expect(page.getByRole('table', { name: 'Заявки' }).getByRole('link', { name: 'КЗ-2026-10600', exact: true })).toHaveAttribute('href', `/bank/applications/${newer.id}`)
+})

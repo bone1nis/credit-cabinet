@@ -3,6 +3,8 @@ using CreditCabinet.Api.Features.Applications.Dtos;
 using CreditCabinet.Api.Features.Applications.Mapping;
 using CreditCabinet.Api.Integrations.Stubs;
 using CreditCabinet.Domain.Applications;
+using CreditCabinet.Domain.Decisioning;
+using CreditCabinet.Domain.Risk;
 using CreditCabinet.Tests.Support;
 
 namespace CreditCabinet.Tests.Features.Applications;
@@ -82,5 +84,22 @@ public class DemoScenariosTests
         Assert.Equal("blocked", result.Navigator!.OriginalRequestStatus);
         Assert.Contains(result.Navigator.Obstacles, o => o.Category == "stop_factor");
         Assert.Empty(result.Navigator.Candidates);
+    }
+
+    [Fact]
+    public async Task Seeded_manual_review_application_went_through_the_pipeline_and_accepts_checked_counter_conditions()
+    {
+        using var app = new TestApp(seedDemo: true);
+        var analyst = await app.AnalystAsync();
+        var queue = await (await analyst.GetAsync("/api/bank/applications")).ReadAsync<List<ApplicationDto>>();
+        var seeded = await (await analyst.GetAsync($"/api/applications/{queue.Single(a => a.Number == "КЗ-2026-10477").Id}")).ReadAsync<ApplicationDto>();
+        Assert.Equal(ApplicationStatus.ManualReview, seeded.Status);
+        Assert.NotNull(seeded.Scoring);          // без оценки риска условия нельзя проверить
+        Assert.NotNull(seeded.Enrichment);
+        Assert.Equal("complete", seeded.Navigator!.CandidateState);
+        var counter = new DecisionRequest(DecisionKind.CounterOffer, "Предлагаем проверенные условия с посильным платежом",
+            3_600_000, 48, OfferReason.Dti, null, null);
+        var offered = await (await analyst.SendAsync(HttpMethod.Post, $"/api/applications/{seeded.Id}/decision", counter, seeded.Version, "seed-counter")).ReadAsync<ApplicationDto>();
+        Assert.Equal(ApplicationStatus.CounterOffer, offered.Status);
     }
 }

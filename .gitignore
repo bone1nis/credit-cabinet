@@ -52,3 +52,5 @@
 # Python cashflow and deployment checks.
 __pycache__/
 *.py[cod]
+
+/docs/defense-summary.md

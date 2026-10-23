@@ -4,7 +4,7 @@ import { Button } from '@alfalab/core-components-button'
 import { Typography } from '@alfalab/core-components-typography'
 import { CheckmarkMIcon } from '@alfalab/icons-glyph/CheckmarkMIcon'
 import { annuityPayment, applicationRate, useApplication } from '@/entities/application'
-import { dateTime, months, rub } from '@/shared/lib'
+import { dateTime, months, ratePercent, rub } from '@/shared/lib'
 import { Card, DefList, Money, Note, Page, SectionTitle, useLinkProps } from '@/shared/ui'
 import './ClientAcceptedPage.scss'
 
@@ -31,7 +31,7 @@ export function ClientAcceptedPage() {
 
   return (
     <Page>
-      <Card className="client-application__accepted" style={{ gap: 20 }}>
+      <Card className="client-application__accepted">
         <div className="client-application__acceptedIcon" aria-hidden>
           <CheckmarkMIcon />
         </div>
@@ -50,23 +50,27 @@ export function ClientAcceptedPage() {
               { label: 'Сумма', value: <Money>{rub(offer.amount)}</Money> },
               { label: 'Срок', value: months(offer.term) },
               { label: 'Платёж в месяц', value: <Money>≈ {rub(payment)}</Money> },
-              { label: 'Ставка для расчёта', value: `${Math.round(rate * 100)}% годовых` },
+              { label: 'Ставка для расчёта', value: `${ratePercent(rate)} годовых` },
             ]}
           />
         </Note>
         <div>
           <SectionTitle>Что дальше</SectionTitle>
           <ol className="ul mt16">
-            <li>Откройте карточку заявки и нажмите «Подписать договор».</li>
+            <li>Нажмите «Подписать договор» — откроется окно подписания.</li>
             <li>Сверьте сумму и срок, затем подтвердите подписание.</li>
             <li>Заявка перейдёт в статус «Выдано», а результат сохранится в истории.</li>
           </ol>
         </div>
         <div className="row-wrap">
-          <Button view="primary" size={56} {...link(`/client/applications/${application.id}`)}>
+          {/* Главное действие — подписание: карточка заявки открывается сразу с окном подписи (?sign=1). */}
+          <Button view="accent" size={56} {...link(`/client/applications/${application.id}?sign=1`)}>
+            Подписать договор
+          </Button>
+          <Button view="secondary" size={56} {...link(`/client/applications/${application.id}`)}>
             Перейти к заявке
           </Button>
-          <Button view="secondary" size={56} {...link('/client')}>
+          <Button view="text" size={56} {...link('/client')}>
             Все заявки
           </Button>
         </div>

@@ -1,4 +1,5 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
+import { useSearchParams } from 'react-router'
 import { Button } from '@alfalab/core-components-button'
 import { Modal } from '@alfalab/core-components-modal'
 import { Plate } from '@alfalab/core-components-plate'
@@ -22,13 +23,14 @@ import {
 } from '@/entities/application'
 import { DocumentSlot } from '@/features/document-upload'
 import { OfferResponse } from '@/features/offer-response'
-import { dateLong, dateTime, months, percent, rub, useOperation } from '@/shared/lib'
+import { dateLong, dateTime, months, percent, rub, sharePercent, useOperation } from '@/shared/lib'
+import { offerChanges } from '../../model/offer-changes'
 import { Caption, Card, DefList, Eyebrow, FieldError, Money, Note, SectionTitle, SubTitle, useLinkProps, useToast } from '@/shared/ui'
 import './StatusBlocks.scss'
 
 function Block({ eyebrow, title, children }: { eyebrow: string; title: string; children: ReactNode }) {
   return (
-    <Card style={{ gap: 20 }}>
+    <Card className="client-application__block">
       <div>
         <Eyebrow>{eyebrow}</Eyebrow>
         <SectionTitle>{title}</SectionTitle>
@@ -43,9 +45,8 @@ export function ProcessingBlock({ application }: { application: Application }) {
   const processing = application.processing
   return (
     <Block eyebrow="Что сейчас происходит" title="Проверяем заявку">
-      <Typography.Text view="primary-large" tag="p">
-        Автоматические проверки идут прямо сейчас: полнота заявки, данные компании и кредитная история, оценка риска. Обычно это занимает несколько секунд.
-        Статус на этой странице обновится сам, заявка не потеряется.
+      <Typography.Text view="primary-medium" tag="p">
+        Идут автоматические проверки: данные компании, кредитная история, оценка риска. Статус обновится здесь сам, обычно за несколько секунд.
       </Typography.Text>
       {processing && (
         <Plate view="attention" rounded title="Задержка на стороне банка">
@@ -59,8 +60,8 @@ export function ProcessingBlock({ application }: { application: Application }) {
 export function ReviewBlock() {
   return (
     <Block eyebrow="Что сейчас происходит" title="Заявку рассматривает специалист банка">
-      <Typography.Text view="primary-large" tag="p">
-        Заявка передана специалисту. Он проверит сведения и документы и подготовит решение. Ничего делать не нужно — решение появится на этой странице и в списке заявок.
+      <Typography.Text view="primary-medium" tag="p">
+        Специалист проверит сведения и документы и подготовит решение. Делать ничего не нужно — решение появится здесь.
       </Typography.Text>
     </Block>
   )
@@ -85,11 +86,11 @@ export function NeedDocsBlock({ application }: { application: Application }) {
   if (!request) return null
   return (
     <Block eyebrow="Нужно ваше действие" title="Банк запросил документы">
-      <Typography.Text view="primary-large" tag="p">
-        Без них специалист не сможет закончить рассмотрение. Остальные данные заявки сохранены — заполнять заново ничего не нужно.
+      <Typography.Text view="primary-medium" tag="p">
+        Без них специалист не закончит рассмотрение. Остальные данные сохранены, заполнять заново не нужно.
       </Typography.Text>
       <Note title="Зачем это нужно — комментарий специалиста">
-        <Typography.Text view="primary-large" tag="p">«{request.comment}»</Typography.Text>
+        <Typography.Text view="primary-medium" tag="p">«{request.comment}»</Typography.Text>
       </Note>
       <div className="docs">
         {request.documents.map((key) => (
@@ -124,21 +125,26 @@ export function OfferBlock({ application, onAccepted }: { application: Applicati
   const product = products[application.product]
   const form = application.form
   const approved = application.status === 'approved'
-  const requestedPay = requestedPayment(form, application.product, applicationRate(application, false))
-  const offerPay = annuityPayment(offer.amount, offer.term, applicationRate(application))
+  // Каждый платёж — по своей ставке: запрос — по ставке заявки, предложение — по ставке оффера; пункты ниже называют обе.
+  const requestedRate = applicationRate(application, false)
+  const offerRate = applicationRate(application)
+  const requestedPay = requestedPayment(form, application.product, requestedRate)
+  const offerPay = annuityPayment(offer.amount, offer.term, offerRate)
   const requestedLoad = debtLoad(requestedPay, form)
   const offerLoad = debtLoad(offerPay, form)
-  const diffPay = requestedPay - offerPay
+  const diffPay = Math.round(requestedPay) - Math.round(offerPay)
   const diffTerm = offer.term - (form.term ?? 0)
   const diffAmount = (form.amount ?? 0) - offer.amount
+  // Только ненулевые различия: «меньше на 0 ₽» и «срок длиннее на 0 месяцев» не показываем.
+  const changes = offerChanges({ diffPay, diffTerm, diffAmount, requestedRate, offerRate })
 
   return (
-    <Card style={{ gap: 20 }}>
+    <Card className="client-application__block">
       <div>
         <Eyebrow>Нужно ваше решение до {dateLong(offer.validUntil)}</Eyebrow>
         <SectionTitle>{approved ? 'Банк одобрил заявку' : 'Банк предлагает другие условия'}</SectionTitle>
       </div>
-      <Typography.Text view="primary-large" tag="p">
+      <Typography.Text view="primary-medium" tag="p">
         {approved
           ? 'Банк готов выдать кредит на запрошенных условиях. Примите их, чтобы перейти к договору.'
           : 'Выдать запрошенную сумму банк не может, но готов выдать кредит на изменённых условиях.'}
@@ -172,29 +178,24 @@ export function OfferBlock({ application, onAccepted }: { application: Applicati
       {!approved && offer.reason && (
         <div>
           <SubTitle>Почему так</SubTitle>
-          <Typography.Text view="primary-large" tag="p" className="mt8">
+          <Typography.Text view="primary-medium" tag="p" className="mt8">
             <b>{offerReasons[offer.reason]}.</b>{' '}
             {offer.reason === 'history'
               ? 'У компании пока немного погашенных кредитов, поэтому банк начинает с меньшей суммы.'
-              : `Платежи по запрошенной сумме вместе с действующим кредитом заняли бы ${percent(requestedLoad)} денег, которые остаются у компании после расходов. По предложенным условиям — ${percent(offerLoad)}. Банк ориентируется на нагрузку до ${Math.round(debtLoadLimit * 100)}% (ориентир демонстрационный).`}
+              : `Платежи по запрошенной сумме вместе с действующим кредитом заняли бы ${percent(requestedLoad)} денег, которые остаются у компании после расходов. По предложенным условиям — ${percent(offerLoad)}. Банк ориентируется на нагрузку до ${sharePercent(debtLoadLimit)}.`}
           </Typography.Text>
         </div>
       )}
 
       <Note title={decisionNoteTitle(application)}>
-        <Typography.Text view="primary-large" tag="p">«{offer.comment}»</Typography.Text>
+        <Typography.Text view="primary-medium" tag="p">«{offer.comment}»</Typography.Text>
       </Note>
 
       {!approved && (
         <div>
           <SubTitle>Что это значит для вас</SubTitle>
           <ul className="ul mt8">
-            <li>
-              {diffPay > 0 ? `Платёж ниже на ${rub(diffPay)} в месяц` : `Платёж выше на ${rub(-diffPay)} в месяц`}
-              {diffTerm > 0 ? `, срок длиннее на ${months(diffTerm)}.` : '.'}
-            </li>
-            <li>Сумма меньше на {rub(diffAmount)} — эту часть нужно будет оплатить из собственных средств.</li>
-            <li>Ставка в расчёте та же — {Math.round(product.rate * 100)}% годовых.</li>
+            {changes.map((line) => <li key={line}>{line}</li>)}
           </ul>
         </div>
       )}
@@ -204,7 +205,17 @@ export function OfferBlock({ application, onAccepted }: { application: Applicati
 }
 
 export function SigningBlock({ application }: { application: Application }) {
-  const [open, setOpen] = useState(false)
+  // «Подписать договор» с экрана «Предложение принято» ведёт сюда с ?sign=1: окно открыто сразу, параметр убирается из адреса.
+  const [params, setParams] = useSearchParams()
+  const [open, setOpen] = useState(() => params.get('sign') === '1')
+  useEffect(() => {
+    if (!params.has('sign')) return
+    setParams((previous) => {
+      const next = new URLSearchParams(previous)
+      next.delete('sign')
+      return next
+    }, { replace: true })
+  }, [params, setParams])
   const sign = useOperation(async (operationId) => {
     await applicationCommands.sign(application.id, { expectedVersion: application.version, operationId })
     setOpen(false)
@@ -213,7 +224,7 @@ export function SigningBlock({ application }: { application: Application }) {
   return (
     <>
       <Block eyebrow="Нужно ваше действие" title="Подписание договора">
-        <Typography.Text view="primary-large" tag="p">
+        <Typography.Text view="primary-medium" tag="p">
           {offer ? `Вы приняли предложение на ${rub(offer.amount)} на ${months(offer.term)}. ` : ''}Подтвердите подписание, чтобы получить кредит.
         </Typography.Text>
         <div><Button view="accent" size={56} onClick={() => setOpen(true)}>Подписать договор</Button></div>
@@ -244,7 +255,7 @@ export function IssuedBlock({ application }: { application: Application }) {
   const offer = application.offer
   return (
     <Block eyebrow="Готово" title="Кредит выдан">
-      <Typography.Text view="primary-large" tag="p">
+      <Typography.Text view="primary-medium" tag="p">
         {offer ? `${rub(offer.amount)} на ${months(offer.term)} — по принятым вами условиям. ` : ''}Договор подписан, выдача отмечена в истории заявки.
       </Typography.Text>
       <div><Button view="primary" size={56} {...link('/client')}>Все заявки</Button></div>
@@ -256,7 +267,7 @@ export function ClosedBlock() {
   const link = useLinkProps()
   return (
     <Block eyebrow="Что сейчас происходит" title="Заявка закрыта">
-      <Typography.Text view="primary-large" tag="p">
+      <Typography.Text view="primary-medium" tag="p">
         Вы отказались от предложения банка. Можно подать новую заявку с другой суммой или сроком — данные компании подставятся снова.
       </Typography.Text>
       <div>
@@ -275,10 +286,10 @@ export function DeclinedBlock({ application }: { application: Application }) {
     && !reasons.some((r) => r === 'company_status' || r === 'overdue' || r === 'business_age' || r === 'low_score')
   return (
     <Block eyebrow="Решение банка" title="Банк отказал в кредите">
-      <Typography.Text view="primary-large" tag="p">
+      <Typography.Text view="primary-medium" tag="p">
         {decidedBySystem(application)
-          ? 'По этой заявке банк не может выдать кредит. Решение принято автоматически, по правилам банка; подробности — ниже.'
-          : 'По этой заявке банк не может выдать кредит. Решение принял специалист; подробности — ниже.'}
+          ? 'Банк не может выдать кредит по этой заявке. Решение принято автоматически по правилам банка.'
+          : 'Банк не может выдать кредит по этой заявке. Решение принял специалист.'}
       </Typography.Text>
       {decline && (
         <>
@@ -291,12 +302,12 @@ export function DeclinedBlock({ application }: { application: Application }) {
             </ul>
           </div>
           <Note title={decisionNoteTitle(application)}>
-            <Typography.Text view="primary-large" tag="p">«{decline.comment}»</Typography.Text>
+            <Typography.Text view="primary-medium" tag="p">«{decline.comment}»</Typography.Text>
           </Note>
         </>
       )}
       <Note title={sizeCanHelp ? 'Что можно улучшить' : 'Что дальше'}>
-        <Typography.Text view="primary-large" tag="p">
+        <Typography.Text view="primary-medium" tag="p">
           {sizeCanHelp
             ? 'Попробуйте подать новую заявку с меньшей суммой или более длинным сроком — данные компании подставятся снова.'
             : 'Когда сведения, указанные в причинах, изменятся, подайте новую заявку — данные компании подставятся снова.'}

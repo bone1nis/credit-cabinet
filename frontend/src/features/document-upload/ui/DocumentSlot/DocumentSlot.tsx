@@ -90,9 +90,12 @@ export function DocumentSlot({ documentKey, attachment, error, disabled, require
             {info.hint}
           </Typography.Text>
         </div>
-        <Status view="muted-alt" color="grey" uppercase={false} className="cabinet-status-grey">
-          {required ? 'Обязательно' : 'Необязательно'}
-        </Status>
+        {/* Обязательность — по умолчанию; отмечаем только необязательные документы. */}
+        {!required && (
+          <Status view="muted-alt" color="grey" uppercase={false} className="cabinet-status-grey">
+            Необязательно
+          </Status>
+        )}
       </div>
 
       <input

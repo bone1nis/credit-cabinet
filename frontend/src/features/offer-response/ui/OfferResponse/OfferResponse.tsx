@@ -56,7 +56,7 @@ export function OfferResponse({ application, onAccepted }: { application: Applic
               {offer.rate != null && <RateBreakdown rate={offer.rate} baseRate={products[application.product].rate} adjustments={offer.rateBasis} />}
             </Note>
             <Typography.Text view="primary-medium" color="secondary">
-              После принятия банк подготовит договор. Подписывать его сейчас не нужно.
+              После принятия банк подготовит договор. Дальше — подписание договора в кабинете.
             </Typography.Text>
             <FieldError>{accept.error ?? undefined}</FieldError>
           </div>

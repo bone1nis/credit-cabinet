@@ -7,7 +7,7 @@ import {
   offerReasons,
   type Application,
 } from '@/entities/application'
-import { dateLong, dateTime, months, rub } from '@/shared/lib'
+import { dateLong, dateTime, months, ratePercent, rub } from '@/shared/lib'
 import { Caption, DefList, Eyebrow, Money, Note, SectionTitle } from '@/shared/ui'
 
 /** Блок справа для статусов, в которых решение за клиентом или уже принято. */
@@ -39,7 +39,7 @@ export function StatusAside({ application }: { application: Application }) {
             { label: 'Предложено', value: <Money>{rub(offer.amount)}</Money> },
             { label: 'Срок', value: months(offer.term) },
             { label: 'Платёж в месяц', value: <Money>≈ {rub(annuityPayment(offer.amount, offer.term, rate))}</Money> },
-            ...(offer.rate != null ? [{ label: 'Ставка', value: `${new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 2 }).format(offer.rate * 100)}% годовых` }] : []),
+            ...(offer.rate != null ? [{ label: 'Ставка', value: `${ratePercent(offer.rate)} годовых` }] : []),
             { label: 'Действует до', value: dateLong(offer.validUntil) },
           ]}
         />

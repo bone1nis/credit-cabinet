@@ -1,13 +1,20 @@
+import type { ReactNode } from 'react'
 import { Button } from '@alfalab/core-components-button'
 import { Checkbox } from '@alfalab/core-components-checkbox'
-import { documentCatalog, requestedPayment } from '@/entities/application'
+import { documentCatalog } from '@/entities/application'
 import { DefList, Hint, SectionTitle, SubTitle } from '@/shared/ui'
 import { months, rub } from '@/shared/lib'
 import type { StepProps } from '../types'
 import './ReviewStep.scss'
 
-export function ReviewStep({ product, form, documents, errors, update, goStep }: StepProps & { goStep: (n: number) => void }) {
-  const payment = requestedPayment(form, product.id)
+export function ReviewStep({ product, form, documents, errors, goStep, precheck, onConsentChange, consentSaving }: StepProps & {
+  goStep: (n: number) => void
+  /** Блок предварительной проверки над согласием; платёж показывает он (по ответу сервера). */
+  precheck: ReactNode
+  /** Согласие сохраняется сразу: от него зависит полная предварительная проверка. */
+  onConsentChange: (checked: boolean) => void
+  consentSaving: boolean
+}) {
   const sections = [
     {
       title: 'Параметры кредита',
@@ -20,7 +27,6 @@ export function ReviewStep({ product, form, documents, errors, update, goStep }:
         [product.whatLabel, form.what || '—'],
         ['Стоимость покупки', form.purchaseCost ? rub(form.purchaseCost) : 'не указана'],
         ['Свои средства на покупку', form.ownFunds ? rub(form.ownFunds) : 'не указаны'],
-        ['Платёж в месяц', payment ? `≈ ${rub(payment)}, ориентировочно` : '—'],
       ],
     },
     {
@@ -72,14 +78,16 @@ export function ReviewStep({ product, form, documents, errors, update, goStep }:
           <DefList items={section.rows.map(([label, value]) => ({ label, value }))} />
         </section>
       ))}
+      {precheck}
       <div className="client-form__review">
         <Checkbox
           size={24}
           block
           checked={form.consent}
           error={errors.consent}
+          disabled={consentSaving}
           label="Подтверждаю, что данные достоверны, и даю согласие на запрос кредитной истории в бюро кредитных историй"
-          onChange={(_, { checked }) => update({ consent: checked }, 'consent')}
+          onChange={(_, { checked }) => onConsentChange(checked)}
         />
       </div>
     </>

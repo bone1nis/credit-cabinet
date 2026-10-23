@@ -29,7 +29,33 @@ async function open(page: Page, application: Application, path: string) {
   await page.goto(path)
 }
 
-const noise = /имитац|демонстрац|заглушк|stub-rules|аннуитет|\(демо\)|демо-запись/i
+const noise = /имитац|демонстрац|заглушк|stub-rules|аннуитет|\(демо\)|демо-запись|сервер|синтетическ/i
+
+test('клиент: «(имитация)» из истории backend не показывается, у сотрудника запись как есть', async ({ page }) => {
+  const signed = { at, actor: 'Клиент', from: 'signing' as const, to: 'issued' as const, text: 'Договор подписан (имитация), деньги зачислены на счёт (имитация)' }
+  const a = app('issued', { offer, history: [...history('signing', 'Клиент принял условия', 'Клиент'), signed] })
+  await open(page, a, `/client/applications/${a.id}`)
+  await expect(page.locator('main')).toContainText('Договор подписан, деньги зачислены на счёт')
+  await expect(page.locator('main')).not.toContainText(noise)
+  await page.goto(`/bank/applications/${a.id}`)
+  await expect(page.getByText('Договор подписан (имитация)', { exact: false }).first()).toBeVisible()
+})
+
+test('выбор продукта: примечание каталога «Условия демонстрационные…» не выводится, одна строка под сеткой', async ({ page }) => {
+  await page.route('**/api/products', route => route.fulfill({ json: catalogFixture.map(p => ({ ...p, note: 'Условия демонстрационные: итоговые условия определяет банк.' })) }))
+  const a = app('manual_review')
+  await open(page, a, '/client/new')
+  await expect(page.getByRole('radiogroup', { name: 'Продукт' })).toBeVisible()
+  await expect(page.locator('main')).not.toContainText(noise)
+  await expect(page.getByText('Ставки для расчёта; итоговые условия — после проверки.')).toBeVisible()
+})
+
+test('сотрудник: очередь и карточка без «данные синтетические» и «ставка демонстрационная»', async ({ page }) => {
+  const a = app('manual_review')
+  await open(page, a, '/bank')
+  await expect(page.getByRole('heading', { name: 'Очередь заявок' })).toBeVisible()
+  await expect(page.locator('main')).not.toContainText(/синтетическ|демонстрац/i)
+})
 
 for (const [name, status, extra] of [
   ['на подписании', 'signing', { offer }],
@@ -58,6 +84,8 @@ test('клиент: после принятия условий нет карты
 test('история: у каждого события заголовок и «дата · исполнитель», без цветных плашек; системные этапы клиенту — «Автоматически»', async ({ page }) => {
   const a = app('declined')
   await open(page, a, `/client/applications/${a.id}`)
+  // К7: история клиента свёрнута — раскрываем.
+  await page.getByText('История изменений', { exact: true }).click()
   const items = page.getByRole('region', { name: 'История заявки' }).getByRole('listitem')
   await expect(items.first()).toContainText('Отказ') // решение правил: заголовок — исход, исполнитель — «Автоматически»
   await expect(items.filter({ hasText: 'Автоматически' }).first()).toBeVisible()
@@ -88,7 +116,7 @@ test('«Параметры заявки»: подпись «Цель» не пе
 test('навигация: «Кредитный кабинет» ведёт на главную роли, смена роли — на очередь/список, а не на ту же заявку', async ({ page }) => {
   const a = app('manual_review')
   await open(page, a, `/client/applications/${a.id}`)
-  await page.getByRole('link', { name: /Альфа.Навигатор/ }).click()
+  await page.getByRole('link', { name: /Кредитный кабинет/ }).click()
   await expect(page).toHaveURL(/\/client$/)
   await page.goto(`/client/applications/${a.id}`)
   await page.getByRole('tab', { name: 'Сотрудник банка' }).click()
@@ -103,7 +131,7 @@ test('переход на другую страницу открывает её 
   await open(page, a, `/client/applications/${a.id}`)
   await page.evaluate(() => window.scrollTo(0, 400))
   expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(100)
-  await page.getByRole('link', { name: /Альфа.Навигатор/ }).click()
+  await page.getByRole('link', { name: /Кредитный кабинет/ }).click()
   await expect(page).toHaveURL(/\/client$/)
   expect(await page.evaluate(() => window.scrollY)).toBe(0)
 })
@@ -159,3 +187,29 @@ for (const [name, path] of [['клиент', (id: string) => `/client/applicatio
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1)
   })
 }
+
+test('К4: «Предложение принято» → «Подписать договор» сразу открывает окно подписи на карточке', async ({ page }) => {
+  const a = app('signing', { offer })
+  await open(page, a, `/client/applications/${a.id}/accepted`)
+  await expect(page.getByRole('heading', { name: 'Предложение принято' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Перейти к заявке' })).toBeVisible()
+  await page.getByRole('link', { name: 'Подписать договор', exact: true }).click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog).toContainText('Подписать договор?')
+  await expect(dialog).toContainText(/2\D?200\D?000/)
+  await expect(page).not.toHaveURL(/sign=1/)
+  await dialog.getByRole('button', { name: 'Отмена', exact: true }).click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+})
+
+test('Б5: на узком экране «Решение по заявке» сразу после показателей, на десктопе — в правой колонке', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 900 })
+  const a = app('manual_review')
+  await open(page, a, `/bank/applications/${a.id}`)
+  const decision = page.getByRole('region', { name: 'Решение по заявке' })
+  const stages = page.getByRole('region', { name: 'Этапы рассмотрения' })
+  await expect(decision).toBeVisible()
+  expect((await decision.boundingBox())!.y).toBeLessThan((await stages.boundingBox())!.y)
+  await page.setViewportSize({ width: 1280, height: 900 })
+  await expect.poll(async () => (await decision.boundingBox())!.x).toBeGreaterThan((await stages.boundingBox())!.x + 100)
+})

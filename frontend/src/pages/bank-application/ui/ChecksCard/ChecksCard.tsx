@@ -13,7 +13,7 @@ import {
   type Application,
 } from '@/entities/application'
 import { Caption, Card, Note, SectionTitle } from '@/shared/ui'
-import { percent, rub } from '@/shared/lib'
+import { percent, rub, sharePercent } from '@/shared/lib'
 import './ChecksCard.scss'
 
 interface Check {
@@ -111,14 +111,15 @@ function buildChecks(a: Application): Check[] {
     bureau,
     {
       title: 'Соразмерность суммы',
-      detail: `Платежи с учётом нового кредита — ${percent(load)} чистого денежного потока при ориентире до ${Math.round(debtLoadLimit * 100)}%`,
+      detail: `Платежи с учётом нового кредита — ${percent(load)} чистого денежного потока при ориентире до ${sharePercent(debtLoadLimit)}`,
       result: withinLimit ? 'Пройдена' : 'Внимание',
       tone: withinLimit ? 'ok' : 'warn',
     },
     scoring
       ? {
           title: 'Оценка риска',
-          detail: `${scoring.score} из 100, вероятность дефолта ${percent(scoring.probabilityOfDefault)}`,
+          // Цифры оценки уже в показателях и в блоке «Оценка риска» — здесь только итог проверки.
+          detail: `${riskLabel[scoring.riskLevel]}; разбор факторов — в блоке «Оценка риска» ниже`,
           result: a.status === 'manual_review' ? 'Ручная проверка' : 'Рассчитана',
           tone: a.status === 'manual_review' ? 'warn' : 'ok',
         }

@@ -2,6 +2,7 @@ import { LoadingSkeleton } from '@/shared/ui'
 import { useMemo, useState } from 'react'
 import { Button } from '@alfalab/core-components-button'
 import { Input } from '@alfalab/core-components-input'
+import { Link } from '@alfalab/core-components-link'
 import { Plate } from '@alfalab/core-components-plate'
 import { Table } from '@alfalab/core-components-table'
 import { Tab, Tabs } from '@alfalab/core-components-tabs'
@@ -28,6 +29,11 @@ const tabs: { id: Filter; title: string }[] = [
   { id: 'counter_offer', title: 'Другие условия' },
   { id: 'done', title: 'Завершённые' },
 ]
+
+// Во «Все» сначала то, что ждёт решения сотрудника (в т. ч. «Клиент ответил»), затем по дате поступления — новые выше.
+const needsDecision = (a: Application) => a.status === 'manual_review'
+const received = (a: Application) => Date.parse(a.submittedAt ?? a.createdAt)
+const byPriority = (x: Application, y: Application) => Number(needsDecision(y)) - Number(needsDecision(x)) || received(y) - received(x)
 
 const inFilter = (a: Application, f: Filter) =>
   f === 'all' ? true : f === 'done' ? finishedStatuses.includes(a.status) : a.status === f
@@ -62,13 +68,13 @@ export function BankQueuePage() {
   const searched = useMemo(() => {
     return items.filter((a) => matchesQuery(a, query))
   }, [items, query])
-  const rows = searched.filter((a) => inFilter(a, filter))
+  const rows = searched.filter((a) => inFilter(a, filter)).sort(byPriority)
   const manualCount = items.filter((a) => a.status === 'manual_review').length
   const loading = status !== 'ready' && status !== 'error'
 
   return (
     <Page>
-      <PageHead title="Очередь заявок" subtitle={`Требуют решения: ${manualCount} · данные синтетические`} />
+      <PageHead title="Очередь заявок" subtitle={`Требуют решения: ${manualCount}`} />
 
       {status === 'error' && (
         <Plate view="negative" rounded title="Не удалось загрузить очередь" buttons={[<Button key="r" view="primary" size={40} onClick={() => void reload()}>Повторить</Button>]}>
@@ -131,7 +137,7 @@ export function BankQueuePage() {
                   { label: 'Запрошено', value: `${rub(a.form.amount ?? 0)} на ${months(a.form.term ?? 0)}` },
                   { label: 'Поступила', value: dateTime(a.submittedAt ?? a.createdAt) },
                 ]} />
-                <Button view="primary" size={48} {...link(`/bank/applications/${a.id}`)} aria-label={`Открыть заявку ${a.number}, ${a.form.company?.name ?? ''}`}>Открыть заявку</Button>
+                <Button view={needsDecision(a) ? 'primary' : 'secondary'} size={48} {...link(`/bank/applications/${a.id}`)} aria-label={`Открыть заявку ${a.number}, ${a.form.company?.name ?? ''}`}>Открыть заявку</Button>
               </li>
             ))}
           </ul>
@@ -150,8 +156,11 @@ export function BankQueuePage() {
               </Table.THead>
               <Table.TBody>
                 {rows.map((a) => (
-                  <Table.TRow key={a.id} className={a.status === 'manual_review' ? 'bank-queue__rowHl' : undefined}>
-                    <Table.TCell><span className="nowrap">{a.number}</span></Table.TCell>
+                  <Table.TRow key={a.id} className={needsDecision(a) ? 'bank-queue__row bank-queue__rowHl' : 'bank-queue__row'}>
+                    <Table.TCell>
+                      {/* Номер — ссылка на заявку: кнопка в конце строки не единственный способ открыть её. */}
+                      <Link view="primary" className="nowrap bank-queue__link" {...link(`/bank/applications/${a.id}`)}>{a.number}</Link>
+                    </Table.TCell>
                     <Table.TCell>
                       <Typography.Text view="primary-medium" weight="medium" tag="div">
                         {a.form.company?.name ?? '—'}
@@ -170,7 +179,7 @@ export function BankQueuePage() {
                       </div>
                     </Table.TCell>
                     <Table.TCell>
-                      <Button view="primary" size={40} {...link(`/bank/applications/${a.id}`)} aria-label={`Открыть заявку ${a.number}, ${a.form.company?.name ?? ''}`}>
+                      <Button view={needsDecision(a) ? 'primary' : 'secondary'} size={32} {...link(`/bank/applications/${a.id}`)} aria-label={`Открыть заявку ${a.number}, ${a.form.company?.name ?? ''}`}>
                         Открыть
                       </Button>
                     </Table.TCell>

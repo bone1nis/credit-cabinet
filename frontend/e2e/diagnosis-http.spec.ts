@@ -96,7 +96,7 @@ for (const [name, actor, bySystem] of [
     await expect(page.getByRole('heading', { name: 'Банк отказал в кредите' })).toBeVisible()
     await expect(page.getByText('Котова Мария, кредитный аналитик')).toHaveCount(bySystem ? 0 : 1)
     await expect(page.getByText('Решение по правилам банка · без участия сотрудника')).toHaveCount(bySystem ? 1 : 0)
-    await expect(page.getByText(/Решение принято автоматически, по правилам банка/)).toHaveCount(bySystem ? 1 : 0)
+    await expect(page.getByText(/Решение принято автоматически по правилам банка/)).toHaveCount(bySystem ? 1 : 0)
     await expect(page.getByText(/Решение принял специалист/)).toHaveCount(bySystem ? 0 : 1)
   })
 

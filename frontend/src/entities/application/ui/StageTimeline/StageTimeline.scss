@@ -16,3 +16,18 @@
 .stage-timeline__failed .stage-timeline__dot { background: var(--color-light-status-muted-negative, #fbd9d9); box-shadow: none; color: var(--cabinet-status-text-red); }
 .stage-timeline__failed .stage-timeline__title { color: var(--cabinet-status-text-red); }
 .stage-timeline__attention .stage-timeline__dot { background: var(--color-light-status-muted-attention, #fde6c8); box-shadow: none; color: var(--cabinet-graphic-attention); }
+
+// Горизонтальная шкала для карточки сотрудника: экономит высоту страницы.
+.stage-timeline__scope { container-type: inline-size; }
+.stage-timeline__timeline_row {
+  flex-direction: row; gap: $space-xs;
+  .stage-timeline__item { flex: 1 1 0; min-width: 0; flex-direction: column; gap: $space-xs; padding-bottom: 0; }
+  .stage-timeline__item:not(:last-child)::before { left: 36px; right: -#{$space-xs}; top: 13px; bottom: auto; width: auto; height: 2px; }
+  .stage-timeline__title { font-size: 14px; line-height: 18px; }
+  @container (max-width: 760px) {
+    flex-direction: column; gap: 0;
+    .stage-timeline__item { flex-direction: row; gap: 14px; padding-bottom: $space-lg; }
+    .stage-timeline__item:last-child { padding-bottom: 0; }
+    .stage-timeline__item:not(:last-child)::before { left: 13px; right: auto; top: 32px; bottom: $space-2xs; width: 2px; height: auto; }
+  }
+}

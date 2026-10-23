@@ -12,7 +12,10 @@
 .bank-queue__filters { flex: 1 1 540px; min-width: 0; }
 .bank-queue__count { font-size: 12px; line-height: 16px; padding: 0 6px; border-radius: 99px; background: var(--color-light-neutral-translucent-300); }
 .bank-queue__num { text-align: right; }
+.bank-queue__row td { @include transition(background-color); }
+.bank-queue__row:hover td { background: var(--color-light-transparent-default-hover, rgba(38, 55, 88, 0.06)); }
 .bank-queue__rowHl { background: var(--color-light-base-bg-secondary); }
+.bank-queue__link { @include transition(color); }
 .bank-queue__status { display: flex; flex-direction: column; align-items: flex-start; gap: $space-2xs; }
 .bank-queue__empty { display: flex; flex-direction: column; gap: $space-sm; padding: 40px $space-xl; align-items: center; text-align: center; }
 .bank-queue__table {
@@ -39,5 +42,15 @@
   .bank-queue__card {
     display: flex; flex-direction: column; gap: $space-sm; padding: $space-lg $space-md; min-width: 0; overflow-wrap: break-word;
     + .bank-queue__card { border-top: 1px solid var(--color-light-border-primary); }
+  }
+}
+// Фильтры на телефоне прокручиваются вбок: градиент у правого края показывает, что вкладки продолжаются.
+@include below($bp-mobile) {
+  .bank-queue__filters {
+    position: relative;
+    &::after {
+      content: ''; position: absolute; top: 0; right: 0; bottom: 0; width: 40px; pointer-events: none;
+      background: linear-gradient(to right, transparent, var(--color-light-base-bg-primary));
+    }
   }
 }

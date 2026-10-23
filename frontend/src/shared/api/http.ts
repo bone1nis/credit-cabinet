@@ -51,7 +51,7 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
         options.body === undefined ? undefined : isForm ? (options.body as FormData) : JSON.stringify(options.body),
     })
   } catch {
-    throw new ApiError('Не удалось связаться с сервером. Проверьте подключение и повторите действие.')
+    throw new ApiError('Нет связи с банком. Проверьте подключение и повторите действие.')
   }
 
   if (!response.ok) {
@@ -64,7 +64,7 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
       ),
     )
     throw new ApiError(
-      payload?.message ?? `Ошибка сервера (${response.status})`,
+      payload?.message ?? `Не удалось выполнить действие (код ${response.status}). Повторите позже.`,
       response.status,
       payload?.code,
       Object.keys(fields).length ? fields : undefined,

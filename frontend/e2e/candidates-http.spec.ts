@@ -160,7 +160,8 @@ test('сотрудник видит выбор клиента и условия 
     navigator: { ...base.navigator!, response: { at, kind: 'select', candidateId: 'r1:longer_term', amount: 3600000, term: 48, reason: null, comment: 'Подходит' } },
   }
   await open(page, a, `/bank/applications/${a.id}`)
-  await expect(page.getByRole('status').filter({ hasText: 'Клиент выбрал вариант' })).toContainText(/3\D?600\D?000/)
+  await expect(page.getByRole('region', { name: 'Ответ клиента' })).toContainText(/3\D?600\D?000/)
+  await expect(page.getByText(/Клиент выбрал/)).toHaveCount(1) // ответ клиента показан один раз: заметным блоком вверху, без повтора ниже
   // текст блока написан для сотрудника, а не для клиента
   const variants = page.getByRole('region', { name: 'Варианты условий' }).or(page.locator('[aria-label="Варианты условий"]'))
   await expect(variants.getByText('Проверенные варианты для решения')).toBeVisible()
@@ -291,4 +292,26 @@ test('телефон 390: сравнение прокручивается вну
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1)
   const box = await page.locator('[data-candidate="longer_term"]').getByRole('region', { name: 'Детали выбранного варианта' }).boundingBox()
   expect(box!.x + box!.width).toBeLessThanOrEqual(390)
+})
+
+test('К5: нажатие по строке варианта раскрывает детали, как «Показать детали»', async ({ page }) => {
+  await open(page, app(nav([candidate('lower_amount', { amount: 2900000, term: 36 }), candidate('longer_term')])))
+  const card = page.locator('[data-candidate="longer_term"]')
+  await card.locator('.decision-map__candHead').click()
+  await expect(card.getByRole('region', { name: 'Детали выбранного варианта' })).toBeVisible()
+  await expect(card.getByRole('button', { name: 'Скрыть детали' })).toHaveAttribute('aria-expanded', 'true')
+  await card.locator('.decision-map__candHead').click()
+  await expect(card.getByRole('region', { name: 'Детали выбранного варианта' })).toHaveCount(0)
+})
+
+test('К5: на телефоне сравнение свёрнуто в «Сравнить с запросом», на десктопе — открыто', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 900 })
+  await open(page, app(nav([candidate('lower_amount', { amount: 2900000, term: 36 }), candidate('longer_term')])))
+  const compare = page.getByRole('region', { name: 'Сравнение с исходным запросом' })
+  await expect(compare).toBeHidden()
+  await page.getByText('Сравнить с запросом', { exact: true }).click()
+  await expect(compare).toBeVisible()
+  await page.setViewportSize({ width: 1280, height: 900 })
+  await expect(page.getByText('Сравнить с запросом', { exact: true })).toHaveCount(0)
+  await expect(compare).toBeVisible()
 })

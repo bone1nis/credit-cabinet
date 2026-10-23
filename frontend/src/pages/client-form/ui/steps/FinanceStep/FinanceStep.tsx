@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react'
 import { Button } from '@alfalab/core-components-button'
 import { Checkbox } from '@alfalab/core-components-checkbox'
 import { Plate } from '@alfalab/core-components-plate'
-import { Status } from '@alfalab/core-components-status'
 import { Typography } from '@alfalab/core-components-typography'
 import { DocumentMIcon } from '@alfalab/icons-glyph/DocumentMIcon'
 import { CashflowCrashTest } from '@/features/cashflow-crash-test'
@@ -110,21 +109,15 @@ export function FinanceStep({ form, product, errors, update, setDocument, docume
       />
 
       {(phase === 'idle' || (phase === 'applied' && fromCount === 0)) && (
-        <div className="client-form__autofill">
+        <div className="client-form__autofill client-form__autofillCompact u-enter">
           <div className="client-form__autofillIcon" aria-hidden>
             <DocumentMIcon />
           </div>
-          <div className="client-form__autofillBody">
-            <div className="row-wrap">
-              <SubTitle>Заполнить из выписки</SubTitle>
-              <Status view="muted-alt" color="grey" uppercase={false} className="cabinet-status-grey">
-                Дополнительно
-              </Status>
-            </div>
-            <Hint>
-              Загрузите выписку за 12 месяцев (PDF, фото или файл обмена 1С .txt) и проверьте найденные значения. Файл появится на шаге «Документы». Поля можно заполнить и вручную.
-            </Hint>
-          </div>
+          {/* Коротко: значения можно проверить перед подстановкой, поля заполняются и вручную. */}
+          <Typography.Text tag="p" view="primary-medium" className="client-form__autofillBody">
+            Есть выписка за 12 месяцев? Подставим значения
+            <span className="client-form__autofillFormats"> — PDF, фото или 1С .txt</span>
+          </Typography.Text>
           <Button view="secondary" size={40} onClick={() => inputRef.current?.click()}>
             Загрузить выписку
           </Button>
@@ -133,7 +126,7 @@ export function FinanceStep({ form, product, errors, update, setDocument, docume
       <FieldError>{fileError ?? undefined}</FieldError>
 
       {phase === 'processing' && (
-        <div className="client-form__autofill" aria-busy="true">
+        <div className="client-form__autofill u-enter" aria-busy="true">
           <div className="client-form__autofillBody">
             <SubTitle>Читаем выписку</SubTitle>
             <Typography.Text view="primary-medium" color="secondary" role="status">
@@ -145,7 +138,7 @@ export function FinanceStep({ form, product, errors, update, setDocument, docume
       )}
 
       {phase === 'review' && result && (
-        <div className={`client-form__autofill client-form__autofillReview`}>
+        <div className="client-form__autofill client-form__autofillReview u-enter">
           <div>
             <SubTitle>Проверьте значения из выписки</SubTitle>
             <Hint>Отметьте, что подставить в анкету. Остальное останется как есть.</Hint>
@@ -192,13 +185,13 @@ export function FinanceStep({ form, product, errors, update, setDocument, docume
       )}
 
       {phase === 'applied' && fromCount > 0 && (
-        <Plate view="positive" rounded>
+        <Plate view="positive" rounded className="u-enter">
           {`Из выписки подставлено значений: ${fromCount || 0}. Проверьте их — поля можно исправить.`}
         </Plate>
       )}
 
       {phase === 'dismissed' && (
-        <div className="client-form__autofill">
+        <div className="client-form__autofill u-enter">
           <div className="client-form__autofillBody">
             <Hint>
               {documents.statement

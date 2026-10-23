@@ -25,8 +25,9 @@ const stages: Stage[] = [
 ]
 
 /** Семь этапов рассмотрения, у каждого есть слово-состояние (цвет и иконка его не заменяют). */
-export function StageTimeline({ application, audience = 'client' }: { application: Application; audience?: 'client' | 'bank' }) {
+export function StageTimeline({ application, audience = 'client', layout = 'column' }: { application: Application; audience?: 'client' | 'bank'; layout?: 'column' | 'row' }) {
   const bank = audience === 'bank'
+  const row = layout === 'row'
   const { status } = application
   let current = 4
   let mode: Mode = 'current'
@@ -76,8 +77,8 @@ export function StageTimeline({ application, audience = 'client' }: { applicatio
     detail[4] = bank ? 'Заявке отказано' : 'Банк отказал в кредите'
   }
 
-  return (
-    <ol className="stage-timeline__timeline" aria-label="Этапы рассмотрения заявки">
+  const list = (
+    <ol className={row ? 'stage-timeline__timeline stage-timeline__timeline_row' : 'stage-timeline__timeline'} aria-label="Этапы рассмотрения заявки">
       {stages.map((stage, i) => {
         let kind: 'done' | 'current' | 'attention' | 'failed' | 'off' | 'todo'
         let state: string
@@ -90,7 +91,8 @@ export function StageTimeline({ application, audience = 'client' }: { applicatio
                 ? status === 'declined' ? ['failed', 'Отказ'] : ['off', 'Заявка закрыта']
                 : ['current', 'Сейчас']
         else [kind, state] = ['todo', mode === 'closed' ? 'Не будет' : 'Впереди']
-        const text = detail[i] ?? stage.detail
+        // В строке достаточно слова-состояния; пояснение — только у оборванного этапа (отказ, закрытие).
+        const text = row && kind !== 'failed' && kind !== 'off' ? '' : detail[i] ?? stage.detail
         return (
           <li key={stage.title} className={['stage-timeline__item', `stage-timeline__${kind}`].filter(Boolean).join(' ')} data-state={kind} aria-current={kind === 'current' || kind === 'attention' ? 'step' : undefined}>
             <span className="stage-timeline__dot" aria-hidden>
@@ -113,4 +115,6 @@ export function StageTimeline({ application, audience = 'client' }: { applicatio
       })}
     </ol>
   )
+  // Контейнер задаёт ширину для адаптивной раскладки: в узкой колонке строка превращается в столбец.
+  return row ? <div className="stage-timeline__scope">{list}</div> : list
 }

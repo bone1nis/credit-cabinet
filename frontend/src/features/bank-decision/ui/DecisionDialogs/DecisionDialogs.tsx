@@ -45,7 +45,7 @@ function DraftNotice({ draft }: { draft: AiDraft }) {
     <Note variant="calc">
       {draft.source === 'llm'
         ? `Поля заполнены черновиком ИИ (${draft.model}). Проверьте и при необходимости измените — решение принимаете вы.`
-        : 'Поля заполнены черновиком, построенным по правилам (не нейросетью). Проверьте и измените при необходимости.'}
+        : 'Поля заполнены черновиком системы. Проверьте и измените при необходимости.'}
     </Note>
   )
 }
@@ -94,8 +94,7 @@ function Shell({
       <Modal.Content>
         <form
           ref={formRef}
-          className="stack"
-          style={{ gap: 20 }}
+          className="stack decision__dialogForm"
           noValidate
           onSubmit={(e) => {
             e.preventDefault()
@@ -223,7 +222,7 @@ export function CounterOfferDialog(props: DialogProps) {
           </div>
           {draft && (
             <div>
-              <b>Рекомендация системы</b> · {draft.source === 'llm' ? `черновик ИИ (${draft.model})` : 'черновик по правилам'}: {rub(draft.amount ?? 0)} на {months(draft.term ?? 0)}.{' '}
+              <b>Рекомендация системы</b>{draft.source === 'llm' ? ` (ИИ, ${draft.model})` : ''}: {rub(draft.amount ?? 0)} на {months(draft.term ?? 0)}.{' '}
               {sameAsChosen ? 'Совпадает с выбором клиента.' : 'Не входит в проверенные варианты Навигатора.'}{' '}
               {!sameAsChosen && source !== 'draft' && <Button view="text" size={32} onClick={() => apply('draft', draft.amount, draft.term)}>Подставить</Button>}
               {!sameAsChosen && source === 'draft' && <i>Подставлено.</i>}
@@ -368,7 +367,7 @@ export function ApproveDialog(props: DialogProps) {
     >
       {draft && <DraftNotice draft={draft} />}
       <Note variant="calc">
-        {rub(form.amount ?? 0)} на {months(form.term ?? 0)}, платёж ≈ <b className="nowrap">{rub(payment)}</b> в месяц (ставка демонстрационная).
+        {rub(form.amount ?? 0)} на {months(form.term ?? 0)}, платёж ≈ <b className="nowrap">{rub(payment)}</b> в месяц.
       </Note>
       <CommentField
         label="Комментарий для клиента"

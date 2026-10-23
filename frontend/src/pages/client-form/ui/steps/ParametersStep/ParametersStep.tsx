@@ -5,6 +5,7 @@ import { Input } from '@alfalab/core-components-input'
 import { Slider } from '@alfalab/core-components-slider'
 import { Textarea } from '@alfalab/core-components-textarea'
 import { Hint, MoneyInput, SectionTitle } from '@/shared/ui'
+import type { ProductId } from '@/entities/application'
 import { digits, months, rub, rubShort, useAriaPatch } from '@/shared/lib'
 import type { StepProps } from '../types'
 import './ParametersStep.scss'
@@ -46,6 +47,13 @@ function RangeScale({
       </div>
     </div>
   )
+}
+
+// Пример описания покупки — под продукт (локально, API не меняется).
+const whatExample: Record<ProductId, string> = {
+  working: 'Например: закупка муки и упаковки к осеннему сезону',
+  equipment: 'Например: ротационная печь и тестомес для второго цеха',
+  express: 'Например: срочная оплата поставщику за партию сырья',
 }
 
 export function ParametersStep({ product, form, errors, update }: StepProps) {
@@ -141,7 +149,7 @@ export function ParametersStep({ product, form, errors, update }: StepProps) {
         value={form.what}
         error={errors.what}
         aria-invalid={errors.what ? true : undefined}
-        hint={errors.what ? undefined : 'Например: ротационная печь и тестомес для второго цеха'}
+        hint={errors.what ? undefined : whatExample[product.id]}
         onChange={(e) => update({ what: e.target.value }, 'what')}
       />
     </>

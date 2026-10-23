@@ -18,6 +18,7 @@ public sealed class InsightsService(
     LoanCatalog catalog,
     IOptions<DecisionRules> rules,
     IScoringClient scoring,
+    EnrichmentSource enrichmentSource,
     IAnalystAssistant assistant,
     IOptions<IntegrationsOptions> integrations,
     TimeProvider clock,
@@ -26,6 +27,9 @@ public sealed class InsightsService(
     /// <summary>
     /// Пересчёт оценки и исхода при другой сумме и сроке. Оценку считает тот же метод скоринга (POST /score),
     /// исход — те же правила, что и при подаче заявки.
+    /// Черновик с согласием клиента на запрос в БКИ проверяется полностью: сведения ЕГРЮЛ/БКИ запрашиваются
+    /// теми же клиентами, что в пайплайне, но не сохраняются. Только для сохранённых суммы и срока —
+    /// движение слайдеров не порождает запросов во внешние сервисы.
     /// </summary>
     public async Task<WhatIfResult> WhatIfAsync(LoanApplication app, WhatIfQuery request, CancellationToken ct)
     {
@@ -37,14 +41,18 @@ public sealed class InsightsService(
             errors["term"] = $"Срок — от {product.MinTerm} до {product.MaxTerm} месяцев";
         if (errors.Count > 0) throw DomainException.Validation(errors);
         var now = clock.GetUtcNow().UtcDateTime;
-        var quote = ApplicationFacts.Quote(app, product, rules.Value, now);
-        var payment = LoanMath.Annuity(request.Amount, request.Term, quote.Rate);
         var form = app.Form;
-        var scoreRequest = ApplicationFacts.BuildScoreRequest(app, now, request.Amount, request.Term);
+        var enrichment = app.Status == ApplicationStatus.Draft && app.Enrichment is null && form.Consent
+                         && request.Amount == form.Amount && request.Term == form.Term
+            ? await enrichmentSource.FetchAsync(app, now, ct)
+            : null;
+        var quote = ApplicationFacts.Quote(app, product, rules.Value, now, enrichment: enrichment);
+        var payment = LoanMath.Annuity(request.Amount, request.Term, quote.Rate);
+        var scoreRequest = ApplicationFacts.BuildScoreRequest(app, now, request.Amount, request.Term, enrichment);
         if (form.Revenue is null or <= 0 || form.Expenses is null || form.Debt is null || form.Payments is null
             || scoreRequest is null)
         {
-            var stop = ApplicationFacts.CheckStopFactors(app, rules.Value, now);
+            var stop = ApplicationFacts.CheckStopFactors(app, rules.Value, now, enrichment);
             return new WhatIfResult(
                 null, stop?.Outcome?.Kind, stop is null, null, null,
                 Math.Round(payment), LoanMath.DebtLoad(payment, form),
@@ -53,9 +61,9 @@ public sealed class InsightsService(
         }
 
         var snapshot = await scoring.ScoreAsync(scoreRequest, ct);
-        quote = ApplicationFacts.Quote(app, product, rules.Value, now, snapshot);
+        quote = ApplicationFacts.Quote(app, product, rules.Value, now, snapshot, enrichment);
         payment = LoanMath.Annuity(request.Amount, request.Term, quote.Rate);
-        var input = ApplicationFacts.BuildDecisionInput(app, product, snapshot, now, request.Amount, request.Term, rules.Value);
+        var input = ApplicationFacts.BuildDecisionInput(app, product, snapshot, now, request.Amount, request.Term, rules.Value, enrichment);
         var result = DecisionEngine.Decide(input, rules.Value);
         var load = LoanMath.DebtLoad(payment, input.Form);
 

@@ -12,27 +12,33 @@ export interface WhatIfState {
 // Сумма/срок отправляются в запросе, остальные сведения what-if берёт из сохранённой формы.
 const profileKey = (form: ApplicationForm) => JSON.stringify({ ...form, amount: null, term: null })
 
-/** Серверный расчёт платежа и нагрузки: ключ запроса — сумма, срок и данные заявки, поздние ответы по другим ключам отбрасываются. */
+/**
+ * Серверный расчёт платежа и нагрузки: ключ запроса — сумма, срок и данные заявки, поздние ответы по другим ключам отбрасываются.
+ * delay — пауза после последнего изменения (слайдеры шага 1); на шагах без слайдеров запрос уходит сразу и один раз.
+ * savedTermsOnly — считать только сохранённые сумму и срок: полная предварительная проверка backend выполняется
+ * лишь для сохранённых условий, поэтому до окончания сохранения (например, после «Применить») запрос не отправляется.
+ */
 export function useWhatIf(id: string, product: Product, form: ApplicationForm, saved: DraftPayload,
-  persisted: boolean, active: boolean): WhatIfState {
+  persisted: boolean, active: boolean, delay = 400, savedTermsOnly = false): WhatIfState {
   const { amount, term } = form
   const profile = profileKey(form)
   const savedProfile = profileKey(saved.form)
-  const message = !persisted ? 'Сохраните черновик, чтобы получить серверный расчёт'
-    : product.id !== saved.product || profile !== savedProfile ? 'Сохраните изменения данных для актуального расчёта'
+  const message = !persisted ? 'Сохраните черновик, чтобы рассчитать платёж'
+    : product.id !== saved.product || profile !== savedProfile
+      || (savedTermsOnly && (amount !== saved.form.amount || term !== saved.form.term)) ? 'Сохраните изменения данных для актуального расчёта'
       : amount === null || term === null || !Number.isInteger(amount) || !Number.isInteger(term)
         || amount < product.min || amount > product.max || term < product.termMin || term > product.termMax
         ? 'Укажите сумму и срок в пределах продукта' : null
   const enabled = active && message === null
 
-  // Запрос уходит через 400 мс после последнего изменения суммы, срока или данных, в том числе при первом открытии.
+  // Запрос уходит через delay мс после последнего изменения суммы, срока или данных, в том числе при первом открытии.
   const signature = enabled ? JSON.stringify([id, product.id, product.rate, amount, term, profile]) : null
   const [settledSignature, setSettledSignature] = useState<string | null>(null)
   useEffect(() => {
     if (signature === null) return
-    const timer = setTimeout(() => setSettledSignature(signature), 400)
+    const timer = setTimeout(() => setSettledSignature(signature), delay)
     return () => clearTimeout(timer)
-  }, [signature])
+  }, [signature, delay])
   const settled = signature !== null && settledSignature === signature
   const query = useQuery({
     queryKey: ['what-if', id, product.id, product.rate, amount, term, profile],

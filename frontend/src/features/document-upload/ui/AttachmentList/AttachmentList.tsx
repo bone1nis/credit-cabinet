@@ -7,7 +7,7 @@ import { FieldError } from '@/shared/ui'
 import { fileSize } from '@/shared/lib'
 import './AttachmentList.scss'
 
-/** Только чтение: документы отправленной заявки. Скачать можно настоящий файл; демонстрационное имя — без кнопки. */
+/** Только чтение: документы отправленной заявки. Скачать можно настоящий файл; файл без содержимого — без кнопки. */
 export function AttachmentList({ documents }: { documents: Partial<Record<DocumentKey, Attachment>> }) {
   const [error, setError] = useState<string | null>(null)
   const entries = (Object.entries(documents) as [DocumentKey, Attachment][]).filter(([, file]) => file)
@@ -31,7 +31,7 @@ export function AttachmentList({ documents }: { documents: Partial<Record<Docume
             <div className="attachment-list__body">
               <Typography.Text view="primary-medium" weight="medium" tag="div">{documentCatalog[key].short}</Typography.Text>
               <Typography.Text view="primary-small" color="secondary">
-                {file.name} · {fileSize(file.size)}{file.demo ? ' · демонстрационное имя, файл не загружался' : ''}
+                {file.name} · {fileSize(file.size)}{file.demo ? ' · файл недоступен для скачивания' : ''}
               </Typography.Text>
             </div>
             {!file.demo && (

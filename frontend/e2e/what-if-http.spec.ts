@@ -33,7 +33,7 @@ test('слайдеры используют общий debounce 400 мс и се
   await expect(summary).toContainText('22%')
   await expect(summary).toContainText('В пределах нормы')
   await expect(summary.locator('.cabinet-status-green')).toContainText('22%')
-  await expect(summary).toContainText('Это не одобрение кредита')
+  await expect(summary).toContainText('не одобрение кредита')
 })
 
 test('поздний ответ игнорируется, ошибка не заменяется расчётом, повтор восстанавливает нагрузку', async ({ page }) => {
@@ -78,7 +78,8 @@ test('неизвестная нагрузка нейтральна и не вы�
   await page.route('**/what-if', route => route.fulfill({ json: response(null) }))
   await page.goto(edit)
   const summary = page.getByLabel('Ваша заявка', { exact: true })
-  await expect(summary).toContainText('Недостаточно данных для расчёта нагрузки')
+  // Финансы ещё не заполнены — нагрузка появится после соответствующего раздела.
+  await expect(summary).toContainText('Нагрузку покажем после раздела «Финансы»')
   await expect(summary).not.toContainText('В пределах нормы')
   await expect(summary.locator('.cabinet-status-green, .cabinet-status-red')).toHaveCount(0)
 })
@@ -116,6 +117,8 @@ test('изменённые несохранённые финансы блоки�
   await page.waitForTimeout(500)
   expect(calls).toBe(1)
   await page.getByRole('button', { name: 'Сохранить черновик', exact: true }).click()
+  // Во время пересчёта прежняя нагрузка остаётся приглушённой, затем приходит новый расчёт.
+  await expect.poll(() => calls).toBe(2)
   await expect(summary).toContainText('В пределах нормы')
-  expect(calls).toBe(2)
+  await expect(summary.locator('.client-form__figure_pending')).toHaveCount(0)
 })

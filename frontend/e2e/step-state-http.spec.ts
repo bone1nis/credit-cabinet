@@ -46,6 +46,8 @@ test('история заявки у клиента не показывает т
     return route.fulfill({ json: [app] })
   })
   await page.goto(`/client/applications/${base.id}`)
+  // К7: история клиента свёрнута — раскрываем.
+  await page.getByText('История изменений', { exact: true }).click()
   const history = page.getByRole('region', { name: 'История заявки' })
   await expect(history.getByText('Заявка отправлена в банк')).toBeVisible()
   await expect(history.getByText(/stub-rules|заглушка|Система/)).toHaveCount(0)
@@ -68,3 +70,55 @@ test('шаги формы: недоступный шаг не выглядит �
   await expect(steps.getByRole('button', { name: /Компания.*пока недоступен/ })).toBeVisible()
   await expect(steps.getByRole('button', { name: /Компания.*заполнен$/ })).toHaveCount(0)
 })
+
+async function routeDraft(page: import('@playwright/test').Page, app: ReturnType<typeof responsiveApplication>) {
+  await page.route(/^http:\/\/localhost:\d+\/api\//, async route => {
+    const path = new URL(route.request().url()).pathname
+    if (path.endsWith('/products')) return route.fulfill({ json: catalogFixture })
+    if (path.endsWith('/credit-policy')) return route.fulfill({ json: policyFixture })
+    if (path.endsWith('/auth/login')) return route.fulfill({ json: { accessToken: 't' } })
+    if (path.endsWith('/operations')) return route.fulfill({ json: { id: 'op' } })
+    if (path.endsWith('/what-if')) return route.fulfill({ status: 503, json: { message: 'нет расчёта' } })
+    if (path.includes('/applications/' + app.id)) return route.fulfill({ json: app })
+    return route.fulfill({ json: [app] })
+  })
+}
+
+test('А1: переход между шагами без правок не включает «Есть несохранённые изменения»', async ({ page }) => {
+  const app = { ...responsiveApplication(), step: 1, maxStep: 5 }
+  await routeDraft(page, app)
+  await page.goto(`/client/applications/${app.id}/edit?step=1`)
+  await expect(page.getByText(/Черновик сохранён в/)).toBeVisible()
+  await page.getByRole('navigation', { name: 'Шаги заявки' }).getByRole('button', { name: /Финансы/ }).click()
+  await expect(page.getByRole('heading', { name: 'Финансовые показатели' })).toBeVisible()
+  await expect(page.getByText(/Черновик сохранён в/)).toBeVisible()
+  await expect(page.getByText(/Есть несохранённые изменения/)).toHaveCount(0)
+  // Правка поля по-прежнему отмечается.
+  await page.getByLabel('Выручка за 12 месяцев').fill('19 000 000')
+  await expect(page.getByText(/Есть несохранённые изменения/)).toBeVisible()
+})
+
+for (const width of [1280, 390]) {
+  test(`смена шага со дна страницы возвращает шкалу шагов в зону видимости (${width} px)`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 700 })
+    const app = { ...responsiveApplication(), step: 1, maxStep: 2 }
+    await routeDraft(page, app)
+    await page.goto(`/client/applications/${app.id}/edit?step=1`)
+    const steps = page.getByRole('navigation', { name: 'Шаги заявки' })
+    await expect(steps).toBeVisible()
+    // Первое открытие не прокручивает страницу.
+    expect(await page.evaluate(() => window.scrollY)).toBe(0)
+    await page.getByRole('button', { name: 'Далее', exact: true }).scrollIntoViewIfNeeded()
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
+    expect(await steps.evaluate((el) => el.getBoundingClientRect().top)).toBeLessThan(0)
+    await page.getByRole('button', { name: 'Далее', exact: true }).click()
+    const heading = page.getByRole('heading', { name: 'Компания', level: 2 })
+    await expect(heading).toBeFocused()
+    await expect.poll(() => steps.evaluate((el) => el.getBoundingClientRect().top)).toBeGreaterThanOrEqual(-1)
+    // «Назад» со дна — так же.
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
+    await page.getByRole('button', { name: 'Назад', exact: true }).click()
+    await expect(page.getByRole('heading', { name: 'Параметры кредита', level: 2 })).toBeFocused()
+    await expect.poll(() => steps.evaluate((el) => el.getBoundingClientRect().top)).toBeGreaterThanOrEqual(-1)
+  })
+}

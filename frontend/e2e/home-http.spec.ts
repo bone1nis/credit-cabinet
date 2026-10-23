@@ -1,0 +1,44 @@
+import { catalogFixture, policyFixture } from './fixtures/catalog'
+import { responsiveApplication } from './fixtures/responsive-cabinet'
+import { expect, test, type Page } from '@playwright/test'
+
+const at = '2026-10-22T03:00:00Z'
+const base = responsiveApplication()
+const offer = { amount: 2200000, term: 24, reason: 'dti' as const, comment: 'x', validUntil: '2026-10-29T00:00:00Z', rate: 0.21, rateBasis: [], pricingVersion: 't' }
+const needsAction = { ...base, status: 'counter_offer' as const, submittedAt: at, ownership: 'client' as const, offer }
+
+async function mock(page: Page, client: unknown[]) {
+  await page.route(/^http:\/\/localhost:\d+\/api\//, async route => {
+    const p = new URL(route.request().url()).pathname
+    if (p.endsWith('/products')) return route.fulfill({ json: catalogFixture })
+    if (p.endsWith('/credit-policy')) return route.fulfill({ json: policyFixture })
+    if (p.endsWith('/auth/login')) return route.fulfill({ json: { accessToken: 't' } })
+    if (p.endsWith('/bank/applications')) return route.fulfill({ json: [] })
+    return route.fulfill({ json: client })
+  })
+}
+
+test('главная без заявок: понятное пустое состояние с одним главным действием, без пояснительных блоков', async ({ page }) => {
+  await mock(page, [])
+  await page.goto('/client')
+  await expect(page.getByRole('heading', { name: 'Заявок пока нет' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Подать заявку', exact: true })).toHaveCount(1)
+  await expect(page.getByText('Как работает')).toHaveCount(0)
+})
+
+test('главная с заявками: заявка с действием клиента выделена и в плашке, и в списке', async ({ page }) => {
+  await mock(page, [needsAction])
+  await page.goto('/client')
+  await expect(page.getByText(/Банк предложил другие условия по заявке/)).toBeVisible()
+  await expect(page.getByTestId('application-row').first()).toHaveAttribute('data-attention', '')
+  await expect(page.getByRole('link', { name: 'Подать заявку', exact: true })).toHaveCount(1)
+  await expect(page.getByText('Как работает')).toHaveCount(0)
+})
+
+test('мобильная ширина 390: главная без горизонтальной прокрутки', async ({ page }) => {
+  await mock(page, [needsAction])
+  await page.setViewportSize({ width: 390, height: 800 })
+  await page.goto('/client')
+  await expect(page.getByTestId('application-row').first()).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1)
+})

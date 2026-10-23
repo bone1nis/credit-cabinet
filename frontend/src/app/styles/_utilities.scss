@@ -14,6 +14,13 @@
 .mt16 { margin-top: $space-md; }
 .ul { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; }
 
+// Появление условно показанных блоков (плашки, результаты, раскрытые детали).
+@keyframes cabinet-enter {
+  from { opacity: 0; transform: translateY(var(--cabinet-enter-dy, 4px)); }
+  to { opacity: 1; transform: none; }
+}
+.u-enter { @include enter; }
+
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 .fgrid {

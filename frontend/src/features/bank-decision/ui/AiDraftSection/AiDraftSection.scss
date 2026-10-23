@@ -5,3 +5,14 @@
   background: var(--color-light-base-bg-secondary);
   .ul { margin-top: $space-2xs; }
 }
+
+.decision__more {
+  summary { cursor: pointer; font-weight: 500; font-size: 14px; line-height: 20px; margin-bottom: $space-xs; }
+  > * + * { margin-top: $space-xs; }
+}
+
+// Текст клиенту — цитата в той же колонке, без вложенной серой плашки с отступами.
+.decision__clienttext {
+  display: flex; flex-direction: column; gap: $space-2xs; padding-left: $space-sm; border-left: 3px solid var(--color-light-border-secondary);
+  p { margin: 0; }
+}

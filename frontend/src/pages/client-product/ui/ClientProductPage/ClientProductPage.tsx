@@ -17,7 +17,7 @@ import {
   useApplication,
   type ProductId,
 } from '@/entities/application'
-import { useOperation } from '@/shared/lib'
+import { ratePercent, useOperation } from '@/shared/lib'
 import { Card, FieldError, Hint, Note, Page, PageHead, SubTitle, useLinkProps } from '@/shared/ui'
 import './ClientProductPage.scss'
 
@@ -85,8 +85,8 @@ export function ClientProductPage() {
       {!draftId && (
         <Card className="client-product__hint">
           <div>
-            <SubTitle>На что нужны деньги? (необязательно)</SubTitle>
-            <Hint>Подскажем подходящий продукт и перенесём описание в заявку. Выбор остаётся за вами.</Hint>
+            <SubTitle>Не знаете, какой кредит подходит?</SubTitle>
+            <Hint>Необязательно: подскажем продукт по описанию и перенесём его в заявку. Выбор остаётся за вами.</Hint>
           </div>
           <div className="row-wrap">
             <div className="client-product__hintInput">
@@ -111,7 +111,7 @@ export function ClientProductPage() {
             {hint && (
               <Note>
                 <b>Подходит: {products[hint.productCode].name}.</b> {hint.reason}.{' '}
-                {hint.source === 'stub' ? 'Подсказка по ключевым словам (демонстрация), не оценка заявки.' : 'Это подсказка, не одобрение.'}
+                Это подсказка, не одобрение.
               </Note>
             )}
             {hintMiss && <Hint>Не удалось определить продукт по описанию — выберите ниже вручную.</Hint>}
@@ -161,7 +161,7 @@ export function ClientProductPage() {
                 {[
                   ['Сумма', p.amountText],
                   ['Срок', p.termText],
-                  ['Ставка для расчёта', `${Math.round(p.rate * 100)}% годовых`],
+                  ['Ставка для расчёта', `${ratePercent(p.rate)} годовых`],
                   ['Документы', p.docsText],
                 ].map(([k, v]) => (
                   <div key={k}>
@@ -170,18 +170,16 @@ export function ClientProductPage() {
                   </div>
                 ))}
               </dl>
-              <Hint>{p.note}</Hint>
-              <span className={isSelected ? `client-product__pick client-product__pickOn` : 'client-product__pick'} aria-hidden>
-                {isSelected ? 'Выбрано' : 'Выбрать'}
-              </span>
             </div>
           )
         })}
       </div>
 
+      <Hint>Ставки для расчёта; итоговые условия — после проверки.</Hint>
       {showError && <FieldError>Выберите продукт, чтобы продолжить</FieldError>}
       <FieldError>{change.error ?? undefined}</FieldError>
-      <div className={`row-wrap client-product__actions`}>
+      {/* На телефоне после выбора «Продолжить» закреплена внизу экрана. */}
+      <div className={selected ? 'row-wrap client-product__actions client-product__actions_sticky' : 'row-wrap client-product__actions'}>
         <Button view="accent" size={56} loading={change.pending} onClick={next}>
           Продолжить
         </Button>

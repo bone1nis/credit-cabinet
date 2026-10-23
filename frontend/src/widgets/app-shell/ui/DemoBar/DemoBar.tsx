@@ -13,8 +13,6 @@ export function DemoBar({ role }: { role: Role }) {
   return (
     <div className="app-shell__demobar" role="region" aria-label="Демонстрационная панель">
       <div className="app-shell__demobarIn">
-        <span className="app-shell__demoLabel">Демо<span className="app-shell__demoWide">-режим · роль</span>:</span>
-        <div className="app-shell__demoTabs">
         <Tabs
           view="secondary"
           size="s"
@@ -28,8 +26,7 @@ export function DemoBar({ role }: { role: Role }) {
           <Tab id="client" title="Клиент" />
           <Tab id="bank" title="Сотрудник банка" />
         </Tabs>
-        </div>
-        <span className="app-shell__demoNote">Тестовые данные<span className="app-shell__demoWide">: компании и заявки синтетические</span></span>
+        <span className="app-shell__demoNote">Тестовые данные: компании и заявки синтетические</span>
       </div>
     </div>
   )

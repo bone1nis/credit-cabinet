@@ -22,13 +22,14 @@ export function DecisionPanel({ application, onRefresh }: { application: Applica
         Заявка в ручной проверке: система передала её специалисту. Выберите исход — клиент сразу увидит его в своём кабинете.
       </Typography.Text>
       <AiDraftSection application={application} onUse={(d) => { setPrefer('draft'); setDialog(d) }} />
-      <Button view="accent" size={56} block onClick={() => { setPrefer(undefined); setDialog('offer') }}>
-        Предложить другие условия
-      </Button>
-      <Button view="secondary" size={56} block onClick={() => setDialog('docs')}>
-        Запросить документы
-      </Button>
-      <div className="decision__pair">
+      {/* Главное действие — «Использовать черновик» (если он есть); четыре исхода равноправны. */}
+      <div className="decision__grid">
+        <Button view="secondary" size={56} block onClick={() => { setPrefer(undefined); setDialog('offer') }}>
+          Предложить другие условия
+        </Button>
+        <Button view="secondary" size={56} block onClick={() => setDialog('docs')}>
+          Запросить документы
+        </Button>
         <Button view="secondary" size={56} block onClick={() => setDialog('approve')}>
           Одобрить
         </Button>

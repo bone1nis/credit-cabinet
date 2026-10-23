@@ -3,8 +3,8 @@ import { Button } from '@alfalab/core-components-button'
 import { CheckmarkMIcon } from '@alfalab/icons-glyph/CheckmarkMIcon'
 import { Typography } from '@alfalab/core-components-typography'
 import { Caption, Card, DefList, Money, SectionTitle } from '@/shared/ui'
-import { months, rub } from '@/shared/lib'
-import { categoryLabel, confirmationLabel, diagnosisCopy, fieldLabel } from '../../model/diagnosis-copy'
+import { months, rub, useMediaQuery } from '@/shared/lib'
+import { diagnosisCopy, fieldLabel } from '../../model/diagnosis-copy'
 import { compareColumns, coveragePercent, decisionMapMode, tradeoff, type CompareColumn, type DecisionMapMode } from '../../model/decision-map'
 import type { Application, NavigatorCandidate } from '../../model/types'
 import { coverageText, kindTitle, kopecks, percent } from '../../model/candidate-format'
@@ -112,6 +112,7 @@ export function DecisionMap({ application }: { application: Application }) {
   const navigator = application.navigator
   const [picked, setPicked] = useState<string | null>(() => (navigator?.response?.kind === 'select' ? navigator.response.candidateId : null))
   const uid = useId()
+  const narrow = useMediaQuery('(max-width: 720px)')
   if (!navigator || navigator.state !== 'current') return null
   const mode = decisionMapMode(navigator)
   const form = application.form
@@ -149,17 +150,15 @@ export function DecisionMap({ application }: { application: Application }) {
   return (
     <Card aria-label="Карта решений" className="decision-map">
       <SectionTitle>Карта решений</SectionTitle>
-      <div className="decision-map__scope">
       <ol className="decision-map__flow" aria-label="Путь заявки: запрос, ограничения, варианты">
-        <li className="decision-map__node" data-node="request" data-active={active ? '' : undefined}>
-          <Caption>1 · Ваш запрос</Caption>
-          <div className="decision-map__big nowrap">{rub(form.amount ?? 0)}</div>
-          <div>на {months(form.term ?? 0)}</div>
+        <li className="decision-map__node" data-node="request">
+          <Caption>Ваш запрос</Caption>
+          <div className="decision-map__big nowrap">{rub(form.amount ?? 0)} <span className="decision-map__term">на {months(form.term ?? 0)}</span></div>
           <div className="decision-map__status" data-tone={status.tone}>{status.text}</div>
         </li>
 
-        <li className="decision-map__node" data-node="constraints" data-active={active ? '' : undefined}>
-          <Caption>{mode === 'data' ? '2 · Что нужно уточнить' : '2 · Ограничения'}</Caption>
+        <li className="decision-map__node" data-node="constraints">
+          <Caption>{mode === 'data' ? 'Что нужно уточнить' : 'Что не проходит'}</Caption>
           {navigator.obstacles.length === 0 ? (
             <Typography.Text view="primary-medium" tag="p">Причины ограничения не указаны.</Typography.Text>
           ) : (
@@ -171,7 +170,6 @@ export function DecisionMap({ application }: { application: Application }) {
                     <Typography.Text view="primary-medium" weight="bold" tag="div">{copy.title}</Typography.Text>
                     <Typography.Text view="primary-small" tag="p">{o.message}</Typography.Text>
                     {o.fields.length > 0 && <div className="decision-map__muted">{o.confirmation === 'confirmed' ? 'Связано с данными' : 'Что уточнить'}: {o.fields.map(fieldLabel).join(', ')}</div>}
-                    <div className="decision-map__muted">{categoryLabel[o.category]} · {confirmationLabel[o.confirmation]}</div>
                     {/* При стоп-факторе советы по другим причинам (сумма, срок) выглядели бы путём к одобрению — их не показываем. */}
                     {(mode !== 'stop' || o.category === 'stop_factor') && (
                       <details className="decision-map__more">
@@ -187,37 +185,55 @@ export function DecisionMap({ application }: { application: Application }) {
           )}
         </li>
 
-        <li className="decision-map__node" data-node="options" data-active={active ? '' : undefined}>
-          <Caption>3 · Проверенные варианты</Caption>
+        <li className="decision-map__node" data-node="options" data-current>
+          <Caption>Проверенные варианты</Caption>
           {candidates.length > 0 ? (
             <>
-              <CompareTable columns={columns} />
-              <Caption><span className="decision-map__scrollHint">Таблицу можно прокрутить вбок.</span></Caption>
               <ul className="decision-map__candidates">
                 {candidates.map((c) => {
                   const chosen = navigator.response?.kind === 'select' && navigator.response.candidateId === c.candidateId
                   const open = picked === c.candidateId
                   const detailsId = `${uid}-${c.candidateId}`.replace(/[^a-zA-Z0-9_-]/g, '')
+                  const t = tradeoff(c, { amount: form.amount, term: form.term })
                   return (
                     <li key={c.candidateId} className="decision-map__candidate" data-candidate={c.kind}
                       data-picked={open ? '' : undefined} data-dim={active && !open ? '' : undefined}>
-                      <div className="decision-map__candHead">
+                      {/* Строка варианта нажимается так же, как «Показать детали»; с клавиатуры — через кнопку ниже. */}
+                      <div className="decision-map__candHead" onClick={() => setPicked(open ? null : c.candidateId)}>
+                        <span className="decision-map__radio" aria-hidden />
                         <div className="decision-map__candMain">
-                          <Typography.Text view="primary-medium" color="secondary" weight="medium" tag="div">{kindTitle[c.kind]}</Typography.Text>
-                          <div className="decision-map__big nowrap">{rub(c.amount)}</div>
-                          <div>на {months(c.term)} · <Money>{kopecks(c.regularPayment)}</Money> в месяц</div>
+                          <Typography.Text view="primary-medium" weight="bold" tag="div">
+                            {kindTitle[c.kind]}: <span className="nowrap">{rub(c.amount)}</span> на {months(c.term)}
+                          </Typography.Text>
+                          <div className="decision-map__muted">
+                            {t ? `${t.amountDelta ? `сумма ${signed(t.amountDelta, rub)}` : 'сумма та же'}, ${t.termDelta ? `срок ${signed(t.termDelta, months)}` : 'срок тот же'} · ` : ''}переплата {kopecks(c.interestTotal)}
+                          </div>
                           {chosen && <div className="decision-map__status" data-tone="ok">Вы выбрали этот вариант</div>}
                         </div>
-                        <Button view="secondary" size={40} aria-expanded={open} aria-controls={open ? detailsId : undefined}
-                          onClick={() => setPicked(open ? null : c.candidateId)}>
-                          {open ? 'Скрыть детали' : 'Показать детали'}
-                        </Button>
+                        <div className="decision-map__pay">
+                          <strong className="nowrap">{kopecks(c.regularPayment)}</strong>
+                          <span className="decision-map__muted">в месяц</span>
+                        </div>
                       </div>
-                      {open && <CandidateDetails id={detailsId} candidate={c} application={application} />}
+                      <Button view="secondary" size={32} aria-expanded={open} aria-controls={open ? detailsId : undefined}
+                        onClick={() => setPicked(open ? null : c.candidateId)}>
+                        {open ? 'Скрыть детали' : 'Показать детали'}
+                      </Button>
+                      {open && <div className="decision-map__detailsWrap u-enter"><CandidateDetails id={detailsId} candidate={c} application={application} /></div>}
                     </li>
                   )
                 })}
               </ul>
+              {/* На телефоне сравнение свёрнуто: варианты и их детали уже показывают главное. */}
+              {narrow ? (
+                <details className="decision-map__compare">
+                  <summary>Сравнить с запросом</summary>
+                  <CompareTable columns={columns} />
+                  <Caption><span className="decision-map__scrollHint">Таблицу можно прокрутить вбок.</span></Caption>
+                </details>
+              ) : (
+                <CompareTable columns={columns} />
+              )}
             </>
           ) : (
             <Typography.Text view="primary-medium" tag="p">
@@ -228,7 +244,6 @@ export function DecisionMap({ application }: { application: Application }) {
           )}
         </li>
       </ol>
-      </div>
 
       <div className="decision-map__next">
         <Caption>Что дальше</Caption>

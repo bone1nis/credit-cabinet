@@ -20,7 +20,7 @@ import {
   riskLabel,
 } from '@/entities/application'
 import { ClientResponseBlock, DecisionPanel } from '@/features/bank-decision'
-import { dateTime, months, percent, rub } from '@/shared/lib'
+import { dateTime, months, percent, rub, sharePercent, useMediaQuery } from '@/shared/lib'
 import { Card, Columns, Eyebrow, Money, Page, PageHead, SectionTitle, useLinkProps } from '@/shared/ui'
 import { ApplicationDetails } from '../ApplicationDetails'
 import { ChecksCard } from '../ChecksCard'
@@ -37,6 +37,8 @@ export function BankApplicationPage() {
     // В ручной проверке ждём черновик ИИ: он готовится в фоне и появляется сам.
     pollWhile: (a) => a.status === 'manual_review' && !a.aiDraft,
   })
+  // На узком экране колонки идут друг под другом: решение показываем сразу после ключевых показателей, а не после анкеты.
+  const narrow = useMediaQuery('(max-width: 900px)')
 
   if (!application) {
     return (
@@ -56,7 +58,7 @@ export function BankApplicationPage() {
               ),
             ]}
           >
-            {notFound ? 'Такой заявки нет — возможно, данные демонстрации были сброшены.' : error}
+            {notFound ? 'Такой заявки нет. Проверьте ссылку или вернитесь к списку.' : error}
           </Plate>
         )}
       </Page>
@@ -76,6 +78,16 @@ export function BankApplicationPage() {
       </Page>
     )
   }
+
+  const decision = (
+    <Card aria-label="Решение по заявке" className={narrow ? 'bank-application__decisionTop' : undefined}>
+      {application.status === 'manual_review' ? (
+        <DecisionPanel application={application} onRefresh={() => void reload()} />
+      ) : (
+        <StatusAside application={application} />
+      )}
+    </Card>
+  )
 
   return (
     <Page>
@@ -97,16 +109,17 @@ export function BankApplicationPage() {
           value={application.scoring ? `${application.scoring.score} из 100` : 'Не рассчитана'}
           sub={application.scoring ? riskLabel[application.scoring.riskLevel] : 'Решение принимает специалист'}
         />
-        <Kpi title="Долговая нагрузка" value={percent(load)} sub={`Платежи к чистому потоку, ориентир до ${Math.round(debtLoadLimit * 100)}%`} />
+        <Kpi title="Долговая нагрузка" value={percent(load)} sub={`Платежи к чистому потоку, ориентир до ${sharePercent(debtLoadLimit)}`} />
         <Kpi title="Сумма к выручке" value={percent(amountToRevenue(form))} sub={`Выручка за 12 мес. ${form.revenue !== null ? rub(form.revenue) : '—'}`} />
       </div>
 
+      {narrow && decision}
       <Columns
         main={
           <>
             <Card aria-label="Этапы рассмотрения">
               <SectionTitle>Этапы рассмотрения</SectionTitle>
-              <StageTimeline application={application} audience="bank" />
+              <StageTimeline application={application} audience="bank" layout="row" />
             </Card>
             <ChecksCard application={application} />
             <DiagnosisBlock navigator={application.navigator} audience="bank" />
@@ -116,13 +129,7 @@ export function BankApplicationPage() {
         }
         aside={
           <>
-            <Card aria-label="Решение по заявке">
-              {application.status === 'manual_review' ? (
-                <DecisionPanel application={application} onRefresh={() => void reload()} />
-              ) : (
-                <StatusAside application={application} />
-              )}
-            </Card>
+            {!narrow && decision}
             <Card aria-label="История статусов">
               <SectionTitle>История статусов</SectionTitle>
               <HistoryList entries={application.history} />

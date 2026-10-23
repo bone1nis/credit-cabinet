@@ -18,7 +18,7 @@ test('каталог и форма используют изменённые с�
   await expect(page.getByRole('radio', { name: 'Новая цель из API' })).toBeVisible()
   await expect(page.getByRole('group', { name: 'Сумма кредита, ползунок' }).getByRole('slider')).toHaveAttribute('aria-valuemin', /^750000(?:\.0+)?$/)
   await expect(page.getByRole('group', { name: 'Срок, ползунок' }).getByRole('slider')).toHaveAttribute('aria-valuemax', /^50(?:\.0+)?$/)
-  await expect(page.getByText('Ориентировочный расчёт:', { exact: false })).toContainText('0%')
+  await expect(page.getByText('Предварительный расчёт по ставке', { exact: false })).toContainText('0%')
   await expect(page.getByRole('button', { name: 'Заполнить тестовыми данными' })).toHaveCount(0)
 })
 
@@ -43,7 +43,8 @@ test('обязательность документов берётся из пр
   await page.route('**/api/products', route => route.fulfill({ json: catalogFixture.map(p => p.id === 'equipment'
     ? { ...p, requiredDocuments: ['reports'], optionalDocuments: ['statement'] } : p) }))
   await page.goto(`${edit}?step=4`)
-  await expect(page.getByRole('group', { name: /Бухгалтерская отчётность/ })).toContainText('Обязательно')
+  // Обязательность — по умолчанию: плашка только у необязательных (Д1).
+  await expect(page.getByRole('group', { name: /Бухгалтерская отчётность/ })).not.toContainText('бязательно')
   await expect(page.getByRole('group', { name: /Выписка по расчётному счёту/ })).toContainText('Необязательно')
   await page.getByRole('button', { name: /^(Далее|К проверке)$/ }).click()
   await expect(page.getByRole('group', { name: /Бухгалтерская отчётность/ })).toContainText('Загрузите документ')

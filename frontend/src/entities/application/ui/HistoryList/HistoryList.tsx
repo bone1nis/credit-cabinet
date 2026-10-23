@@ -5,6 +5,8 @@ import type { HistoryEntry } from '../../model/types'
 import './HistoryList.scss'
 
 const isSystem = (entry: HistoryEntry) => entry.actor.startsWith('Система')
+// Служебная пометка backend (например, «Договор подписан (имитация)…») клиенту не показывается; у сотрудника текст как есть.
+const clientText = (text: string) => text.replace(/\s*\(имитация\)/gi, '')
 const toneOf = (entry: HistoryEntry) => {
   const tone = statusInfo[entry.to].tone
   return tone === 'green' || tone === 'orange' || tone === 'red' ? tone : 'neutral'
@@ -21,7 +23,8 @@ export function HistoryList({ entries, audience = 'bank' }: { entries: HistoryEn
     <ol className="history__list">
       {[...entries].reverse().map((entry, i) => {
         const brief = audience === 'client' && isSystem(entry)
-        const title = brief ? (stageEventTitle[entry.to] ?? statusInfo[entry.to].label) : entry.text || statusInfo[entry.to].label
+        const text = audience === 'client' ? clientText(entry.text) : entry.text
+        const title = brief ? (stageEventTitle[entry.to] ?? statusInfo[entry.to].label) : text || statusInfo[entry.to].label
         const actor = brief ? 'Автоматически' : entry.actor
         return (
           <li key={`${entry.at}-${i}`} className="history__item" data-tone={toneOf(entry)}>
