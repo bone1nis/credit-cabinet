@@ -30,7 +30,7 @@ export function ApplicationDetails({ application }: { application: Application }
             { label: 'Продукт', value: product.name },
             { label: 'Сумма и срок', value: `${money(form.amount)} на ${form.term ? months(form.term) : '—'}` },
             { label: 'Цель', value: form.purpose || '—' },
-            { label: product.whatLabel, value: form.what || '—' },
+            { label: 'Что покупает', value: form.what || '—' },
             { label: 'Стоимость покупки', value: money(form.purchaseCost ?? null) },
             { label: 'Свои средства на покупку', value: money(form.ownFunds ?? null) },
             { label: 'Выручка за 12 месяцев', value: money(form.revenue) },

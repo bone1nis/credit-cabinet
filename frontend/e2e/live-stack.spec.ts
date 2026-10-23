@@ -65,10 +65,11 @@ test('Docker HTTP: what-if, реальные файлы, проверенные 
   await expect(page.getByLabel('Расходы за 12 месяцев', { exact: true })).toHaveValue(/12\D?600\D?000/)
   await expect(page.getByLabel('Платежи по ним в месяц', { exact: true })).toHaveValue(/45\D?000/)
   await page.getByLabel('Остаток долга по кредитам и лизингу', { exact: true }).fill('800000')
+  // Расчёт по сохранённым финансам уходит уже на шаге «Документы» — ждём его с момента перехода (на быстром стенде ответ успевал раньше).
+  const loaded = calculation(4500000, 36)
   await page.getByRole('button', { name: 'Далее', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Документы', exact: true })).toBeVisible()
   // Возврат с сохранёнными финансами: нагрузка реально меняется, сама заявка остаётся прежней.
-  const loaded = calculation(4500000, 36)
   await page.getByText('Параметры', { exact: true }).click()
   const heavy = await (await loaded).json()
   // Источники обогащения получаем при отправке, полные финансы ещё не дают оценки риска.

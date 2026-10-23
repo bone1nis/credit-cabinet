@@ -16,3 +16,8 @@
 .client-form__needsTitle { flex: 1 1 auto; min-width: 0; overflow-wrap: break-word; }
 .client-form__needsOk { color: var(--cabinet-graphic-positive); }
 @keyframes client-form__needs-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+// Место под статус нагрузки зарезервировано: плашка и подпись сменяют друг друга без скачка карточки.
+.client-form__loadStatus { min-height: 48px; display: grid; align-content: start; }
+// Пересчёт: прежние цифры остаются, приглушённо.
+.client-form__figure { @include transition(opacity); }
+.client-form__figure_pending { opacity: 0.5; }

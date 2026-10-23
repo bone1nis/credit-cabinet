@@ -1,14 +1,13 @@
 import { useState } from 'react'
 import { Button } from '@alfalab/core-components-button'
 import { Plate } from '@alfalab/core-components-plate'
+import { Typography } from '@alfalab/core-components-typography'
 import { debtLoadLimit, RateBreakdown } from '@/entities/application'
 import { Caption, Money, SubTitle } from '@/shared/ui'
-import { months, rub } from '@/shared/lib'
+import { months, ratePercent, rub, sharePercent } from '@/shared/lib'
 import { precheckView } from '../../model/precheck'
 import type { WhatIfState } from '../../model/use-what-if'
 import './PrecheckBlock.scss'
-
-const percent = (value: number, digits = 1) => `${new Intl.NumberFormat('ru-RU', { maximumFractionDigits: digits }).format(value * 100)}%`
 
 /**
  * Предварительная проверка перед отправкой: показывает ответ backend (what-if) без собственных расчётов допустимости.
@@ -28,6 +27,8 @@ export function PrecheckBlock({
   const view = precheckView(consent, state)
   const result = state.result
   const [kept, setKept] = useState<string | null>(null)
+  // Применённые условия — явная строка после сохранения, чтобы смена суммы и срока не прошла незаметно.
+  const [applied, setApplied] = useState<{ amount: number; term: number } | null>(null)
   const load = result?.debtLoad ?? null
   const pricing = result?.pricing ?? null
 
@@ -42,12 +43,12 @@ export function PrecheckBlock({
         <div>
           <dt>Долговая нагрузка</dt>
           <dd className={load === null ? undefined : load > debtLoadLimit ? 'cabinet-status-red' : 'cabinet-status-green'}>
-            {load === null ? '—' : percent(load)}
+            {load === null ? '—' : sharePercent(load)}
           </dd>
         </div>
         <div>
           <dt>Ставка</dt>
-          <dd>{pricing ? `${percent(pricing.rate, 2)}${pricing.complete ? '' : ' · предварительная'}` : '—'}</dd>
+          <dd>{pricing ? `${ratePercent(pricing.rate)}${pricing.complete ? '' : ' · предварительная'}` : '—'}</dd>
         </div>
       </dl>
       {pricing && (
@@ -57,6 +58,7 @@ export function PrecheckBlock({
         </details>
       )}
       <div className="precheck__status" aria-live="polite" aria-atomic="true">
+        <div key={view.kind} className="u-enter precheck__outcome">
         {view.kind === 'error' ? (
           <Plate view="negative" rounded title="Не удалось выполнить проверку"
             buttons={[<Button key="retry" size={32} view="secondary" onClick={state.retry}>Повторить</Button>]}>
@@ -75,12 +77,16 @@ export function PrecheckBlock({
         ) : view.kind === 'counter' ? (
           <Plate view="attention" rounded
             buttons={kept === `${view.amount}:${view.term}` ? undefined : [
-              <Button key="apply" size={32} view="secondary" loading={applying} onClick={() => onApply(view.amount, view.term)}>Применить</Button>,
-              <Button key="keep" size={32} view="text" disabled={applying} onClick={() => setKept(`${view.amount}:${view.term}`)}>Оставить как есть</Button>,
+              <Button key="apply" size={40} view="secondary" loading={applying} onClick={() => { setApplied({ amount: view.amount, term: view.term }); onApply(view.amount, view.term) }}>Применить</Button>,
+              <Button key="keep" size={40} view="text" disabled={applying} onClick={() => setKept(`${view.amount}:${view.term}`)}>Оставить как есть</Button>,
             ]}>
             Вероятно, банк предложит другие условия: {rub(view.amount)} на {months(view.term)}.
           </Plate>
         ) : null}
+        </div>
+        {applied && !applying && view.kind !== 'error' && (
+          <Typography.Text tag="p" view="primary-small" className="u-enter">Условия изменены на {rub(applied.amount)} на {months(applied.term)}.</Typography.Text>
+        )}
       </div>
       <Caption>Это не решение банка. Итог — после проверки заявки.</Caption>
     </section>

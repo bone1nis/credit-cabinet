@@ -16,3 +16,32 @@
   }
   .client-form__stepCaption { display: block; margin: 0 $space-xs $space-xs; @include text($text-sm); font-weight: 500; }
 }
+
+// Подзаголовок: номер заявки и отдельная кнопка «Сменить продукт» (не меньше 32 px).
+.client-form__sub { display: inline-flex; flex-wrap: wrap; align-items: center; gap: $space-xs $space-sm; }
+
+// Тело шага появляется коротко и без выходной анимации; зазор — по шкале вместо inline gap: 20.
+.client-form__stepBody { gap: $space-lg; @include enter; }
+.client-form__stepCaption > span { display: inline-block; @include enter(0px, $motion-fast); }
+
+// Ошибка футбара — отдельной строкой над кнопками, а не между ними.
+.client-form__footErrors { display: flex; flex-direction: column; gap: $space-2xs; }
+
+// Core Steps (классы хешированы, DOM проверен: option — кружок с номером/иконкой, dash — линия border-top).
+.client-form__steps {
+  [class*='steps__option'] { @include transition(background-color, color, box-shadow, $duration: $motion-base); }
+  [class*='steps__dash'] { @include transition(border-top-color, $duration: $motion-slow); }
+  // Новая отметка (галочка/предупреждение вместо номера); уже показанные при открытии помечены data-static.
+  [class*='steps__option'] > :not([data-static]) {
+    animation: client-form__mark-in $motion-base $ease-out both;
+    @include reduced-motion { animation: none; }
+  }
+}
+@keyframes client-form__mark-in { from { opacity: 0; transform: scale(0.6); } to { opacity: 1; transform: none; } }
+
+// Компактная строка платежа — только на телефоне (сводка там под формой); дублирует сводку, поэтому скрыта от скринридера.
+.client-form__mobileQuote {
+  display: none; @include text($text-sm); color: var(--cabinet-text-secondary);
+  @include transition(opacity);
+  @include below($bp-mobile) { display: block; }
+}

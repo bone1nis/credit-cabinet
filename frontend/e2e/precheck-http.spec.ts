@@ -73,6 +73,7 @@ test('встречные условия: «Применить» меняет т�
   await expect(block.getByRole('button', { name: 'Оставить как есть' })).toBeVisible()
   await block.getByRole('button', { name: 'Применить' }).click()
   await expect(block).toContainText('Заявку рассмотрит сотрудник')
+  await expect(block).toContainText('Условия изменены на 3 600 000 ₽ на 48 месяцев.')
   expect(saves).toHaveLength(1)
   expect(saves[0].form.amount).toBe(3600000)
   expect(saves[0].form.term).toBe(48)

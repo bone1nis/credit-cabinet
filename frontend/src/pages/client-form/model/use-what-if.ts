@@ -23,7 +23,7 @@ export function useWhatIf(id: string, product: Product, form: ApplicationForm, s
   const { amount, term } = form
   const profile = profileKey(form)
   const savedProfile = profileKey(saved.form)
-  const message = !persisted ? 'Сохраните черновик, чтобы получить серверный расчёт'
+  const message = !persisted ? 'Сохраните черновик, чтобы рассчитать платёж'
     : product.id !== saved.product || profile !== savedProfile
       || (savedTermsOnly && (amount !== saved.form.amount || term !== saved.form.term)) ? 'Сохраните изменения данных для актуального расчёта'
       : amount === null || term === null || !Number.isInteger(amount) || !Number.isInteger(term)

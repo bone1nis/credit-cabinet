@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 import { Button } from '@alfalab/core-components-button'
 import { Steps } from '@alfalab/core-components-steps'
@@ -8,6 +8,7 @@ import {
   applicationCommands,
   formSteps,
   products,
+  requestedPayment,
   splitServerFields,
   stepProgress,
   validateStep,
@@ -18,7 +19,7 @@ import {
   type DraftPayload,
 } from '@/entities/application'
 import { ApiError } from '@/shared/api'
-import { time, useAriaPatch, useErrorDescriptions, useOperation } from '@/shared/lib'
+import { rub, sharePercent, time, useAriaPatch, useErrorDescriptions, useOperation } from '@/shared/lib'
 import { Card, Columns, FieldError, Hint, Page, PageHead, useLinkProps, useToast } from '@/shared/ui'
 import { CompanyStep } from '../steps/CompanyStep'
 import { DocumentsStep } from '../steps/DocumentsStep'
@@ -28,6 +29,7 @@ import { ReviewStep } from '../steps/ReviewStep'
 import { PrecheckBlock } from '../PrecheckBlock'
 import { SummaryAside } from '../SummaryAside'
 import { resolveFormStep } from '../../model/form-step'
+import { useShownQuote } from '../../model/shown-quote'
 import { useWhatIf, type WhatIfState } from '../../model/use-what-if'
 import './DraftEditor.scss'
 
@@ -40,6 +42,10 @@ const payloadOf = (s: Pick<DraftPayload, 'product' | 'form' | 'documents' | 'ste
   step: s.step,
   maxStep: s.maxStep,
 })
+// «Несохранённые изменения» — только данные анкеты: переход между шагами (step/maxStep) сам по себе ничего не меняет.
+const contentOf = (s: Pick<DraftPayload, 'product' | 'form' | 'documents'>) =>
+  JSON.stringify({ product: s.product, form: s.form, documents: s.documents })
+const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
 
 export function DraftEditor({ initial }: { initial: Application }) {
   const navigate = useNavigate()
@@ -62,7 +68,7 @@ export function DraftEditor({ initial }: { initial: Application }) {
   const [focusTick, setFocusTick] = useState(0)
   /** Что сохранено на сервере: версия и время. */
   const savedVersion = useRef(initial.version)
-  const [savedPayload, setSavedPayload] = useState(() => JSON.stringify(payloadOf(initial)))
+  const [savedPayload, setSavedPayload] = useState(() => contentOf(initial))
   const [savedAt, setSavedAt] = useState<string | null>(initial.version > 0 ? initial.updatedAt : null)
   const [persisted, setPersisted] = useState(initial.version > 0)
   const [savedCalculation, setSavedCalculation] = useState(() => payloadOf(initial))
@@ -70,7 +76,10 @@ export function DraftEditor({ initial }: { initial: Application }) {
   const product = products[draft.product]
   // Шаг 1 — слайдеры с паузой 400 мс; шаги 4–5 — один расчёт по сохранённым данным (после согласия — полная предварительная проверка).
   const whatIf = useWhatIf(initial.id, product, draft.form, savedCalculation, persisted, step === 1 || step >= 4, step === 1 ? 400 : 0, step >= 4)
-  const dirty = JSON.stringify(draft) !== savedPayload
+  // Одна цифра платежа на всех шагах: сводка и мобильная строка берут её отсюда.
+  const quote = useShownQuote(product, draft.form, whatIf,
+    draft.form.amount && draft.form.term ? requestedPayment(draft.form, product.id, product.rate) : null)
+  const dirty = contentOf(draft) !== savedPayload
   const progress = formSteps.map((_, i) => stepProgress(i + 1, draft.product, draft.form, draft.documents))
 
   // Старые ссылки восстанавливают сохранённый шаг; URL не открывает ещё не пройденные шаги.
@@ -102,13 +111,34 @@ export function DraftEditor({ initial }: { initial: Application }) {
     target?.focus()
   }, [focusTick])
 
+  // Иконки, которые уже есть при открытии, не анимируются: появление (scale + opacity) — только у новых отметок шага.
+  useLayoutEffect(() => {
+    stepsRef.current?.querySelectorAll("[class*='steps__option'] > *").forEach((icon) => icon.setAttribute('data-static', ''))
+  }, [])
+
+  // Смена шага: если шкала ушла вверх за экран — возвращаем её и начало шага в зону видимости и переводим фокус на заголовок.
+  // При первом открытии страницы не прокручиваем; фокус на поле с ошибкой (focusTick) при смене шага не возникает.
+  const shownStep = useRef(step)
+  useEffect(() => {
+    if (shownStep.current === step) return
+    shownStep.current = step
+    const steps = stepsRef.current
+    if (!steps || steps.getBoundingClientRect().top >= 0) return
+    steps.scrollIntoView({ block: 'start', behavior: reducedMotion() ? 'auto' : 'smooth' })
+    const heading = formRef.current?.querySelector<HTMLElement>('h2')
+    if (heading && !formRef.current?.contains(document.activeElement)) {
+      heading.tabIndex = -1
+      heading.focus({ preventScroll: true })
+    }
+  }, [step])
+
   const persist = async (next: DraftPayload, operationId: string) => {
     const result = await applicationCommands.saveDraft(initial.id, next, {
       expectedVersion: savedVersion.current,
       operationId,
     })
     savedVersion.current = result.version
-    setSavedPayload(JSON.stringify(payloadOf({ ...next, form: result.form, documents: result.documents })))
+    setSavedPayload(contentOf({ ...next, form: result.form, documents: result.documents }))
     setDraft((d) => (JSON.stringify({ ...d, step: next.step }) === JSON.stringify(next) ? payloadOf(result) : d))
     setSavedAt(result.updatedAt)
     setPersisted(true)
@@ -258,12 +288,12 @@ export function DraftEditor({ initial }: { initial: Application }) {
       <PageHead
         title={product.name}
         subtitle={
-          <>
-            {persisted ? `Заявка ${initial.number}` : 'Новая заявка'} ·{' '}
-            <Button view="text" size={32} onClick={() => void changeProduct.run()} loading={changeProduct.pending}>
+          <span className="client-form__sub">
+            <span>{persisted ? `Заявка ${initial.number}` : 'Новая заявка'}</span>
+            <Button view="secondary" size={32} onClick={() => void changeProduct.run()} loading={changeProduct.pending}>
               Сменить продукт
             </Button>
-          </>
+          </span>
         }
         actions={
           <div className="client-form__tools">
@@ -275,7 +305,9 @@ export function DraftEditor({ initial }: { initial: Application }) {
       />
 
       <nav aria-label="Шаги заявки" className="client-form__steps" ref={stepsRef}>
-        <p className="client-form__stepCaption" aria-live="polite">Шаг {draft.step} из {formSteps.length} · {formSteps[draft.step - 1]}</p>
+        <p className="client-form__stepCaption" aria-live="polite">
+          <span key={draft.step}>Шаг {draft.step} из {formSteps.length} · {formSteps[draft.step - 1]}</span>
+        </p>
         <Steps
           activeStep={draft.step}
           interactive
@@ -302,28 +334,44 @@ export function DraftEditor({ initial }: { initial: Application }) {
       <Columns
         main={
           <Card>
-            <div className="stack" ref={formRef} style={{ gap: 20 }}>
-              {draft.step === 1 && <ParametersStep {...stepProps} />}
-              {draft.step === 2 && <CompanyStep {...stepProps} />}
-              {draft.step === 3 && <FinanceStep {...stepProps} />}
-              {draft.step === 4 && <DocumentsStep {...stepProps} />}
-              {draft.step === 5 && (
-                <ReviewStep
-                  {...stepProps}
-                  goStep={goStep}
-                  onConsentChange={(consent) => void saveConsent.run(consent)}
-                  consentSaving={saveConsent.pending}
-                  precheck={
-                    <PrecheckBlock
-                      consent={draft.form.consent}
-                      state={precheck}
-                      applying={applyConditions.pending}
-                      onApply={(amount, term) => void applyConditions.run(amount, term)}
-                    />
-                  }
-                />
-              )}
+            <div ref={formRef}>
+              {/* key — новое тело шага появляется коротким fade; выходной анимации нет. */}
+              <div key={draft.step} className="stack client-form__stepBody">
+                {draft.step === 1 && <ParametersStep {...stepProps} />}
+                {draft.step === 2 && <CompanyStep {...stepProps} />}
+                {draft.step === 3 && <FinanceStep {...stepProps} />}
+                {draft.step === 4 && <DocumentsStep {...stepProps} />}
+                {draft.step === 5 && (
+                  <ReviewStep
+                    {...stepProps}
+                    goStep={goStep}
+                    onConsentChange={(consent) => void saveConsent.run(consent)}
+                    consentSaving={saveConsent.pending}
+                    precheck={
+                      <PrecheckBlock
+                        consent={draft.form.consent}
+                        state={precheck}
+                        applying={applyConditions.pending}
+                        onApply={(amount, term) => void applyConditions.run(amount, term)}
+                      />
+                    }
+                  />
+                )}
+              </div>
             </div>
+            {/* На телефоне сводка уходит под форму: компактная строка с теми же цифрами над кнопками. */}
+            {draft.step < 5 && quote.payment != null && (
+              <p className={`client-form__mobileQuote${quote.pending ? ' client-form__figure_pending' : ''}`} aria-hidden="true">
+                Платёж {quote.approx ? '≈ ' : ''}<b className="nowrap">{rub(quote.payment)}</b>/мес
+                {(draft.step === 1 || draft.step === 4) && quote.load != null && <> · нагрузка <b>{sharePercent(quote.load)}</b></>}
+              </p>
+            )}
+            {(footError || actionError) && (
+              <div className="client-form__footErrors u-enter">
+                {footError && <FieldError>{footError}</FieldError>}
+                {actionError && <FieldError>{actionError}</FieldError>}
+              </div>
+            )}
             <div className="footbar">
               {draft.step > 1 && (
                 <Button view="secondary" size={56} onClick={() => goStep(draft.step - 1)} disabled={busy}>
@@ -334,8 +382,6 @@ export function DraftEditor({ initial }: { initial: Application }) {
                 Сохранить черновик
               </Button>
               <span className="spacer" />
-              {footError && <FieldError>{footError}</FieldError>}
-              {actionError && <FieldError>{actionError}</FieldError>}
               {draft.step < 5 ? (
                 <Button view="accent" size={56} onClick={() => void next.run()} loading={next.pending} disabled={busy && !next.pending}>
                   {draft.maxStep >= formSteps.length ? 'К проверке' : 'Далее'}
@@ -351,7 +397,7 @@ export function DraftEditor({ initial }: { initial: Application }) {
             )}
           </Card>
         }
-        aside={<SummaryAside product={product} form={draft.form} documents={draft.documents} step={draft.step} whatIf={whatIf} />}
+        aside={<SummaryAside product={product} form={draft.form} documents={draft.documents} step={draft.step} whatIf={whatIf} quote={quote} />}
       />
     </Page>
   )
