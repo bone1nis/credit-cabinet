@@ -3,8 +3,8 @@ import { Button } from '@alfalab/core-components-button'
 import { CheckmarkMIcon } from '@alfalab/icons-glyph/CheckmarkMIcon'
 import { Typography } from '@alfalab/core-components-typography'
 import { Caption, Card, DefList, Money, SectionTitle } from '@/shared/ui'
-import { months, rub } from '@/shared/lib'
-import { categoryLabel, confirmationLabel, diagnosisCopy, fieldLabel } from '../../model/diagnosis-copy'
+import { months, rub, useMediaQuery } from '@/shared/lib'
+import { diagnosisCopy, fieldLabel } from '../../model/diagnosis-copy'
 import { compareColumns, coveragePercent, decisionMapMode, tradeoff, type CompareColumn, type DecisionMapMode } from '../../model/decision-map'
 import type { Application, NavigatorCandidate } from '../../model/types'
 import { coverageText, kindTitle, kopecks, percent } from '../../model/candidate-format'
@@ -112,6 +112,7 @@ export function DecisionMap({ application }: { application: Application }) {
   const navigator = application.navigator
   const [picked, setPicked] = useState<string | null>(() => (navigator?.response?.kind === 'select' ? navigator.response.candidateId : null))
   const uid = useId()
+  const narrow = useMediaQuery('(max-width: 720px)')
   if (!navigator || navigator.state !== 'current') return null
   const mode = decisionMapMode(navigator)
   const form = application.form
@@ -169,7 +170,6 @@ export function DecisionMap({ application }: { application: Application }) {
                     <Typography.Text view="primary-medium" weight="bold" tag="div">{copy.title}</Typography.Text>
                     <Typography.Text view="primary-small" tag="p">{o.message}</Typography.Text>
                     {o.fields.length > 0 && <div className="decision-map__muted">{o.confirmation === 'confirmed' ? 'Связано с данными' : 'Что уточнить'}: {o.fields.map(fieldLabel).join(', ')}</div>}
-                    <div className="decision-map__muted">{categoryLabel[o.category]} · {confirmationLabel[o.confirmation]}</div>
                     {/* При стоп-факторе советы по другим причинам (сумма, срок) выглядели бы путём к одобрению — их не показываем. */}
                     {(mode !== 'stop' || o.category === 'stop_factor') && (
                       <details className="decision-map__more">
@@ -198,7 +198,8 @@ export function DecisionMap({ application }: { application: Application }) {
                   return (
                     <li key={c.candidateId} className="decision-map__candidate" data-candidate={c.kind}
                       data-picked={open ? '' : undefined} data-dim={active && !open ? '' : undefined}>
-                      <div className="decision-map__candHead">
+                      {/* Строка варианта нажимается так же, как «Показать детали»; с клавиатуры — через кнопку ниже. */}
+                      <div className="decision-map__candHead" onClick={() => setPicked(open ? null : c.candidateId)}>
                         <span className="decision-map__radio" aria-hidden />
                         <div className="decision-map__candMain">
                           <Typography.Text view="primary-medium" weight="bold" tag="div">
@@ -218,13 +219,21 @@ export function DecisionMap({ application }: { application: Application }) {
                         onClick={() => setPicked(open ? null : c.candidateId)}>
                         {open ? 'Скрыть детали' : 'Показать детали'}
                       </Button>
-                      {open && <CandidateDetails id={detailsId} candidate={c} application={application} />}
+                      {open && <div className="decision-map__detailsWrap u-enter"><CandidateDetails id={detailsId} candidate={c} application={application} /></div>}
                     </li>
                   )
                 })}
               </ul>
-              <CompareTable columns={columns} />
-              <Caption><span className="decision-map__scrollHint">Таблицу можно прокрутить вбок.</span></Caption>
+              {/* На телефоне сравнение свёрнуто: варианты и их детали уже показывают главное. */}
+              {narrow ? (
+                <details className="decision-map__compare">
+                  <summary>Сравнить с запросом</summary>
+                  <CompareTable columns={columns} />
+                  <Caption><span className="decision-map__scrollHint">Таблицу можно прокрутить вбок.</span></Caption>
+                </details>
+              ) : (
+                <CompareTable columns={columns} />
+              )}
             </>
           ) : (
             <Typography.Text view="primary-medium" tag="p">

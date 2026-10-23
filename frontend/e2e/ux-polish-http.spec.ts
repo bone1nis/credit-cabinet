@@ -84,6 +84,8 @@ test('клиент: после принятия условий нет карты
 test('история: у каждого события заголовок и «дата · исполнитель», без цветных плашек; системные этапы клиенту — «Автоматически»', async ({ page }) => {
   const a = app('declined')
   await open(page, a, `/client/applications/${a.id}`)
+  // К7: история клиента свёрнута — раскрываем.
+  await page.getByText('История изменений', { exact: true }).click()
   const items = page.getByRole('region', { name: 'История заявки' }).getByRole('listitem')
   await expect(items.first()).toContainText('Отказ') // решение правил: заголовок — исход, исполнитель — «Автоматически»
   await expect(items.filter({ hasText: 'Автоматически' }).first()).toBeVisible()
@@ -198,4 +200,16 @@ test('К4: «Предложение принято» → «Подписать д
   await expect(page).not.toHaveURL(/sign=1/)
   await dialog.getByRole('button', { name: 'Отмена', exact: true }).click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
+})
+
+test('Б5: на узком экране «Решение по заявке» сразу после показателей, на десктопе — в правой колонке', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 900 })
+  const a = app('manual_review')
+  await open(page, a, `/bank/applications/${a.id}`)
+  const decision = page.getByRole('region', { name: 'Решение по заявке' })
+  const stages = page.getByRole('region', { name: 'Этапы рассмотрения' })
+  await expect(decision).toBeVisible()
+  expect((await decision.boundingBox())!.y).toBeLessThan((await stages.boundingBox())!.y)
+  await page.setViewportSize({ width: 1280, height: 900 })
+  await expect.poll(async () => (await decision.boundingBox())!.x).toBeGreaterThan((await stages.boundingBox())!.x + 100)
 })

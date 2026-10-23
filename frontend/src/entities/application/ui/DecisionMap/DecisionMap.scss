@@ -37,10 +37,15 @@
   border-top: 1px solid var(--color-light-border-primary);
   &:last-child { border-bottom: 1px solid var(--color-light-border-primary); }
 }
-.decision-map__candHead { display: flex; align-items: flex-start; gap: $space-sm; width: 100%; }
+.decision-map__candHead { display: flex; align-items: flex-start; gap: $space-sm; width: 100%; cursor: pointer; }
 .decision-map__radio {
   flex: none; width: 18px; height: 18px; margin-top: 3px; border-radius: $radius-round; box-shadow: inset 0 0 0 2px var(--color-light-border-secondary);
+  @include transition(box-shadow);
 }
+.decision-map__candHead:hover .decision-map__radio { box-shadow: inset 0 0 0 2px var(--color-light-accent-secondary); }
+.decision-map__detailsWrap { width: 100%; }
+.decision-map__compare > summary { cursor: pointer; padding: $space-xs 0; font-weight: 500; }
+.decision-map__compare[open] > summary { margin-bottom: $space-xs; }
 .decision-map__candidate[data-picked] .decision-map__radio { box-shadow: inset 0 0 0 5px var(--color-light-accent-secondary); }
 .decision-map__candMain { display: flex; flex-direction: column; gap: $space-2xs; flex: 1 1 auto; min-width: 0; }
 .decision-map__pay { display: flex; flex-direction: column; align-items: flex-end; flex: none; text-align: right; }

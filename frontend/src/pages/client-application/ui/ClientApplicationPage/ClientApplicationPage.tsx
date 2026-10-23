@@ -31,7 +31,10 @@ export function ClientApplicationPage() {
   const status = application?.status
   const previousStatus = useRef(status)
   useEffect(() => {
-    if (previousStatus.current && status && previousStatus.current !== status) window.scrollTo({ top: 0 })
+    if (previousStatus.current && status && previousStatus.current !== status) {
+      const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
+      window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' })
+    }
     previousStatus.current = status
   }, [status])
 
@@ -79,6 +82,8 @@ export function ClientApplicationPage() {
         badge={<StatusBadge status={application.status} />}
         subtitle={`${product.name} · ${amount ? rub(amount) : '—'} на ${term ? months(term) : '—'}${application.submittedAt ? ` · подана ${dateTime(application.submittedAt)}` : ''}`}
       />
+      {/* Переход скелетон → содержимое: один короткий fade при первом показе. */}
+      <div className="u-enter">
       <Columns
         main={
           <>
@@ -136,13 +141,17 @@ export function ClientApplicationPage() {
                 <AttachmentList documents={application.documents} />
               </Card>
             )}
+            {/* Этапы рассмотрения уже показывают ход заявки — подробный журнал свёрнут. */}
             <Card aria-label="История заявки">
-              <SectionTitle>История</SectionTitle>
-              <HistoryList entries={application.history} audience="client" />
+              <details className="client-application__history">
+                <summary><SectionTitle>История изменений</SectionTitle></summary>
+                <HistoryList entries={application.history} audience="client" />
+              </details>
             </Card>
           </>
         }
       />
+      </div>
     </Page>
   )
 }

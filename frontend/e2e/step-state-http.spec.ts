@@ -46,6 +46,8 @@ test('история заявки у клиента не показывает т
     return route.fulfill({ json: [app] })
   })
   await page.goto(`/client/applications/${base.id}`)
+  // К7: история клиента свёрнута — раскрываем.
+  await page.getByText('История изменений', { exact: true }).click()
   const history = page.getByRole('region', { name: 'История заявки' })
   await expect(history.getByText('Заявка отправлена в банк')).toBeVisible()
   await expect(history.getByText(/stub-rules|заглушка|Система/)).toHaveCount(0)

@@ -293,3 +293,25 @@ test('телефон 390: сравнение прокручивается вну
   const box = await page.locator('[data-candidate="longer_term"]').getByRole('region', { name: 'Детали выбранного варианта' }).boundingBox()
   expect(box!.x + box!.width).toBeLessThanOrEqual(390)
 })
+
+test('К5: нажатие по строке варианта раскрывает детали, как «Показать детали»', async ({ page }) => {
+  await open(page, app(nav([candidate('lower_amount', { amount: 2900000, term: 36 }), candidate('longer_term')])))
+  const card = page.locator('[data-candidate="longer_term"]')
+  await card.locator('.decision-map__candHead').click()
+  await expect(card.getByRole('region', { name: 'Детали выбранного варианта' })).toBeVisible()
+  await expect(card.getByRole('button', { name: 'Скрыть детали' })).toHaveAttribute('aria-expanded', 'true')
+  await card.locator('.decision-map__candHead').click()
+  await expect(card.getByRole('region', { name: 'Детали выбранного варианта' })).toHaveCount(0)
+})
+
+test('К5: на телефоне сравнение свёрнуто в «Сравнить с запросом», на десктопе — открыто', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 900 })
+  await open(page, app(nav([candidate('lower_amount', { amount: 2900000, term: 36 }), candidate('longer_term')])))
+  const compare = page.getByRole('region', { name: 'Сравнение с исходным запросом' })
+  await expect(compare).toBeHidden()
+  await page.getByText('Сравнить с запросом', { exact: true }).click()
+  await expect(compare).toBeVisible()
+  await page.setViewportSize({ width: 1280, height: 900 })
+  await expect(page.getByText('Сравнить с запросом', { exact: true })).toHaveCount(0)
+  await expect(compare).toBeVisible()
+})

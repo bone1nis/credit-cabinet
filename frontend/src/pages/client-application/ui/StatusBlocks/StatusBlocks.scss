@@ -7,3 +7,12 @@
 .client-application__compareCard { padding: $space-lg; border-radius: $radius-sm; box-shadow: inset 0 0 0 1px var(--color-light-border-primary); display: flex; flex-direction: column; gap: $space-sm; }
 .client-application__compareNew { box-shadow: inset 0 0 0 2px var(--color-light-accent-secondary); }
 .client-application__compareBig { @include text($text-xl); font-weight: 700; }
+
+// Блок статуса: зазор по шкале (вместо inline gap: 20); новый статус появляется коротко.
+.client-application__block { gap: $space-lg; @include enter; }
+.client-application__history > summary {
+  display: flex; align-items: center; justify-content: space-between; cursor: pointer; list-style: none;
+  &::-webkit-details-marker { display: none; }
+  &::after { content: '▾'; color: var(--cabinet-text-secondary); @include transition(transform); }
+}
+.client-application__history[open] > summary { margin-bottom: $space-md; &::after { transform: rotate(180deg); } }
