@@ -9,14 +9,20 @@
   @include below($bp-mobile) { padding-left: $space-md; padding-right: $space-md; gap: 0 $space-md; }
 }
 .app-shell__brand {
-  padding: $space-lg 0; color: inherit; text-decoration: none;
+  padding: $space-lg 0; color: inherit; text-decoration: none; @include transition(opacity);
   @include below($bp-mobile) { padding: $space-md 0; }
   cursor: pointer;
   &:hover { opacity: 0.8; }
   &:focus-visible { outline: 2px solid var(--color-light-accent-secondary); outline-offset: 2px; border-radius: $radius-xs; }
 }
-.app-shell__nav { flex: 1 1 auto; }
+.app-shell__spacer { flex: 1 1 auto; }
 .app-shell__who {
   display: flex; flex-direction: column; align-items: flex-end; text-align: right; padding: $space-xs 0;
-  @include below($bp-mobile) { align-items: flex-start; text-align: left; flex-basis: 100%; padding: $space-xs 0 $space-sm; }
+  // Телефон: «кто вошёл» одной строкой, длинное — с многоточием.
+  @include below($bp-mobile) {
+    flex-direction: row; gap: $space-xs; align-items: baseline; text-align: left; flex-basis: 100%; min-width: 0; padding: 0 0 $space-sm;
+    > * { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    > :first-child { flex: none; max-width: 60%; }
+    > :last-child { min-width: 0; }
+  }
 }

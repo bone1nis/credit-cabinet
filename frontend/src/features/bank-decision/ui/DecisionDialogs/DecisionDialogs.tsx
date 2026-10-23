@@ -94,8 +94,7 @@ function Shell({
       <Modal.Content>
         <form
           ref={formRef}
-          className="stack"
-          style={{ gap: 20 }}
+          className="stack decision__dialogForm"
           noValidate
           onSubmit={(e) => {
             e.preventDefault()

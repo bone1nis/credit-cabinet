@@ -31,7 +31,7 @@ export function ClientAcceptedPage() {
 
   return (
     <Page>
-      <Card className="client-application__accepted" style={{ gap: 20 }}>
+      <Card className="client-application__accepted">
         <div className="client-application__acceptedIcon" aria-hidden>
           <CheckmarkMIcon />
         </div>

@@ -25,7 +25,7 @@
 .layout__card {
   background: var(--color-light-base-bg-primary);
   border-radius: $radius-md;
-  padding: $space-xl 28px;
+  padding: $space-xl;
   display: flex; flex-direction: column; gap: $space-md;
   @include below($bp-mobile) { padding: $space-lg $space-md; }
   > * { @extend %shrinkable; }
