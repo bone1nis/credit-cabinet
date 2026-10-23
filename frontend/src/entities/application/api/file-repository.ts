@@ -26,7 +26,7 @@ export const httpFileRepository: FileRepository = {
     return request<Attachment>('/files', { method: 'POST', body })
   },
   async download(attachment) {
-    if (attachment.demo) throw new Error('Это демонстрационное имя документа: содержимое не загружалось.')
+    if (attachment.demo) throw new Error('Файл недоступен для скачивания.')
     const { url } = await request<{ url: string }>(`/files/${encodeURIComponent(attachment.id)}/download-url`)
     window.open(url, '_blank', 'noopener')
   },

@@ -29,7 +29,33 @@ async function open(page: Page, application: Application, path: string) {
   await page.goto(path)
 }
 
-const noise = /имитац|демонстрац|заглушк|stub-rules|аннуитет|\(демо\)|демо-запись/i
+const noise = /имитац|демонстрац|заглушк|stub-rules|аннуитет|\(демо\)|демо-запись|сервер|синтетическ/i
+
+test('клиент: «(имитация)» из истории backend не показывается, у сотрудника запись как есть', async ({ page }) => {
+  const signed = { at, actor: 'Клиент', from: 'signing' as const, to: 'issued' as const, text: 'Договор подписан (имитация), деньги зачислены на счёт (имитация)' }
+  const a = app('issued', { offer, history: [...history('signing', 'Клиент принял условия', 'Клиент'), signed] })
+  await open(page, a, `/client/applications/${a.id}`)
+  await expect(page.locator('main')).toContainText('Договор подписан, деньги зачислены на счёт')
+  await expect(page.locator('main')).not.toContainText(noise)
+  await page.goto(`/bank/applications/${a.id}`)
+  await expect(page.getByText('Договор подписан (имитация)', { exact: false }).first()).toBeVisible()
+})
+
+test('выбор продукта: примечание каталога «Условия демонстрационные…» не выводится, одна строка под сеткой', async ({ page }) => {
+  await page.route('**/api/products', route => route.fulfill({ json: catalogFixture.map(p => ({ ...p, note: 'Условия демонстрационные: итоговые условия определяет банк.' })) }))
+  const a = app('manual_review')
+  await open(page, a, '/client/new')
+  await expect(page.getByRole('radiogroup', { name: 'Продукт' })).toBeVisible()
+  await expect(page.locator('main')).not.toContainText(noise)
+  await expect(page.getByText('Ставки для расчёта; итоговые условия — после проверки.')).toBeVisible()
+})
+
+test('сотрудник: очередь и карточка без «данные синтетические» и «ставка демонстрационная»', async ({ page }) => {
+  const a = app('manual_review')
+  await open(page, a, '/bank')
+  await expect(page.getByRole('heading', { name: 'Очередь заявок' })).toBeVisible()
+  await expect(page.locator('main')).not.toContainText(/синтетическ|демонстрац/i)
+})
 
 for (const [name, status, extra] of [
   ['на подписании', 'signing', { offer }],

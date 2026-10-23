@@ -22,7 +22,8 @@ import {
 } from '@/entities/application'
 import { DocumentSlot } from '@/features/document-upload'
 import { OfferResponse } from '@/features/offer-response'
-import { dateLong, dateTime, months, percent, rub, useOperation } from '@/shared/lib'
+import { dateLong, dateTime, months, percent, rub, sharePercent, useOperation } from '@/shared/lib'
+import { offerChanges } from '../../model/offer-changes'
 import { Caption, Card, DefList, Eyebrow, FieldError, Money, Note, SectionTitle, SubTitle, useLinkProps, useToast } from '@/shared/ui'
 import './StatusBlocks.scss'
 
@@ -124,13 +125,18 @@ export function OfferBlock({ application, onAccepted }: { application: Applicati
   const product = products[application.product]
   const form = application.form
   const approved = application.status === 'approved'
-  const requestedPay = requestedPayment(form, application.product, applicationRate(application, false))
-  const offerPay = annuityPayment(offer.amount, offer.term, applicationRate(application))
+  // Каждый платёж — по своей ставке: запрос — по ставке заявки, предложение — по ставке оффера; пункты ниже называют обе.
+  const requestedRate = applicationRate(application, false)
+  const offerRate = applicationRate(application)
+  const requestedPay = requestedPayment(form, application.product, requestedRate)
+  const offerPay = annuityPayment(offer.amount, offer.term, offerRate)
   const requestedLoad = debtLoad(requestedPay, form)
   const offerLoad = debtLoad(offerPay, form)
-  const diffPay = requestedPay - offerPay
+  const diffPay = Math.round(requestedPay) - Math.round(offerPay)
   const diffTerm = offer.term - (form.term ?? 0)
   const diffAmount = (form.amount ?? 0) - offer.amount
+  // Только ненулевые различия: «меньше на 0 ₽» и «срок длиннее на 0 месяцев» не показываем.
+  const changes = offerChanges({ diffPay, diffTerm, diffAmount, requestedRate, offerRate })
 
   return (
     <Card style={{ gap: 20 }}>
@@ -176,7 +182,7 @@ export function OfferBlock({ application, onAccepted }: { application: Applicati
             <b>{offerReasons[offer.reason]}.</b>{' '}
             {offer.reason === 'history'
               ? 'У компании пока немного погашенных кредитов, поэтому банк начинает с меньшей суммы.'
-              : `Платежи по запрошенной сумме вместе с действующим кредитом заняли бы ${percent(requestedLoad)} денег, которые остаются у компании после расходов. По предложенным условиям — ${percent(offerLoad)}. Банк ориентируется на нагрузку до ${Math.round(debtLoadLimit * 100)}% (ориентир демонстрационный).`}
+              : `Платежи по запрошенной сумме вместе с действующим кредитом заняли бы ${percent(requestedLoad)} денег, которые остаются у компании после расходов. По предложенным условиям — ${percent(offerLoad)}. Банк ориентируется на нагрузку до ${sharePercent(debtLoadLimit)}.`}
           </Typography.Text>
         </div>
       )}
@@ -189,12 +195,7 @@ export function OfferBlock({ application, onAccepted }: { application: Applicati
         <div>
           <SubTitle>Что это значит для вас</SubTitle>
           <ul className="ul mt8">
-            <li>
-              {diffPay > 0 ? `Платёж ниже на ${rub(diffPay)} в месяц` : `Платёж выше на ${rub(-diffPay)} в месяц`}
-              {diffTerm > 0 ? `, срок длиннее на ${months(diffTerm)}.` : '.'}
-            </li>
-            <li>Сумма меньше на {rub(diffAmount)} — эту часть нужно будет оплатить из собственных средств.</li>
-            <li>Ставка в расчёте та же — {Math.round(product.rate * 100)}% годовых.</li>
+            {changes.map((line) => <li key={line}>{line}</li>)}
           </ul>
         </div>
       )}

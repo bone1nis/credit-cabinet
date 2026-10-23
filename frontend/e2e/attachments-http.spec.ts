@@ -27,7 +27,7 @@ test('B09: клиент видит документы отправленной �
   await page.goto(`/client/applications/${application.id}`)
   const docs = page.getByRole('region', { name: 'Документы заявки' })
   await expect(docs.getByText('statement.pdf')).toBeVisible()
-  await expect(docs.getByText(/демонстрационное имя, файл не загружался/)).toBeVisible()
+  await expect(docs.getByText(/файл недоступен для скачивания/)).toBeVisible()
   await expect(docs.getByRole('button', { name: /Скачать/ })).toHaveCount(1)
   const popup = page.waitForEvent('popup')
   await docs.getByRole('button', { name: 'Скачать: statement.pdf' }).click()

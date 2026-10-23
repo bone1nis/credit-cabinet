@@ -11,6 +11,7 @@ import {
   isInProgress,
   needsClientAction,
   products,
+  formSteps,
   stepProgress,
   useApplications,
   type Application,
@@ -41,8 +42,9 @@ const actionLabel: Partial<Record<Application['status'], string>> = {
 const note = (a: Application): string | null => {
   switch (a.status) {
     case 'draft':
-      // По фактическим данным, а не по тому, какие шаги открывались; пятый шаг — проверка и согласие.
-      return `Заполнено шагов: ${[1, 2, 3, 4].filter((n) => stepProgress(n, a.product, a.form, a.documents) === 'complete').length} из 4`
+      // По фактическим данным, а не по тому, какие шаги открывались; пятый шаг — проверка и согласие, он остаётся всегда.
+      return `Осталось: ${[...formSteps.slice(0, 4).filter((_, i) => stepProgress(i + 1, a.product, a.form, a.documents) !== 'complete'), formSteps[4]]
+        .map((title) => title.toLowerCase()).join(', ')}`
     case 'need_docs':
       return 'Банк запросил документы'
     case 'counter_offer':
@@ -66,8 +68,10 @@ const note = (a: Application): string | null => {
   }
 }
 
+const sameDay = (iso: string) => new Date(iso).toDateString() === new Date().toDateString()
+
 function dateLine(a: Application) {
-  if (a.status === 'draft') return `черновик сохранён в ${time(a.updatedAt)}`
+  if (a.status === 'draft') return `черновик сохранён ${sameDay(a.updatedAt) ? `в ${time(a.updatedAt)}` : dateTime(a.updatedAt)}`
   if (a.status === 'issued') return `выдан ${dateShort(a.submittedAt ?? a.createdAt)}`
   if (a.status === 'closed' || a.status === 'declined') return `закрыта ${dateShort(a.updatedAt)}`
   return `подана ${dateTime(a.submittedAt ?? a.createdAt)}`

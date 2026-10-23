@@ -68,7 +68,7 @@ export function BankQueuePage() {
 
   return (
     <Page>
-      <PageHead title="Очередь заявок" subtitle={`Требуют решения: ${manualCount} · данные синтетические`} />
+      <PageHead title="Очередь заявок" subtitle={`Требуют решения: ${manualCount}`} />
 
       {status === 'error' && (
         <Plate view="negative" rounded title="Не удалось загрузить очередь" buttons={[<Button key="r" view="primary" size={40} onClick={() => void reload()}>Повторить</Button>]}>

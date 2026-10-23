@@ -4,7 +4,7 @@ import { Button } from '@alfalab/core-components-button'
 import { Typography } from '@alfalab/core-components-typography'
 import { CheckmarkMIcon } from '@alfalab/icons-glyph/CheckmarkMIcon'
 import { annuityPayment, applicationRate, useApplication } from '@/entities/application'
-import { dateTime, months, rub } from '@/shared/lib'
+import { dateTime, months, ratePercent, rub } from '@/shared/lib'
 import { Card, DefList, Money, Note, Page, SectionTitle, useLinkProps } from '@/shared/ui'
 import './ClientAcceptedPage.scss'
 
@@ -50,7 +50,7 @@ export function ClientAcceptedPage() {
               { label: 'Сумма', value: <Money>{rub(offer.amount)}</Money> },
               { label: 'Срок', value: months(offer.term) },
               { label: 'Платёж в месяц', value: <Money>≈ {rub(payment)}</Money> },
-              { label: 'Ставка для расчёта', value: `${Math.round(rate * 100)}% годовых` },
+              { label: 'Ставка для расчёта', value: `${ratePercent(rate)} годовых` },
             ]}
           />
         </Note>

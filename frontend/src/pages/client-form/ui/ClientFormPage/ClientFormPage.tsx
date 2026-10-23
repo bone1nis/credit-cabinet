@@ -81,7 +81,7 @@ export function ClientFormPage() {
           ),
         ]}
       >
-        {prefillFailed ? listError : notFound ? 'Возможно, данные демонстрации были сброшены. Начните новую заявку из списка.' : error}
+        {prefillFailed ? listError : notFound ? 'Проверьте ссылку или вернитесь к списку.' : error}
       </Plate>
     </Page>
   )

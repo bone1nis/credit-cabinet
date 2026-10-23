@@ -56,7 +56,7 @@ export function BankApplicationPage() {
               ),
             ]}
           >
-            {notFound ? 'Такой заявки нет — возможно, данные демонстрации были сброшены.' : error}
+            {notFound ? 'Такой заявки нет. Проверьте ссылку или вернитесь к списку.' : error}
           </Plate>
         )}
       </Page>

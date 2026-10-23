@@ -2,7 +2,7 @@ import { catalogFixture, policyFixture } from './fixtures/catalog'
 import { responsiveApplication } from './fixtures/responsive-cabinet'
 import { expect, test } from '@playwright/test'
 
-// B03: «Заполнено шагов» считается по данным, а не по тому, какие шаги открывались.
+// B03/Г1: «Осталось» считается по данным, а не по тому, какие шаги открывались; проверка (шаг 5 из 5) остаётся всегда.
 test('B03: в списке заявок черновик показывает фактически заполненные шаги', async ({ page }) => {
   const draft = { ...responsiveApplication(), maxStep: 5, step: 5, documents: {} }
   await page.route(/^http:\/\/localhost:\d+\/api\//, async route => {
@@ -15,5 +15,7 @@ test('B03: в списке заявок черновик показывает ф
   })
   await page.goto('/client')
   // параметры, компания (registry), финансы заполнены; обязательные документы не загружены; пятый шаг посещён
-  await expect(page.getByText('Заполнено шагов: 3 из 4')).toBeVisible()
+  await expect(page.getByText('Осталось: документы, проверка')).toBeVisible()
+  // Г2: черновик сохранён не сегодня — с датой.
+  await expect(page.getByText(/черновик сохранён \d{2}\.\d{2}\.\d{4}, \d{2}:\d{2}/)).toBeVisible()
 })

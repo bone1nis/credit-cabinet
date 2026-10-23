@@ -368,7 +368,7 @@ export function ApproveDialog(props: DialogProps) {
     >
       {draft && <DraftNotice draft={draft} />}
       <Note variant="calc">
-        {rub(form.amount ?? 0)} на {months(form.term ?? 0)}, платёж ≈ <b className="nowrap">{rub(payment)}</b> в месяц (ставка демонстрационная).
+        {rub(form.amount ?? 0)} на {months(form.term ?? 0)}, платёж ≈ <b className="nowrap">{rub(payment)}</b> в месяц.
       </Note>
       <CommentField
         label="Комментарий для клиента"

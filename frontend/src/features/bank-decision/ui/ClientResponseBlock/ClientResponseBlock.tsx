@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Button } from '@alfalab/core-components-button'
 import { Typography } from '@alfalab/core-components-typography'
 import { notSuitableReasons, type Application } from '@/entities/application'
-import { months, rub } from '@/shared/lib'
+import { months, ratePercent, rub } from '@/shared/lib'
 import { Caption, Card } from '@/shared/ui'
 import { CounterOfferDialog } from '../DecisionDialogs'
 import './ClientResponseBlock.scss'
@@ -33,7 +33,7 @@ export function ClientResponseBlock({ application, onRefresh }: { application: A
           {response.kind === 'select' ? (
             <>
               <div className="client-response__big nowrap">{rub(response.amount ?? 0)} на {months(response.term ?? 0)}</div>
-              {candidate && <div>Платёж ≈ {rub(Math.round(candidate.regularPayment))} в месяц · ставка {Math.round(candidate.annualRate * 1000) / 10}% · переплата {rub(Math.round(candidate.interestTotal))}</div>}
+              {candidate && <div>Платёж ≈ {rub(Math.round(candidate.regularPayment))} в месяц · ставка {ratePercent(candidate.annualRate)} · переплата {rub(Math.round(candidate.interestTotal))}</div>}
             </>
           ) : (
             <div className="client-response__big">{notSuitableReasons[response.reason ?? 'other']}</div>
@@ -46,7 +46,7 @@ export function ClientResponseBlock({ application, onRefresh }: { application: A
       </div>
       <Caption>
         {response.kind === 'select'
-          ? 'Это запрос рассмотрения, а не принятие предложения. Условия формируете вы, сервер перепроверит их по правилам банка.'
+          ? 'Это запрос рассмотрения, а не принятие предложения. Условия формируете вы, система перепроверит их по правилам банка.'
           : 'Условия не подставляются: ни один из проверенных вариантов клиенту не подошёл. Решение и комментарий — за вами.'}
       </Caption>
       {open && <CounterOfferDialog application={application} draft={application.aiDraft ?? null} onClose={() => setOpen(false)} onRefresh={onRefresh} />}

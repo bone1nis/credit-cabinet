@@ -29,6 +29,14 @@ export const months = (n: number) => `${n}${NBSP}${plural(n, 'месяц', 'ме
 export const percent = (value: number | null) =>
   value === null || !Number.isFinite(value) ? '—' : `${Math.round(value * 100)}%`
 
+/** Ставка: доля → «20,5%», до двух знаков. Один формат на всех экранах. */
+export const ratePercent = (value: number) =>
+  `${new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 2 }).format(value * 100)}%`
+
+/** Доля с одним знаком (нагрузка, порог): 0.467 → «46,7%». */
+export const sharePercent = (value: number) =>
+  `${new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 1 }).format(value * 100)}%`
+
 const pad = (n: number) => String(n).padStart(2, '0')
 
 /** 20.10.2026, 11:12 — в часовом поясе браузера. */

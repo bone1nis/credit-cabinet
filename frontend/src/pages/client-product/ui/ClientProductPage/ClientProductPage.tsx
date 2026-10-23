@@ -17,7 +17,7 @@ import {
   useApplication,
   type ProductId,
 } from '@/entities/application'
-import { useOperation } from '@/shared/lib'
+import { ratePercent, useOperation } from '@/shared/lib'
 import { Card, FieldError, Hint, Note, Page, PageHead, SubTitle, useLinkProps } from '@/shared/ui'
 import './ClientProductPage.scss'
 
@@ -111,7 +111,7 @@ export function ClientProductPage() {
             {hint && (
               <Note>
                 <b>Подходит: {products[hint.productCode].name}.</b> {hint.reason}.{' '}
-                {hint.source === 'stub' ? 'Подсказка по ключевым словам (демонстрация), не оценка заявки.' : 'Это подсказка, не одобрение.'}
+                Это подсказка, не одобрение.
               </Note>
             )}
             {hintMiss && <Hint>Не удалось определить продукт по описанию — выберите ниже вручную.</Hint>}
@@ -161,7 +161,7 @@ export function ClientProductPage() {
                 {[
                   ['Сумма', p.amountText],
                   ['Срок', p.termText],
-                  ['Ставка для расчёта', `${Math.round(p.rate * 100)}% годовых`],
+                  ['Ставка для расчёта', `${ratePercent(p.rate)} годовых`],
                   ['Документы', p.docsText],
                 ].map(([k, v]) => (
                   <div key={k}>
@@ -170,7 +170,6 @@ export function ClientProductPage() {
                   </div>
                 ))}
               </dl>
-              <Hint>{p.note}</Hint>
               <span className={isSelected ? `client-product__pick client-product__pickOn` : 'client-product__pick'} aria-hidden>
                 {isSelected ? 'Выбрано' : 'Выбрать'}
               </span>
@@ -179,6 +178,7 @@ export function ClientProductPage() {
         })}
       </div>
 
+      <Hint>Ставки для расчёта; итоговые условия — после проверки.</Hint>
       {showError && <FieldError>Выберите продукт, чтобы продолжить</FieldError>}
       <FieldError>{change.error ?? undefined}</FieldError>
       <div className={`row-wrap client-product__actions`}>
