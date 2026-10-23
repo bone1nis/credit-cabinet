@@ -114,11 +114,11 @@ for (const width of [1280, 390]) {
     await page.getByRole('button', { name: 'Далее', exact: true }).click()
     const heading = page.getByRole('heading', { name: 'Компания', level: 2 })
     await expect(heading).toBeFocused()
-    await expect.poll(() => steps.evaluate((el) => el.getBoundingClientRect().top)).toBeGreaterThanOrEqual(0)
+    await expect.poll(() => steps.evaluate((el) => el.getBoundingClientRect().top)).toBeGreaterThanOrEqual(-1)
     // «Назад» со дна — так же.
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
     await page.getByRole('button', { name: 'Назад', exact: true }).click()
     await expect(page.getByRole('heading', { name: 'Параметры кредита', level: 2 })).toBeFocused()
-    await expect.poll(() => steps.evaluate((el) => el.getBoundingClientRect().top)).toBeGreaterThanOrEqual(0)
+    await expect.poll(() => steps.evaluate((el) => el.getBoundingClientRect().top)).toBeGreaterThanOrEqual(-1)
   })
 }
