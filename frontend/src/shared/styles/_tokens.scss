@@ -1,4 +1,6 @@
 @use 'sass:list';
+@use 'sass:map';
+@use 'sass:meta';
 // Дизайн-токены кабинета. Цвета и типографику Core DS подключает app/styles/index.css (CSS-переменные --color-*, --gap-*);
 // здесь — шкалы, которых в Core нет: отступы, радиусы, размеры текста, брейкпоинты. Системный шрифт.
 
@@ -32,6 +34,12 @@ $bp-steps: 1023px;
 
 $content-max: 1280px;
 
+// Движение: короткие переходы без задержки данных; при prefers-reduced-motion отключаются.
+$motion-fast: 120ms; // цвет, рамка, наведение
+$motion-base: 200ms; // появление блока, смена шага
+$motion-slow: 280ms; // линия прогресса
+$ease-out: cubic-bezier(0.2, 0, 0, 1);
+
 @mixin text($scale) {
   font-size: list.nth($scale, 1);
   line-height: list.nth($scale, 2);
@@ -47,6 +55,23 @@ $content-max: 1280px;
   @media (prefers-reduced-motion: reduce) {
     @content;
   }
+}
+
+// Появление блока: только opacity и transform, без выходной анимации.
+// Ключевые кадры cabinet-enter объявлены один раз в app/styles/_utilities.scss.
+@mixin enter($dy: 4px, $duration: $motion-base) {
+  --cabinet-enter-dy: #{$dy};
+  animation: cabinet-enter $duration $ease-out both;
+  @include reduced-motion { animation: none; }
+}
+
+// transition(background-color, color) или transition(background-color, $duration: $motion-slow).
+@mixin transition($props...) {
+  $duration: map.get(meta.keywords($props), 'duration') or $motion-fast;
+  $list: ();
+  @each $prop in $props { $list: list.append($list, $prop $duration $ease-out, comma); }
+  transition: $list;
+  @include reduced-motion { transition: none; }
 }
 
 @mixin visually-hidden {

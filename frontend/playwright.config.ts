@@ -3,7 +3,8 @@ import { defineConfig } from '@playwright/test'
 const PORT = 5189
 export default defineConfig({
   testDir: 'e2e', fullyParallel: false, workers: 1, reporter: 'list',
-  use: { baseURL: `http://localhost:${PORT}`, locale: 'ru-RU', trace: 'retain-on-failure' },
+  // Без движения по умолчанию: axe и ожидания не попадают на середину анимации. Анимации проверяет motion-http.spec.ts.
+  use: { baseURL: `http://localhost:${PORT}`, locale: 'ru-RU', trace: 'retain-on-failure', contextOptions: { reducedMotion: 'reduce' } },
   projects: [{ name: 'http', testMatch: '**/*http.spec.ts' }],
   webServer: {
     command: `pnpm exec vite --port ${PORT} --strictPort`,
