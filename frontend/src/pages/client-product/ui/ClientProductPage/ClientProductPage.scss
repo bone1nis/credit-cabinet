@@ -8,7 +8,10 @@
 }
 .client-product__card {
   display: flex; flex-direction: column; gap: $space-md; padding: $space-xl; border-radius: $radius-md;
-  background: var(--color-light-base-bg-primary); box-shadow: inset 0 0 0 1px var(--color-light-border-primary); cursor: pointer;
+  background: var(--color-light-base-bg-primary); cursor: pointer;
+  // Рамка — только у выбранной карточки и при наведении (вся карточка — область выбора, клавиатура — через Radio).
+  box-shadow: inset 0 0 0 1px transparent;
+  @include transition(box-shadow);
   &:hover { box-shadow: inset 0 0 0 1px var(--color-light-border-secondary); }
 }
 .client-product__selected, .client-product__selected:hover { box-shadow: inset 0 0 0 2px var(--color-light-accent-secondary); }
@@ -20,9 +23,11 @@
   dt { color: var(--cabinet-text-secondary); }
   dd { margin: 0; font-weight: 500; text-align: right; }
 }
-.client-product__pick {
-  align-self: flex-start; display: inline-flex; align-items: center; height: 40px; padding: 0 $space-md; border-radius: 10px;
-  background: var(--color-light-neutral-translucent-300); font-size: $font-size-sm; font-weight: 500;
-}
-.client-product__pickOn { background: var(--color-light-accent-secondary); color: #fff; }
 .client-product__actions { margin-top: $space-xl; }
+@include below($bp-mobile) {
+  .client-product__actions_sticky {
+    position: sticky; bottom: 0; z-index: 1; margin: $space-xl (-$space-md) 0; padding: $space-sm $space-md;
+    background: var(--color-light-base-bg-secondary); box-shadow: 0 -1px 0 var(--color-light-border-primary);
+    > button { width: 100%; }
+  }
+}

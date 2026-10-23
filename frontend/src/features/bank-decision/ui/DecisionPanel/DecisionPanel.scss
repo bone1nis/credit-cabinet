@@ -1,6 +1,7 @@
 @use 'tokens' as *;
 
-.decision__pair {
-  display: flex; gap: $space-xs;
-  > * { flex: 1 1 0; }
+// Четыре исхода — одинаковые кнопки сеткой 2×2; длинная подпись переносится, а не обрезается.
+.decision__grid {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: $space-xs;
+  > * { white-space: normal; line-height: 20px; }
 }

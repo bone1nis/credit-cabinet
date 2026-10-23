@@ -57,16 +57,20 @@ export function ClientAcceptedPage() {
         <div>
           <SectionTitle>Что дальше</SectionTitle>
           <ol className="ul mt16">
-            <li>Откройте карточку заявки и нажмите «Подписать договор».</li>
+            <li>Нажмите «Подписать договор» — откроется окно подписания.</li>
             <li>Сверьте сумму и срок, затем подтвердите подписание.</li>
             <li>Заявка перейдёт в статус «Выдано», а результат сохранится в истории.</li>
           </ol>
         </div>
         <div className="row-wrap">
-          <Button view="primary" size={56} {...link(`/client/applications/${application.id}`)}>
+          {/* Главное действие — подписание: карточка заявки открывается сразу с окном подписи (?sign=1). */}
+          <Button view="accent" size={56} {...link(`/client/applications/${application.id}?sign=1`)}>
+            Подписать договор
+          </Button>
+          <Button view="secondary" size={56} {...link(`/client/applications/${application.id}`)}>
             Перейти к заявке
           </Button>
-          <Button view="secondary" size={56} {...link('/client')}>
+          <Button view="text" size={56} {...link('/client')}>
             Все заявки
           </Button>
         </div>

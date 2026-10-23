@@ -85,8 +85,8 @@ export function ClientProductPage() {
       {!draftId && (
         <Card className="client-product__hint">
           <div>
-            <SubTitle>На что нужны деньги? (необязательно)</SubTitle>
-            <Hint>Подскажем подходящий продукт и перенесём описание в заявку. Выбор остаётся за вами.</Hint>
+            <SubTitle>Не знаете, какой кредит подходит?</SubTitle>
+            <Hint>Необязательно: подскажем продукт по описанию и перенесём его в заявку. Выбор остаётся за вами.</Hint>
           </div>
           <div className="row-wrap">
             <div className="client-product__hintInput">
@@ -170,9 +170,6 @@ export function ClientProductPage() {
                   </div>
                 ))}
               </dl>
-              <span className={isSelected ? `client-product__pick client-product__pickOn` : 'client-product__pick'} aria-hidden>
-                {isSelected ? 'Выбрано' : 'Выбрать'}
-              </span>
             </div>
           )
         })}
@@ -181,7 +178,8 @@ export function ClientProductPage() {
       <Hint>Ставки для расчёта; итоговые условия — после проверки.</Hint>
       {showError && <FieldError>Выберите продукт, чтобы продолжить</FieldError>}
       <FieldError>{change.error ?? undefined}</FieldError>
-      <div className={`row-wrap client-product__actions`}>
+      {/* На телефоне после выбора «Продолжить» закреплена внизу экрана. */}
+      <div className={selected ? 'row-wrap client-product__actions client-product__actions_sticky' : 'row-wrap client-product__actions'}>
         <Button view="accent" size={56} loading={change.pending} onClick={next}>
           Продолжить
         </Button>

@@ -1,4 +1,5 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
+import { useSearchParams } from 'react-router'
 import { Button } from '@alfalab/core-components-button'
 import { Modal } from '@alfalab/core-components-modal'
 import { Plate } from '@alfalab/core-components-plate'
@@ -205,7 +206,17 @@ export function OfferBlock({ application, onAccepted }: { application: Applicati
 }
 
 export function SigningBlock({ application }: { application: Application }) {
-  const [open, setOpen] = useState(false)
+  // «Подписать договор» с экрана «Предложение принято» ведёт сюда с ?sign=1: окно открыто сразу, параметр убирается из адреса.
+  const [params, setParams] = useSearchParams()
+  const [open, setOpen] = useState(() => params.get('sign') === '1')
+  useEffect(() => {
+    if (!params.has('sign')) return
+    setParams((previous) => {
+      const next = new URLSearchParams(previous)
+      next.delete('sign')
+      return next
+    }, { replace: true })
+  }, [params, setParams])
   const sign = useOperation(async (operationId) => {
     await applicationCommands.sign(application.id, { expectedVersion: application.version, operationId })
     setOpen(false)

@@ -185,3 +185,17 @@ for (const [name, path] of [['клиент', (id: string) => `/client/applicatio
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1)
   })
 }
+
+test('К4: «Предложение принято» → «Подписать договор» сразу открывает окно подписи на карточке', async ({ page }) => {
+  const a = app('signing', { offer })
+  await open(page, a, `/client/applications/${a.id}/accepted`)
+  await expect(page.getByRole('heading', { name: 'Предложение принято' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Перейти к заявке' })).toBeVisible()
+  await page.getByRole('link', { name: 'Подписать договор', exact: true }).click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog).toContainText('Подписать договор?')
+  await expect(dialog).toContainText(/2\D?200\D?000/)
+  await expect(page).not.toHaveURL(/sign=1/)
+  await dialog.getByRole('button', { name: 'Отмена', exact: true }).click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+})

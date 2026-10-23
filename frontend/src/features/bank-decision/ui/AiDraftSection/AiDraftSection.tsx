@@ -99,7 +99,7 @@ export function AiDraftSection({ application, onUse }: { application: Applicatio
         </details>
       )}
       <List title="Проверьте вручную" items={draft.verify} />
-      <Button view="primary" size={40} block onClick={() => onUse(dialogOf[draft.recommendation])}>
+      <Button view="accent" size={56} block onClick={() => onUse(dialogOf[draft.recommendation])}>
         Использовать черновик
       </Button>
       <Eyebrow>Решение принимаете вы</Eyebrow>
