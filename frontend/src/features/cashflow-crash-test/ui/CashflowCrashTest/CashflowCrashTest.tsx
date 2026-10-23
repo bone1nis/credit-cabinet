@@ -4,7 +4,7 @@ import { Input } from '@alfalab/core-components-input'
 import { Plate } from '@alfalab/core-components-plate'
 import type { ApplicationForm, Product } from '@/entities/application'
 import { Caption, Hint, MoneyInput, SubTitle } from '@/shared/ui'
-import { rub } from '@/shared/lib'
+import { ratePercent, rub } from '@/shared/lib'
 import { buildCashflowInput, parseHistory, type ScenarioSettings } from '../../model/input'
 import type { CashflowHistory, CashflowInput } from '../../model/types'
 import { useCashflow } from '../../model/use-cashflow'
@@ -44,7 +44,7 @@ export function CashflowCrashTest({ form, product, renderAssistant }: { form: Ap
   return (
     <details className="cashflow-crash-test" onToggle={event => setActive(event.currentTarget.open)}>
       <summary>Кредитный краш-тест · дополнительно</summary>
-      {active && <div className="cashflow-crash-test__body stack">
+      {active && <div className="cashflow-crash-test__body stack u-enter">
         <SubTitle>Что произойдёт с деньгами бизнеса?</SubTitle>
         <Hint>Измените условия бизнеса и сравните денежный остаток с базовым сценарием. Расчёт не меняет анкету, решение банка и предлагаемые условия.</Hint>
         <Plate view="attention" rounded>
@@ -52,7 +52,7 @@ export function CashflowCrashTest({ form, product, renderAssistant }: { form: Ap
             : 'Пока есть только годовые показатели анкеты: делим их на 12 и распределяем потоки по дням условно. Это оценка по агрегатам, не прогноз по выписке; реальные даты разрывов могут отличаться.'}
         </Plate>
         {!history && <Caption>Допущение: выручка и расходы соответствуют денежным поступлениям и выплатам. При отсрочках оплаты или начислениях используйте историю операций.</Caption>}
-        <Caption>Выдача кредита считается сразу потраченной на цель. Ставка из справочника продукта — предварительное допущение: {(product.rate * 100).toFixed(1)}% годовых, без комиссий.</Caption>
+        <Caption>Выдача кредита считается сразу потраченной на цель. Ставка из справочника продукта — предварительное допущение: {ratePercent(product.rate)} годовых, без комиссий.</Caption>
         <div className="fgrid">
           <Input block size={56} label="Остаток денег на дату расчёта, ₽" type="number" value={settings.openingBalance === null ? '' : String(settings.openingBalance)}
             onChange={event => patch({ openingBalance: event.target.value === '' ? null : Number(event.target.value) })} />
@@ -83,7 +83,7 @@ export function CashflowCrashTest({ form, product, renderAssistant }: { form: Ap
         {typeof input === 'string' && <Hint>{input}</Hint>}
         {loading && <Hint><span role="status">Пересчитываем денежный поток…</span></Hint>}
         {error && <div data-testid="cashflow-error"><Plate view="attention" rounded>{error} Можно продолжить заполнять анкету. <Button size={32} view="secondary" onClick={retry}>Повторить</Button></Plate></div>}
-        {result && <div aria-live="polite" className="stack">
+        {result && <div aria-live="polite" className="stack u-enter">
           <Caption>{result.model.mode === 'aggregate_estimate' ? 'Сценарная оценка по агрегатам — даты потоков условны' : result.model.mode === 'history_forecast' ? 'Прогноз по полным месяцам загруженной истории' : 'Недостаточно данных для расчёта'}</Caption>
           {result.warnings.map((warning, i) => <Plate key={i} view="attention" rounded>{warning}</Plate>)}
           {stress && base && <>

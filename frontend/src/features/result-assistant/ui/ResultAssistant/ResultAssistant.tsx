@@ -83,7 +83,7 @@ function Conversation({ source }: { source: ChatSource }) {
     <div className="row-wrap">{suggestions.map(text => <Button key={text} type="button" size={32} view="secondary" disabled={pending || stale}
       onClick={() => setQuestion(text)}>{text}</Button>)}</div>
     <div role="log" aria-label="Переписка с помощником" aria-relevant="additions" className="result-assistant__messages">
-      {messages.map((message, i) => <article key={i} className="result-assistant__message">
+      {messages.map((message, i) => <article key={i} className="result-assistant__message u-enter">
         <div className="result-assistant__question"><b>Вы</b><p>{message.question}</p></div>
         <div className="result-assistant__answer"><b>Помощник</b>
           <Caption>{message.reply.mode === 'llm' ? 'Вопрос разобран с помощью ИИ' : fallbackText[message.reply.fallbackReason ?? 'unavailable']}</Caption>
