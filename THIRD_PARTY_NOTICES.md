@@ -60,6 +60,7 @@
 | Скоринг | Заглушка-формула `stub-rules-v0` (не модель, помечается `isStub`); в режиме `Http` — `ml-scoring` | `StubScoringClient`, `ml-scoring` |
 | Работа сотрудника банка | Черновик по C# правилам (LLM не подключена), необязательные симуляторы аналитика и потока заявок | `AiDraftService`, `AnalystSimulator`, `SyntheticApplicants` |
 | Распознавание выписки | Подготовлены C# клиент и UI подтверждения; обработчик PDF/LLM ещё не реализован, по умолчанию выключен | DocumentExtraction, frontend, [docs/ml-contract.md](docs/ml-contract.md) |
+| Обороты по счёту в Альфа-Банке | Заглушка `StubAccountStatementClient`: синтетическая выписка 1С по ИНН демо-компании (встроенные ресурсы, копии `demo-documents/statement-1c-*.txt`); режим Http подготовлен, сервиса нет | `Integrations/AccountStatements` |
 | Подписание договора, выдача денег | Имитация одним действием | `POST /api/applications/{id}/sign` |
 | Email, SMS, мессенджеры, звонки | Не используются (сценарий проходит внутри продукта) | — |
 
@@ -80,7 +81,7 @@
 
 ## Разбор выписки формата обмена 1С
 
-Реализован собственным кодом (`ClientBankStatementParser`) по публичному описанию текстового формата обмена «1CClientBankExchange»; сторонние библиотеки не добавлялись. Кодировки Windows-1251/cp866 подключаются через `System.Text.Encoding.CodePages` из состава .NET (MIT). Демонстрационный файл `demo-documents/statement-1c.txt` — полностью синтетический.
+Реализован собственным кодом (`ClientBankStatementParser`) по публичному описанию текстового формата обмена «1CClientBankExchange»; сторонние библиотеки не добавлялись. Кодировки Windows-1251/cp866 подключаются через `System.Text.Encoding.CodePages` из состава .NET (MIT). Демонстрационные файлы `demo-documents/statement-1c-*.txt` — полностью синтетические (генератор `tools/statements_1c.py`, стандартная библиотека Python).
 
 ## Миграции БД
 
