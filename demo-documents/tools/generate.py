@@ -131,7 +131,7 @@ def statement():
                 [f"20.{m:02d}.{y}", "Погашение кредита по графику (договор №КД-17/2024)", money(LOAN_MONTHLY), ""],
                 [f"{d:02d}.{m:02d}.{y}", "Перевод собственнику (не расход)", money(OWNER_MONTHLY), ""]]
     s.append(table(ops, [20, 100, 30, 30], align_right_from=2))
-    doc("statement.pdf", "Синтетическая выписка по расчётному счёту", s)
+    doc("Выписка_по_счёту.pdf", "Синтетическая выписка по расчётному счёту", s)
 
 
 # ---------------- Счёт / КП ----------------
@@ -145,7 +145,7 @@ def invoice():
          Spacer(1, 8), table(items, [10, 90, 18, 30, 32], align_right_from=2), Spacer(1, 6),
          table([["Итого к оплате", money(4_500_000)], ["В том числе НДС 20%", money(750_000)]], [138, 42], header=False),
          Spacer(1, 6), p("Условия: поставка в течение 30 дней, пусконаладка включена. Назначение платежа: оплата оборудования по счёту №КП-2026/118.")]
-    doc("invoice.pdf", "Синтетическое коммерческое предложение на оборудование", s)
+    doc("Счёт_на_оборудование.pdf", "Синтетическое коммерческое предложение на оборудование", s)
 
 
 # ---------------- Отчётность ----------------
@@ -161,7 +161,7 @@ def reports():
     assert 3_200_000 + 1_150_000 + 900_000 + 650_000 == 5_900_000 == 2_700_000 + 800_000 + 1_500_000 + 900_000
     s = [Paragraph("Упрощённая бухгалтерская отчётность за 2025 год", H1), p(f"{COMPANY}, ИНН {INN}. Единицы: рубли."),
          Spacer(1, 8), table(bs, [130, 50]), Spacer(1, 10), table(pl, [130, 50])]
-    doc("reports.pdf", "Синтетическая бухгалтерская отчётность", s)
+    doc("Бухгалтерская_отчётность.pdf", "Синтетическая бухгалтерская отчётность", s)
 
 
 # ---------------- Аренда ----------------
@@ -175,7 +175,7 @@ def lease():
            "4. Помещение используется под пекарню и производство хлебобулочных изделий.<br/>"
            "5. Договор носит демонстрационный характер, подписи условные."), Spacer(1, 10),
          table([["Арендодатель", "Арендатор"], ["ИП Демонстрационный Д. Д. (условная подпись)", f"{COMPANY} (условная подпись)"]], [90, 90], align_right_from=9)]
-    doc("lease.pdf", "Синтетический договор аренды", s)
+    doc("Договор_аренды.pdf", "Синтетический договор аренды", s)
 
 
 # ---------------- ОСВ ----------------
@@ -188,7 +188,7 @@ def osv():
          Spacer(1, 8), table(rows, [38, 36, 30, 36, 36]), Spacer(1, 8), table(rows2, [38, 36, 30, 36, 36]), Spacer(1, 6),
          p(f"Поступления на счёт 51 за период равны выручке по выписке ({money(REVENUE)} ₽). По счёту 67 погашено {money(DEBT_OPEN - DEBT_CLOSE)} ₽ "
            f"(платежи по графику {money(LOAN_MONTHLY)} ₽ в месяц, включая проценты); остаток долга {money(DEBT_CLOSE)} ₽.")]
-    doc("osv.pdf", "Синтетическая оборотно-сальдовая ведомость", s)
+    doc("Оборотно-сальдовая_ведомость.pdf", "Синтетическая оборотно-сальдовая ведомость", s)
 
 
 # Выписки в формате обмена 1С для всех демо-компаний — tools/statements_1c.py (только стандартная библиотека).
@@ -199,11 +199,11 @@ if __name__ == "__main__":
         f()
     expected = {
         "company": COMPANY, "inn": INN, "periodFrom": "2025-10-01", "periodTo": "2026-09-30", "units": "RUB",
-        "statement.pdf": {"revenue": REVENUE, "expenses": EXPENSES, "paymentsPerMonth": LOAN_MONTHLY,
+        "Выписка_по_счёту.pdf": {"revenue": REVENUE, "expenses": EXPENSES, "paymentsPerMonth": LOAN_MONTHLY,
                           "openingBalance": OPENING, "closingBalance": CLOSING, "ownerWithdrawals": OWNER_MONTHLY * 12},
-        "invoice.pdf": {"total": 4_500_000, "vat": 750_000},
-        "reports.pdf": {"revenue2025": 16_400_000, "netProfit2025": 1_390_000, "assets": 5_900_000},
-        "lease.pdf": {"rentPerMonth": RENT, "from": "2025-01-01", "to": "2027-12-31"},
-        "osv.pdf": {"loanDebtClosing": DEBT_CLOSE, "account51Closing": CLOSING},
+        "Счёт_на_оборудование.pdf": {"total": 4_500_000, "vat": 750_000},
+        "Бухгалтерская_отчётность.pdf": {"revenue2025": 16_400_000, "netProfit2025": 1_390_000, "assets": 5_900_000},
+        "Договор_аренды.pdf": {"rentPerMonth": RENT, "from": "2025-01-01", "to": "2027-12-31"},
+        "Оборотно-сальдовая_ведомость.pdf": {"loanDebtClosing": DEBT_CLOSE, "account51Closing": CLOSING},
     }
     (OUT / "expected-values.json").write_text(json.dumps(expected, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")

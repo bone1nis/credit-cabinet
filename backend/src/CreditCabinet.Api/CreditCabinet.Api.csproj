@@ -16,7 +16,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- Синтетические обороты по счёту для заглушки (копии demo-documents/statement-1c-*.txt по ИНН). -->
+    <!-- Синтетические обороты по счёту для заглушки (копии demo-documents/Выписка_1С_*.txt по ИНН). -->
     <EmbeddedResource Include="Integrations\AccountStatements\Data\*.txt" LogicalName="account-statement-%(Filename).txt" />
   </ItemGroup>
 

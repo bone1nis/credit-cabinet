@@ -35,7 +35,7 @@ public class ApplicationCashflowTests
         var request = Scenario.DraftOf();
         if (realStatement)
         {
-            var bytes = File.ReadAllBytes(Path.Combine(Root(), "demo-documents", "statement-1c-pekarnya-voshod.txt"));
+            var bytes = File.ReadAllBytes(Path.Combine(Root(), "demo-documents", "Выписка_1С_Пекарня_Восход.txt"));
             using var content = new MultipartFormDataContent { { new ByteArrayContent(bytes), "file", "statement.txt" } };
             var file = await (await client.PostAsync("/api/files", content)).ReadAsync<AttachmentDto>();
             request.Documents["statement"] = file with { Origin = AttachmentOrigin.StatementAutofill };

@@ -3,7 +3,7 @@ using CreditCabinet.Api.Integrations.Statements;
 
 namespace CreditCabinet.Tests.Integrations;
 
-/// <summary>Каждая синтетическая выписка demo-documents/statement-1c-*.txt разбирается в значения из expected-values.json.</summary>
+/// <summary>Каждая синтетическая выписка demo-documents/Выписка_1С_*.txt разбирается в значения из expected-values.json.</summary>
 public class DemoStatementsTests
 {
     private static DirectoryInfo Demo()

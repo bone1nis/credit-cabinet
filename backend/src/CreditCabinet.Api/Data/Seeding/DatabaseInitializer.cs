@@ -2,10 +2,14 @@ using CreditCabinet.Api.Configuration;
 using CreditCabinet.Api.Features.Applications;
 using CreditCabinet.Api.Features.Applications.Processing;
 using CreditCabinet.Api.Features.Auth;
+using CreditCabinet.Api.Integrations.Scoring;
 using CreditCabinet.Api.Integrations.Stubs;
 using CreditCabinet.Domain.Applications;
 using CreditCabinet.Domain.Catalog;
 using CreditCabinet.Domain.Common;
+using CreditCabinet.Domain.Decisioning;
+using CreditCabinet.Domain.Pricing;
+using CreditCabinet.Domain.Risk;
 using CreditCabinet.Domain.Users;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
@@ -19,7 +23,9 @@ public sealed class DatabaseInitializer(
     IOptions<AuthOptions> auth,
     IOptions<DemoOptions> demo,
     TimeProvider clock,
-    ApplicationPipeline pipeline,
+    EnrichmentSource enrichment,
+    IScoringClient scoring,
+    IOptions<DecisionRules> rules,
     ILogger<DatabaseInitializer> log)
 {
     public async Task InitializeAsync(CancellationToken ct = default)
@@ -132,6 +138,85 @@ public sealed class DatabaseInitializer(
         Revenue = c.Revenue, Expenses = c.Expenses, Debt = c.Debt, Payments = c.MonthlyPayments, Consent = true,
     };
 
+    /// <summary>
+    /// Заявка проходит те же этапы, что и при обычной подаче, но с историческими метками времени (параметр `now` методов домена):
+    /// черновик → отправка → проверка полноты → реестр и БКИ → оценка → решение правил → при необходимости ручная проверка.
+    /// Документы приложены как при подаче. Результат решения применяется как в конвейере; сотрудник (если нужен) действует отдельно.
+    /// </summary>
+    private async Task<(LoanApplication App, LoanProduct Product, DateTime DecidedAt, RateQuote Quote)> RunStagesAsync(
+        TestCompany c, ApplicationForm form, Guid? ownerId, string number, int seq, DateTime at, bool withNavigator, CancellationToken ct)
+    {
+        var product = catalog.Require(c.Product);
+        var documents = product.RequiredDocuments.Select(key => new ApplicationDocument
+        {
+            Key = key, Id = Guid.NewGuid(), Name = $"{key}-{c.Inn}.pdf", Size = 250_000, MimeType = "application/pdf",
+            UploadedAt = at.AddMinutes(-4), Origin = AttachmentOrigin.Application, Demo = true,
+        }).ToList();
+
+        var app = LoanApplication.CreateDraft(Guid.NewGuid(), seq, number, ownerId, product, null, at.AddMinutes(-25));
+        app.SaveDraft(new DraftPayload(product.Id, form, documents, 5, 5), catalog, at.AddMinutes(-3));
+        app.Submit(catalog, at);
+        app.Advance(ApplicationStatus.Completeness, LoanApplication.SystemActor, "Проверка полноты заявки", at.AddSeconds(2));
+        app.Advance(ApplicationStatus.Enrichment, LoanApplication.SystemActor, "Проверка полноты пройдена: поля и документы на месте", at.AddSeconds(4));
+        var enriched = await enrichment.FetchAsync(app, at.AddSeconds(6), ct);
+        app.SetEnrichment(enriched);
+        var text = "Получены данные "
+                   + (enriched.Registry is null ? "реестра: сведения о компании не подтверждены" : "ЕГРЮЛ")
+                   + " и " + (enriched.CreditHistory is null ? "кредитной истории: сведения не подтверждены" : "кредитной истории");
+        app.Advance(ApplicationStatus.Scoring, LoanApplication.SystemActor, text, at.AddSeconds(6));
+
+        var request = ApplicationFacts.BuildScoreRequest(app, at.AddSeconds(8));
+        var snapshot = request is null ? null : await scoring.ScoreAsync(request, ct);
+        app.SetScoring(snapshot);
+        var risk = snapshot?.RiskLevel switch { RiskLevel.Low => "низкий риск", RiskLevel.Medium => "средний риск", _ => "высокий риск" };
+        app.Advance(ApplicationStatus.Decision, ApplicationPipeline.ScoringActor,
+            snapshot is null ? "Скоринг пропущен: недостаточно исходных данных для оценки риска" : $"Оценка риска: {snapshot.Score} из 100, {risk}", at.AddSeconds(8));
+
+        var decidedAt = at.AddSeconds(10);
+        var input = ApplicationFacts.BuildDecisionInput(app, product, snapshot, decidedAt, rules: rules.Value);
+        var result = DecisionEngine.Decide(input, rules.Value);
+        // Проверка вариантов (Навигатор) считается на текущую дату, чтобы снимок сразу был актуален.
+        if (withNavigator)
+            app.SetNavigator(await NavigatorEvaluation.CaptureWithCandidateChecksAsync(app, product, rules.Value, scoring, clock.GetUtcNow().UtcDateTime, ct));
+        app.SetDecisionTrace(result.Trace);
+        var quote = ApplicationFacts.Quote(app, product, rules.Value, decidedAt);
+        if (result.Outcome is null)
+        {
+            var last = result.Trace[^1];
+            app.Advance(ApplicationStatus.ManualReview, ApplicationPipeline.RulesActor,
+                $"Направлена специалисту: {(last.Length > 0 ? char.ToLowerInvariant(last[0]) + last[1..] : last)}", decidedAt);
+        }
+        else app.ApplyOutcome(result.Outcome, ApplicationPipeline.RulesActor, rules.Value, decidedAt, quote);
+        return (app, product, decidedAt, quote);
+    }
+
+    /// <summary>Исторический кредит клиента (экспресс, март 2025): подача, решение, принятие, подпись и выдача — с датами 2025 года.</summary>
+    private async Task<LoanApplication> BuildIssuedLoanAsync(Guid ownerId, int seq, CancellationToken ct)
+    {
+        var c = TestCompanies.Find("7701234567")!;
+        var at = new DateTime(2025, 3, 14, 9, 0, 0, DateTimeKind.Utc);
+        var form = FormOf(c, CompanyOf(c, at)) with { Amount = 1_200_000, Term = 24, Purpose = "Текущие расходы бизнеса" };
+        var (app, _, decidedAt, quote) = await RunStagesAsync(c with { Product = "express" }, form, ownerId, "КЗ-2025-03117", seq, at, withNavigator: false, ct);
+        if (app.Status == ApplicationStatus.ManualReview)
+            app.ApplyOutcome(new DecisionOutcome(DecisionKind.Approve, "Заявка соответствует критериям банка, одобрено на запрошенных условиях."),
+                Analyst, rules.Value, decidedAt.AddHours(3), quote);
+        app.RespondToOffer(OfferAnswer.Accept, at.AddDays(1).AddHours(2));
+        app.SignAndIssue(at.AddDays(2).AddHours(1));
+        return app;
+    }
+
+    /// <summary>Заявка очереди банка: у заявки компании демо-клиента владелец — он, чтобы клиент видел её в своём кабинете; остальные без владельца. Проходит этапы с историческими датами; для «нужны документы» сотрудник запрашивает договор аренды.</summary>
+    private async Task<LoanApplication> BuildQueueApplicationAsync(TestCompany c, Guid? ownerId, string number, int seq, DateTime submittedAt, bool analystRequestsLease, CancellationToken ct)
+    {
+        var (app, _, decidedAt, quote) = await RunStagesAsync(c, FormOf(c, CompanyOf(c, submittedAt)), ownerId, number, seq, submittedAt, withNavigator: true, ct);
+        if (analystRequestsLease && app.Status == ApplicationStatus.ManualReview)
+            app.ApplyOutcome(new DecisionOutcome(DecisionKind.RequestDocuments, "Нужен договор аренды помещения: проверим срок и размер платежа.", Documents: [DocumentKey.Lease]),
+                Analyst, rules.Value, decidedAt.AddHours(1), quote);
+        return app;
+    }
+
+    private const string Analyst = "Котова Мария, кредитный аналитик";
+
     private async Task SeedDemoApplicationsAsync(CancellationToken ct, bool emptyClient = false)
     {
         var now = clock.GetUtcNow().UtcDateTime;
@@ -146,67 +231,25 @@ public sealed class DatabaseInitializer(
 
         if (client is not null && !emptyClient)
         {
-            var c = TestCompanies.Find("7701234567")!;
-            var express = catalog.Require("express");
-            var form = FormOf(c, CompanyOf(c, now)) with { Amount = 1_200_000, Term = 24, Purpose = "Текущие расходы бизнеса" };
-            var loan = LoanApplication.CreateSeeded(
-                Guid.NewGuid(), ++seq, "КЗ-2025-03117", client.Id, express, form, ApplicationStatus.Issued,
-                new DateTime(2025, 3, 14, 9, 0, 0, DateTimeKind.Utc), actor, "Исторический кредит клиента. Остаток долга 800 000 ₽");
-            db.Applications.Add(loan);
+            db.Applications.Add(await BuildIssuedLoanAsync(client.Id, ++seq, ct));
         }
 
-        // Заявка в ручной проверке проходит настоящий пайплайн (реестр, БКИ, оценка, правила, навигатор): иначе у неё нет
-        // оценки риска и аналитик не мог бы проверить и предложить другие условия. Пекарня — сценарий «ручная проверка».
-        await SeedPipelineApplicationAsync(TestCompanies.Find("7701234567")!, "КЗ-2026-10477", ++seq, now, ct);
-
-        // Остальная очередь банка: чужие заявки в разных статусах (как в handoff). Они не прогонялись через пайплайн.
-        (string Inn, string Number, ApplicationStatus Status, int HoursAgo, string Text)[] queue =
+        // Остальная очередь банка: заявки в разных статусах проходят те же этапы, что и обычные (с датами за последние сутки).
+        // Исход каждой задают правила решения, а не сид: Грин Логистик — одобрение, ТехСнаб — другие условия, Старт Плюс — стоп-фактор.
+        (string Inn, string Number, int HoursAgo, bool RequestLease)[] queue =
         [
-            ("500312345678", "КЗ-2026-10475", ApplicationStatus.NeedDocs, 3, "Запрошен договор аренды помещения"),
-            ("6658123450", "КЗ-2026-10471", ApplicationStatus.CounterOffer, 20, "Предложены другие условия"),
-            ("7715432109", "КЗ-2026-10468", ApplicationStatus.Approved, 22, "Одобрено автоматически по правилам"),
-            ("7725987650", "КЗ-2026-10463", ApplicationStatus.Declined, 25, "Стоп-фактор: бизнесу меньше 3 месяцев"),
+            ("7701234567", "КЗ-2026-10477", 1, false),
+            ("7701234567", "КЗ-2026-10475", 3, true),
+            ("6658123450", "КЗ-2026-10471", 20, false),
+            ("7715432109", "КЗ-2026-10468", 22, false),
+            ("7725987650", "КЗ-2026-10463", 25, false),
         ];
         foreach (var row in queue)
         {
-            var c = TestCompanies.Find(row.Inn)!;
-            var product = catalog.Require(c.Product);
-            var app = LoanApplication.CreateSeeded(
-                Guid.NewGuid(), ++seq, row.Number, null, product, FormOf(c, CompanyOf(c, now)), row.Status,
-                at.AddHours(-row.HoursAgo), row.Status is ApplicationStatus.NeedDocs or ApplicationStatus.CounterOffer ? "Котова Мария" : actor, row.Text);
-            var validUntil = now.AddDays(7);
-            app.AttachSeedDetails(
-                row.Status switch
-                {
-                    ApplicationStatus.CounterOffer => new Offer { Amount = 21_000_000, Term = 60, Reason = OfferReason.Dti, Comment = "Предложена меньшая сумма на более длинный срок.", ValidUntil = validUntil },
-                    ApplicationStatus.Approved => new Offer { Amount = c.Amount, Term = c.Term, Reason = null, Comment = "Одобрено на запрошенных условиях.", ValidUntil = validUntil },
-                    _ => null,
-                },
-                row.Status == ApplicationStatus.Declined
-                    ? new Decline { Reasons = [DeclineReason.BusinessAge], Comment = "Бизнесу меньше 3 месяцев. Подайте заявку позже." }
-                    : null,
-                row.Status == ApplicationStatus.NeedDocs
-                    ? new DocumentRequest { Documents = [DocumentKey.Lease], Comment = "Нужен договор аренды помещения.", RequestedAt = at.AddHours(-row.HoursAgo), ReturnTo = ApplicationStatus.ManualReview }
-                    : null);
-            db.Applications.Add(app);
+            // Заявки компании демо-клиента принадлежат клиенту (он видит их в кабинете и отвечает на варианты); с «пустым клиентом» их нет.
+            var owner = client is not null && !emptyClient && row.Inn == client.CompanyInn ? client.Id : (Guid?)null;
+            db.Applications.Add(await BuildQueueApplicationAsync(TestCompanies.Find(row.Inn)!, owner, row.Number, ++seq, now.AddHours(-row.HoursAgo), row.RequestLease, ct));
         }
         await db.SaveChangesAsync(ct);
-    }
-
-    /// <summary>Заявка тестовой компании без владельца: черновик → отправка → автоматические этапы, как у обычной заявки.</summary>
-    private async Task SeedPipelineApplicationAsync(TestCompany c, string number, int seq, DateTime now, CancellationToken ct)
-    {
-        var product = catalog.Require(c.Product);
-        var app = LoanApplication.CreateDraft(Guid.NewGuid(), seq, number, null, product, null, now);
-        var documents = product.RequiredDocuments.Select(key => new ApplicationDocument
-        {
-            Key = key, Id = Guid.NewGuid(), Name = $"{key}-{c.Inn}.pdf", Size = 250_000, MimeType = "application/pdf",
-            UploadedAt = now, Origin = AttachmentOrigin.Application, Demo = true,
-        }).ToList();
-        app.SaveDraft(new DraftPayload(product.Id, FormOf(c, CompanyOf(c, now)), documents, 5, 5), catalog, now);
-        app.Submit(catalog, now);
-        db.Applications.Add(app);
-        await db.SaveChangesAsync(ct);
-        await pipeline.RunAsync(app, ct);
     }
 }

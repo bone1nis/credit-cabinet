@@ -58,7 +58,7 @@ test('Docker HTTP: what-if, реальные файлы, проверенные 
   await page.getByLabel('Телефон', { exact: true }).fill('+79165552341')
   await page.getByRole('button', { name: 'Далее', exact: true }).click()
   // Выписка в формате обмена 1С разбирается встроенным парсером без ML по фактическому содержимому файла.
-  await page.getByTestId('file-input-autofill').setInputFiles('../demo-documents/statement-1c-pekarnya-voshod.txt')
+  await page.getByTestId('file-input-autofill').setInputFiles('../demo-documents/Выписка_1С_Пекарня_Восход.txt')
   await expect(page.getByText(/Из файла выписки 1С/).first()).toBeVisible()
   await page.getByRole('button', { name: 'Применить выбранные' }).click()
   await expect(page.getByLabel('Выручка за 12 месяцев', { exact: true })).toHaveValue(/18\D?000\D?000/)

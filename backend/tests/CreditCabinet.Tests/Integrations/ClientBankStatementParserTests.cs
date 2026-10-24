@@ -15,7 +15,7 @@ public class ClientBankStatementParserTests
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
         while (dir is not null && !Directory.Exists(Path.Combine(dir.FullName, "demo-documents"))) dir = dir.Parent;
-        return File.ReadAllBytes(Path.Combine(dir!.FullName, "demo-documents", "statement-1c-pekarnya-voshod.txt"));
+        return File.ReadAllBytes(Path.Combine(dir!.FullName, "demo-documents", "Выписка_1С_Пекарня_Восход.txt"));
     }
 
     private const string Ours = "40702810000000000001";
@@ -118,7 +118,7 @@ public class ClientBankStatementParserTests
         Assert.Equal(HttpStatusCode.UnsupportedMediaType, (await client.PostAsync("/api/files", random)).StatusCode);
 
         // PDF по-прежнему требует настроенного обработчика (по умолчанию отключён) — значения не выдумываются
-        using var pdf = new MultipartFormDataContent { { new ByteArrayContent(Encoding.ASCII.GetBytes("%PDF-1.4 x")), "file", "statement.pdf" } };
+        using var pdf = new MultipartFormDataContent { { new ByteArrayContent(Encoding.ASCII.GetBytes("%PDF-1.4 x")), "file", "Выписка_по_счёту.pdf" } };
         var pdfFile = await (await client.PostAsync("/api/files", pdf)).ReadAsync<AttachmentDto>();
         Assert.Equal(HttpStatusCode.ServiceUnavailable, (await client.PostAsync($"/api/files/{pdfFile.Id}/extract-statement", null)).StatusCode);
     }

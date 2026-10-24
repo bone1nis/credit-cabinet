@@ -102,4 +102,62 @@ public class DemoScenariosTests
         var offered = await (await analyst.SendAsync(HttpMethod.Post, $"/api/applications/{seeded.Id}/decision", counter, seeded.Version, "seed-counter")).ReadAsync<ApplicationDto>();
         Assert.Equal(ApplicationStatus.CounterOffer, offered.Status);
     }
+    [Fact]
+    public async Task Seeded_historical_loan_looks_like_a_real_application_from_submission_to_issue()
+    {
+        using var app = new TestApp(seedDemo: true);
+        using var client = await app.ClientAsync();
+        var list = await (await client.GetAsync("/api/client/applications")).ReadAsync<List<ApplicationDto>>();
+        var loan = await (await client.GetAsync($"/api/applications/{list.Single(a => a.Number == "КЗ-2025-03117").Id}")).ReadAsync<ApplicationDto>();
+        Assert.Equal(ApplicationStatus.Issued, loan.Status);
+        Assert.Contains("statement", loan.Documents.Keys);                  // документы приложены, как при подаче
+        Assert.NotNull(loan.Scoring);
+        Assert.NotNull(loan.Enrichment);
+        Assert.Equal(1_200_000, loan.Offer!.Amount);                        // принятые условия совпадают с заявкой
+        Assert.Equal(24, loan.Offer.Term);
+        Assert.NotNull(loan.Offer.Rate);
+
+        // Путь по этапам без пропусков и с растущими датами 2025 года.
+        var path = loan.History.Where(h => h.To != h.From).Select(h => h.To).ToList();
+        ApplicationStatus[] start = [ApplicationStatus.Draft, ApplicationStatus.Submitted, ApplicationStatus.Completeness,
+            ApplicationStatus.Enrichment, ApplicationStatus.Scoring, ApplicationStatus.Decision];
+        Assert.True(path.Take(6).SequenceEqual(start));
+        Assert.True(path.TakeLast(2).SequenceEqual([ApplicationStatus.Signing, ApplicationStatus.Issued]));
+        Assert.Contains(path, status => status is ApplicationStatus.Approved or ApplicationStatus.CounterOffer);
+        var times = loan.History.Select(h => h.At).ToList();
+        Assert.Equal(times.OrderBy(t => t), times);
+        Assert.All(times, t => Assert.Equal(2025, t.Year));
+        Assert.Equal(new DateTime(2025, 3, 14, 9, 0, 0, DateTimeKind.Utc), loan.SubmittedAt);
+    }
+
+    [Theory]
+    [InlineData("КЗ-2026-10475", ApplicationStatus.NeedDocs)]
+    [InlineData("КЗ-2026-10471", ApplicationStatus.CounterOffer)]
+    [InlineData("КЗ-2026-10468", ApplicationStatus.Approved)]
+    [InlineData("КЗ-2026-10463", ApplicationStatus.Declined)]
+    public async Task Seeded_queue_applications_went_through_the_stages_and_the_rules_set_their_outcome(string number, ApplicationStatus expected)
+    {
+        using var app = new TestApp(seedDemo: true);
+        var analyst = await app.AnalystAsync();
+        var queue = await (await analyst.GetAsync("/api/bank/applications")).ReadAsync<List<ApplicationDto>>();
+        var seeded = await (await analyst.GetAsync($"/api/applications/{queue.Single(a => a.Number == number).Id}")).ReadAsync<ApplicationDto>();
+        Assert.Equal(expected, seeded.Status);
+        Assert.NotEmpty(seeded.Documents);
+        Assert.NotNull(seeded.Enrichment);
+        Assert.NotNull(seeded.Navigator);
+        Assert.Equal("current", seeded.Navigator!.State);
+
+        // Все системные этапы пройдены по порядку, время растёт и не уходит в будущее.
+        var path = seeded.History.Where(h => h.To != h.From).Select(h => h.To).ToList();
+        ApplicationStatus[] start = [ApplicationStatus.Draft, ApplicationStatus.Submitted, ApplicationStatus.Completeness,
+            ApplicationStatus.Enrichment, ApplicationStatus.Scoring, ApplicationStatus.Decision];
+        Assert.True(path.Take(6).SequenceEqual(start));
+        var times = seeded.History.Select(h => h.At).ToList();
+        Assert.Equal(times.OrderBy(t => t), times);
+        Assert.All(times, t => Assert.True(t <= DateTime.UtcNow.AddMinutes(1)));
+
+        if (expected == ApplicationStatus.NeedDocs) Assert.Contains(DocumentKey.Lease, seeded.DocumentRequest!.Documents);
+        if (expected == ApplicationStatus.CounterOffer) Assert.True(seeded.Offer!.Amount < seeded.Form.Amount);
+        if (expected == ApplicationStatus.Declined) Assert.NotEmpty(seeded.Decline!.Reasons);
+    }
 }

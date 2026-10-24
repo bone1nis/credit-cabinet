@@ -80,18 +80,19 @@ public class ContractShapeTests
         var analyst = await app.AnalystAsync();
 
         var queue = await (await analyst.GetAsync("/api/bank/applications")).ReadAsync<List<ApplicationDto>>();
-        Assert.Equal(6, queue.Count); // 5 чужих заявок + прошлый кредит клиента
+        Assert.Equal(6, queue.Count); // 5 заявок очереди (две из них — компании клиента) + прошлый кредит клиента
         Assert.Equal(
             [ApplicationStatus.ManualReview, ApplicationStatus.NeedDocs, ApplicationStatus.CounterOffer, ApplicationStatus.Approved, ApplicationStatus.Declined],
             queue.Where(a => a.Status != ApplicationStatus.Issued).OrderBy(a => a.Number).Reverse().Select(a => a.Status));
         var mine = await (await client.GetAsync("/api/client/applications")).ReadAsync<List<ApplicationDto>>();
-        Assert.Equal(ApplicationStatus.Issued, mine.Single().Status);
+        // Клиент видит заявки своей компании: прошлый кредит, заявку в ручной проверке и заявку с запросом документов.
+        Assert.Equivalent(new[] { ApplicationStatus.Issued, ApplicationStatus.ManualReview, ApplicationStatus.NeedDocs }, mine.Select(a => a.Status));
 
         await Scenario.SubmitAsync(client);
-        Assert.Equal(2, (await (await client.GetAsync("/api/client/applications")).ReadAsync<List<ApplicationDto>>()).Count);
+        Assert.Equal(4, (await (await client.GetAsync("/api/client/applications")).ReadAsync<List<ApplicationDto>>()).Count);
 
         Assert.Equal(HttpStatusCode.NoContent, (await client.SendAsync(HttpMethod.Post, "/api/demo/reset", new ResetRequest(false))).StatusCode);
-        Assert.Single(await (await client.GetAsync("/api/client/applications")).ReadAsync<List<ApplicationDto>>());
+        Assert.Equal(3, (await (await client.GetAsync("/api/client/applications")).ReadAsync<List<ApplicationDto>>()).Count);
 
         await client.SendAsync(HttpMethod.Post, "/api/demo/reset", new ResetRequest(true));
         Assert.Empty(await (await client.GetAsync("/api/client/applications")).ReadAsync<List<ApplicationDto>>());

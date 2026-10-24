@@ -42,3 +42,11 @@
   }
   .cabinet-dialog-actions > * { width: 100%; }
 }
+
+/* Core Plate: у плашки без заголовка и без кнопок однострочный текст оставлял лишние ~10px снизу.
+   Выравниваем текст по центру высоты; плашки с заголовком или кнопками остаются как в Core DS. */
+[class*='plate__component']:not(:has([class*='plate__title'])):not(:has([class*='plate__button'])) {
+  [class*='plate__inner'] { align-items: center; }
+  [class*='plate__contentContainer'] { line-height: 0; }
+  [class*='plate__description'] { padding-bottom: 0; line-height: 20px; }
+}

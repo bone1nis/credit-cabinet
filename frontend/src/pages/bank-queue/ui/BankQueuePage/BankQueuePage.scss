@@ -17,6 +17,8 @@
 .bank-queue__rowHl { background: var(--color-light-base-bg-secondary); }
 .bank-queue__link { @include transition(color); }
 .bank-queue__status { display: flex; flex-direction: column; align-items: flex-start; gap: $space-2xs; }
+// Статус и срок ожидания — в одну строку, а не двумя плашками друг под другом.
+.bank-queue__statusRow { display: flex; flex-wrap: wrap; align-items: center; gap: $space-2xs $space-xs; }
 .bank-queue__empty { display: flex; flex-direction: column; gap: $space-sm; padding: 40px $space-xl; align-items: center; text-align: center; }
 .bank-queue__table {
   overflow-x: auto;

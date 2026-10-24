@@ -57,7 +57,8 @@ const inFilter = (a: Application, f: Filter) =>
 function note(a: Application) {
   switch (a.status) {
     case 'manual_review':
-      return a.clientResponded ? 'Клиент ответил · требует решения' : 'Требует решения'
+      // Просто «требует решения» повторяет статус и срок ожидания — пояснение только когда клиент уже ответил.
+      return a.clientResponded ? 'Клиент ответил · требует решения' : null
     case 'need_docs':
       return 'Ждём клиента'
     case 'counter_offer':
@@ -143,8 +144,10 @@ export function BankQueuePage() {
             {rows.map(a => (
               <li key={a.id} className="bank-queue__card">
                 <div className="bank-queue__status">
-                  <StatusBadge status={a.status} />
-                  <Waiting application={a} />
+                  <div className="bank-queue__statusRow">
+                    <StatusBadge status={a.status} />
+                    <Waiting application={a} />
+                  </div>
                   {note(a) && <Hint><span className="bank-queue__note">{note(a)}</span></Hint>}
                 </div>
                 <Typography.Text view="primary-medium" weight="bold">{a.form.company?.name ?? '—'}</Typography.Text>
@@ -191,8 +194,10 @@ export function BankQueuePage() {
                     <Table.TCell><span className="nowrap">{dateTime(a.submittedAt ?? a.createdAt)}</span></Table.TCell>
                     <Table.TCell>
                       <div className="bank-queue__status">
-                        <StatusBadge status={a.status} />
-                        <Waiting application={a} />
+                        <div className="bank-queue__statusRow">
+                          <StatusBadge status={a.status} />
+                          <Waiting application={a} />
+                        </div>
                         {note(a) && <Typography.Text view="primary-small" color="secondary" className="bank-queue__note" dataTestId="queue-note" title={note(a) ?? undefined}>{note(a)}</Typography.Text>}
                       </div>
                     </Table.TCell>

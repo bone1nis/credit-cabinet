@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import { LoadingSkeleton } from '@/shared/ui'
 import { useParams } from 'react-router'
 import { Button } from '@alfalab/core-components-button'
@@ -39,6 +40,17 @@ export function BankApplicationPage() {
   })
   // На узком экране колонки идут друг под другом: решение показываем сразу после ключевых показателей, а не после анкеты.
   const narrow = useMediaQuery('(max-width: 900px)')
+  // После решения панель решения заменяется статусом и высота страницы меняется: показываем новый статус с начала страницы,
+  // а не там, куда сместилась прокрутка (так же, как у клиента).
+  const status = application?.status
+  const previousStatus = useRef(status)
+  useEffect(() => {
+    if (previousStatus.current && status && previousStatus.current !== status) {
+      const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
+      window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' })
+    }
+    previousStatus.current = status
+  }, [status])
 
   if (!application) {
     return (
