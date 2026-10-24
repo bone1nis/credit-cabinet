@@ -257,7 +257,8 @@ public sealed class LoanApplication
     public void SetNavigator(NavigatorSnapshot snapshot)
     {
         var data = Navigator ?? new NavigatorData();
-        var previous = data.Current is { } last ? [.. data.Previous, last] : data.Previous;
+        // Та же ревизия — пересчёт с тем же результатом: снимок заменяется на месте, копии в историю не копим.
+        var previous = data.Current is { } last && last.Revision != snapshot.Revision ? [.. data.Previous, last] : data.Previous;
         Navigator = data with { Current = snapshot, Previous = previous };
     }
     /// <summary>Фиксирует выбор клиента без смены статуса: заявку по-прежнему рассматривает сотрудник.</summary>

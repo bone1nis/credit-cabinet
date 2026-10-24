@@ -11,6 +11,7 @@ using CreditCabinet.Api.Features.Chat;
 using CreditCabinet.Api.Features.Chat.Commands;
 using CreditCabinet.Api.Features.Chat.Dtos;
 using CreditCabinet.Api.Integrations;
+using CreditCabinet.Domain.Applications;
 using CreditCabinet.Domain.Common;
 using CreditCabinet.Domain.Navigator;
 using CreditCabinet.Domain.Pricing;
@@ -115,6 +116,24 @@ public class ChatContractTests
         var context = ChatContext.Application(app, view, new(2026, 10, 23)).Payload.GetProperty("diagnosis");
         Assert.Equal("review_required", context.GetProperty("obstacles")[0].GetProperty("kind").GetString());
         Assert.Single(context.GetProperty("candidates").EnumerateArray());
+    }
+
+    [Theory]
+    [InlineData(ApplicationStatus.ManualReview, 1)]
+    [InlineData(ApplicationStatus.CounterOffer, 0)]
+    [InlineData(ApplicationStatus.NeedDocs, 0)]
+    [InlineData(ApplicationStatus.Declined, 0)]
+    public void Checked_alternatives_reach_the_chat_only_while_the_client_can_choose_them(ApplicationStatus status, int expected)
+    {
+        var app = TestData.InManualReview();
+        if (status != ApplicationStatus.ManualReview) app.Advance(status, "test", "Решение", TestData.Now);
+        var findings = new[] { new DiagnosticFinding("risk_review_required", "data", "confirmed", [], "private", "private") };
+        var candidate = new CandidateView("checked-1", "reduce_amount", 1000000, 12, .19,
+            LoanSchedule.Build(1000000, 12, .19), new CoverageResult(false, null, null, null, null, null));
+        var view = new NavigatorView(Guid.NewGuid(), TestData.Now, true, "needs_review", findings, "complete", [candidate], null);
+        var context = ChatContext.Application(app, view, new(2026, 10, 23)).Payload.GetProperty("diagnosis");
+        Assert.Equal(expected, context.GetProperty("candidates").GetArrayLength());
+        Assert.Equal(1, context.GetProperty("obstacles").GetArrayLength()); // причины остаются в любом статусе
     }
 
     [Fact]

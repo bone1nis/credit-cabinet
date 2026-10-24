@@ -66,11 +66,16 @@ def parse_settings(payload):
     return opening, debt, horizon, base_loan, stress_loan, factors
 
 
-def build_forecast(data, payload, horizon):
+def build_forecast(data, payload, horizon, last_month_atypical=False):
     months, rows = data["months"], data["rows"]
     warnings = []
     if len(months) >= 3 and rows:
         method, metrics = choose_model(months)
+        if last_month_atypical and method == "last_month":
+            # Repeating a flagged outlier month over the whole horizon would extend the anomaly.
+            method = "median_3"
+            metrics["evaluation"] += " Последний месяц отмечен финансовым рентгеном как нетипичный: уровень взят по медиане трёх месяцев."
+            warnings.append("Последний полный месяц нетипичен (см. финансовый рентген): прогноз построен по медиане трёх последних месяцев.")
         levels = estimate(months, method)
         # Use recent empirical dates and client/category shares; no invented categories.
         selected = {m["month"] for m in months[-3:]}
@@ -107,7 +112,9 @@ def build_forecast(data, payload, horizon):
             return None
         mode = "aggregate_estimate"
         assumptions = "Прозрачная оценка по агрегатам, не обученный прогноз; по ручным агрегатам потоки распределены на дни 1–28."
-        warnings.append("Нужно минимум 3 полных месяца выписки для прогноза; 6 — для сравнения с baseline. Кассовые разрывы при неизвестных датах могут быть пропущены.")
+        basis = ("годовым цифрам анкеты: даты поступлений условны" if aggregates is not None
+                 else "среднему за имеющиеся полные месяцы: прогноз ориентировочный")
+        warnings.append(f"Для прогноза по истории нужно минимум 3 полных месяца операций. Сейчас расчёт по {basis}, разрыв внутри месяца может быть не виден.")
     end = data["end"]
     if end is None:
         if not payload.get("as_of_date"):

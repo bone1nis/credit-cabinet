@@ -1,7 +1,5 @@
 """Only this renderer can author user-facing output; model prose is never used."""
 
-DISCLAIMER = ("Банковские проверки в прототипе демонстрационные. Краш-тест оценивает денежный поток, "
-              "а не вероятность одобрения. Выбор варианта ещё не означает принятия предложения.")
 SIGNALS = {
     "income_drop": "Обнаружено снижение поступлений. Сверьте период с договорами и сроками оплат.",
     "expense_growth": "Обнаружен рост расходов. Проверьте операции и причины изменения затрат.",
@@ -96,7 +94,8 @@ def render(context, intent):
                         f"недостаток на покупку {money(item['purchase_shortfall'])}")
             lines.append(f"Вариант {i + 1}: сумма {money(item['amount'])}, срок {item['term_months']} мес., "
                          f"платёж {money(item['monthly_payment'])} в месяц, общая стоимость {money(item['total_cost'])}; {coverage}.")
-        lines.append("Варианты проверены правилами прототипа на этом снимке данных. Для оформления требуется актуальное предложение и его подтверждение.")
+        lines.append("Варианты проверены правилами банка на текущих данных. Выбор варианта — это запрос на рассмотрение, "
+                     "а не принятие предложения: условия подтверждает сотрудник банка.")
 
     def steps():
         found = False
@@ -153,13 +152,12 @@ def render(context, intent):
                      "Для других вопросов обратитесь к сотруднику банка.")
         requires_human = True
     origin = fact("data_origin", context["data_origin"])
-    warnings = ["Синтетические демонстрационные данные." if origin == "synthetic" else
-                "Данные предоставлены пользователем; их достоверность не подтверждена."]
+    # The demo label is shown by the interface itself; only user data needs a warning here.
+    warnings = [] if origin == "synthetic" else ["Данные предоставлены пользователем; их достоверность не подтверждена."]
     if flow:
         for i, warning in enumerate(flow["warnings"]):
             fact(f"cashflow.warnings.{i}", warning)
             warnings.append(warning)
-    lines.append(DISCLAIMER)
     return {"answer": "\n\n".join(lines), "citations": citations, "warnings": warnings,
             "requires_human": requires_human,
             "suggested_questions": ["Что означает кассовый разрыв?", "Какой запас после платежа?",

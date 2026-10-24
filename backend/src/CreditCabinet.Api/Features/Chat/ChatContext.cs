@@ -45,7 +45,8 @@ public sealed record ChatContext(string Id, JsonElement Payload)
                     ["explanation"] = explanation, ["actions"] = new JsonArray(JsonValue.Create(action)),
                     ["ineffective_changes"] = new JsonArray(JsonValue.Create(ineffective)) });
             }
-            var permitted = view.CandidateState == "complete" && view.Obstacles.All(o => o.Confirmation != "unknown"
+            // Варианты выбираемы только в ручной проверке: в других статусах карта их скрывает, и чат их не перечисляет.
+            var permitted = app.Status == ApplicationStatus.ManualReview && view.CandidateState == "complete" && view.Obstacles.All(o => o.Confirmation != "unknown"
                 && PublicCopy(o).Kind is "amount_limit" or "payment_limit" or "review_required");
             var candidates = new JsonArray();
             foreach (var c in permitted ? view.Candidates.Take(2) : [])

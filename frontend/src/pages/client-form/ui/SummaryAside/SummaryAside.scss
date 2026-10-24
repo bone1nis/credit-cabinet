@@ -18,6 +18,12 @@
 @keyframes client-form__needs-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
 // Место под статус нагрузки зарезервировано: плашка и подпись сменяют друг друга без скачка карточки.
 .client-form__loadStatus { min-height: 48px; display: grid; align-content: start; }
+// Plate из Core DS оставляет под однострочным текстом лишние ~7px: выравниваем текст по центру плашки.
+.client-form__loadStatus {
+  [class*='plate__component'], [class*='plate__inner'] { align-items: center; }
+  [class*='plate__contentContainer'] { line-height: 0; }
+  [class*='plate__description'] { padding-bottom: 0; line-height: 20px; }
+}
 // Пересчёт: прежние цифры остаются, приглушённо.
 .client-form__figure { @include transition(opacity); }
 .client-form__figure_pending { opacity: 0.5; }

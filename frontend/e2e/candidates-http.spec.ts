@@ -205,6 +205,41 @@ test('карта: у одобренной заявки с passes_checks есть
   await expect(page.getByRole('region', { name: 'Карта решений' }).getByText('Проверки по правилам пройдены')).toBeVisible()
 })
 
+test('карта: в ручной проверке есть варианты, сравнение и действия выбора', async ({ page }) => {
+  await open(page, app(nav([candidate('lower_amount', { amount: 3100000 }), candidate('longer_term')])))
+  const block = page.getByRole('region', { name: 'Карта решений' })
+  await expect(block.locator('[data-candidate]')).toHaveCount(2)
+  await expect(page.getByRole('region', { name: 'Сравнение с исходным запросом' })).toBeVisible()
+  await expect(block.getByText(/Выбор — запрос рассмотрения/)).toBeVisible()
+  await expect(block.getByRole('button', { name: 'Ни один не подходит' })).toBeVisible()
+})
+
+const debtLoad = { code: 'debt_load_limit', category: 'debt_load' as const, confirmation: 'confirmed' as const, fields: ['form.revenue'], period: null, message: 'Нагрузка.' }
+const bankOffer = { amount: 2_200_000, term: 24, reason: 'dti' as const, comment: 'Меньшая сумма.', validUntil: '2099-10-29T00:00:00Z', rate: 20, rateBasis: [], pricingVersion: 'test' }
+
+for (const [name, extra, heading, locked, next] of [
+  ['другие условия банка', { status: 'counter_offer' as const, offer: bankOffer }, 'Банк предлагает другие условия',
+    'Банк уже предложил условия — они показаны выше.', 'Ответьте на предложение банка выше.'],
+  ['нужны документы', { status: 'need_docs' as const, documentRequest: { documents: ['lease' as const], comment: 'Нужен договор аренды.', requestedAt: at } }, 'Банк запросил документы',
+    'Варианты будут доступны после рассмотрения документов.', 'Загрузите запрошенные документы выше'],
+  ['отказ', { status: 'declined' as const, decline: { reasons: ['dti' as const], comment: 'Нагрузка выше допустимой.' } }, 'Банк отказал в кредите',
+    'По заявке принято решение, выбрать вариант уже нельзя.', 'Решение по заявке принято'],
+] as const) {
+  test(`карта: ${name} — невыбираемых вариантов и сравнения нет, причины и честный текст остаются`, async ({ page }) => {
+    const a = { ...app(nav([candidate('lower_amount', { amount: 3100000 }), candidate('longer_term')], { obstacles: [debtLoad] })), ...extra }
+    await open(page, a)
+    await expect(page.getByRole('heading', { name: heading })).toBeVisible()
+    const block = page.getByRole('region', { name: 'Карта решений' })
+    await expect(block.getByText('Платёж высок для ваших поступлений')).toBeVisible() // причины остаются
+    await expect(block.getByText(locked)).toBeVisible()
+    await expect(block.getByText(next)).toBeVisible()
+    await expect(block.locator('[data-candidate]')).toHaveCount(0)
+    await expect(page.getByRole('region', { name: 'Сравнение с исходным запросом' })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: /Выбрать:|Показать детали|Ни один не подходит/ })).toHaveCount(0)
+    await expect(block.getByText(/Выбор — запрос рассмотрения|Эти варианты проверены/)).toHaveCount(0)
+  })
+}
+
 for (const width of [390, 768, 1229]) {
   test(`карта: ширина ${width} px — без горизонтальной прокрутки, суммы внутри карточек`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 })

@@ -115,8 +115,7 @@ export function FinanceStep({ form, product, errors, update, setDocument, docume
           </div>
           {/* Коротко: значения можно проверить перед подстановкой, поля заполняются и вручную. */}
           <Typography.Text tag="p" view="primary-medium" className="client-form__autofillBody">
-            Есть выписка за 12 месяцев? Подставим значения
-            <span className="client-form__autofillFormats"> — PDF, фото или 1С .txt</span>
+            Есть выписка 1С (.txt) за 12 месяцев? Подставим значения
           </Typography.Text>
           <Button view="secondary" size={40} onClick={() => inputRef.current?.click()}>
             Загрузить выписку

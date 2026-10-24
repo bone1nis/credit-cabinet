@@ -56,7 +56,7 @@ export function CashflowCrashTest({ form, product, renderAssistant }: { form: Ap
         <div className="fgrid">
           <Input block size={56} label="Остаток денег на дату расчёта, ₽" type="number" value={settings.openingBalance === null ? '' : String(settings.openingBalance)}
             onChange={event => patch({ openingBalance: event.target.value === '' ? null : Number(event.target.value) })} />
-          <Input block size={56} label="Дата остатка (ГГГГ-ММ-ДД)" value={settings.asOfDate}
+          <Input block size={56} label="Дата остатка (год-месяц-день)" value={settings.asOfDate}
             onChange={event => patch({ asOfDate: event.target.value })} />
           {!history && <>
             <MoneyInput label="Аренда в месяц (из общих расходов)" value={settings.rent} onValueChange={value => patch({ rent: value ?? 0 })} />
@@ -66,25 +66,25 @@ export function CashflowCrashTest({ form, product, renderAssistant }: { form: Ap
           {field('rentGrowth', 'Рост аренды, %', 300)}
           {field('purchasesGrowth', 'Рост закупок, %', 300)}
           {knownClient ? field('delayDays', 'Задержка крупнейшего клиента, дней', 180)
-            : <Hint>Для задержки конкретного клиента нужна история с источниками поступлений (counterparty).</Hint>}
+            : <Hint>Чтобы проверить задержку платежа от клиента, загрузите историю операций с указанием, от кого пришли деньги.</Hint>}
           <MoneyInput label="Сумма кредита в сценарии" value={settings.amount ?? form.amount} onValueChange={value => patch({ amount: value })} />
           <Input block size={56} label="Срок в сценарии, месяцев" type="number" min={1} max={360}
             value={String(settings.term ?? form.term ?? '')} onChange={event => patch({ term: event.target.value === '' ? null : Number(event.target.value) })} />
         </div>
         <div className="row-wrap">
           <Button size={40} view="secondary" onClick={() => patch({ revenueDrop: 0, rentGrowth: 0, purchasesGrowth: 0, delayDays: 0, amount: null, term: null })}>Сбросить сценарий</Button>
-          <Button size={40} view="secondary" onClick={() => file.current?.click()}>Загрузить историю JSON</Button>
+          <Button size={40} view="secondary" onClick={() => file.current?.click()}>Загрузить историю операций</Button>
           {history && <Button size={40} view="secondary" onClick={() => setHistory(null)}>Вернуться к агрегатам анкеты</Button>}
           <input className="sr-only" ref={file} type="file" accept=".json,application/json" aria-label="История операций для краш-теста"
             onChange={event => { void upload(event.target.files?.[0]); event.target.value = '' }} />
         </div>
-        <Caption>Для JSON нужны transactions, history_start и history_end. Только операционные поступления/расходы в RUB: исключите переводы между своими счетами, выдачи и погашения кредитов. Текущие кредитные платежи берём отдельно из анкеты.</Caption>
+        <Caption>Файл в формате JSON: список операций (дата, сумма, поступление или расход, от кого пришли деньги) и даты начала и конца истории. Только поступления и расходы по деятельности в рублях: без переводов между своими счетами, выдачи и погашения кредитов. Текущие кредитные платежи берём из анкеты.</Caption>
         {fileError && <div><Plate view="negative" rounded>{fileError}</Plate></div>}
         {typeof input === 'string' && <Hint>{input}</Hint>}
         {loading && <Hint><span role="status">Пересчитываем денежный поток…</span></Hint>}
         {error && <div data-testid="cashflow-error"><Plate view="attention" rounded>{error} Можно продолжить заполнять анкету. <Button size={32} view="secondary" onClick={retry}>Повторить</Button></Plate></div>}
         {result && <div aria-live="polite" className="stack u-enter">
-          <Caption>{result.model.mode === 'aggregate_estimate' ? 'Сценарная оценка по агрегатам — даты потоков условны' : result.model.mode === 'history_forecast' ? 'Прогноз по полным месяцам загруженной истории' : 'Недостаточно данных для расчёта'}</Caption>
+          <Caption>{result.model.mode === 'aggregate_estimate' ? 'Оценка по годовым данным анкеты — даты поступлений и платежей условны' : result.model.mode === 'history_forecast' ? 'Прогноз по полным месяцам загруженной истории' : 'Недостаточно данных для расчёта'}</Caption>
           {result.warnings.map((warning, i) => <Plate key={i} view="attention" rounded>{warning}</Plate>)}
           {stress && base && <>
             <div className="cashflow-crash-test__metrics">
@@ -102,13 +102,12 @@ export function CashflowCrashTest({ form, product, renderAssistant }: { form: Ap
           {result.signals.length > 0 && <section className="stack stack--sm"><SubTitle>Финансовый рентген</SubTitle>
             {result.signals.map(signal => <div key={signal.id}><Hint>{signal.explanation}</Hint>
               <Caption>Период: {typeof signal.period === 'string' ? signal.period : `${signal.period.from} — ${signal.period.to}`} · надёжность: {reliability[signal.reliability]}</Caption>
-              <details><summary>Данные сигнала</summary><Caption>{JSON.stringify({ evidence: signal.evidence, values: signal.values })}</Caption><Caption>{signal.reliability_note}</Caption></details>
+              {signal.reliability_note && <Caption>{signal.reliability_note}</Caption>}
             </div>)}
           </section>}
           {result.recommendations.length > 0 && <section><SubTitle>Что проверить</SubTitle><ul>{result.recommendations.map((item, i) => <li key={i}>{item.text}</li>)}</ul></section>}
           <details><summary>Метод и ограничения расчёта</summary>
-            <Hint>{result.model.mode === 'aggregate_estimate' ? 'Оценка по агрегатам' : result.model.mode === 'history_forecast' ? 'Прогноз по истории' : 'Недостаточно данных'} · {result.model.method ?? 'без модели'}</Hint>
-            {result.model.evaluation && <Caption>Проверок: {result.model.evaluation.folds}. MAE baseline: {money(result.model.evaluation.baseline_mae)}, кандидата: {money(result.model.evaluation.candidate_mae)}. {result.model.evaluation.evaluation}</Caption>}
+            <Hint>{result.model.mode === 'aggregate_estimate' ? 'Оценка по годовым данным анкеты' : result.model.mode === 'history_forecast' ? 'Прогноз по истории операций' : 'Недостаточно данных'}</Hint>
             <ul>{[...result.warnings, ...(result.assumptions ?? []), ...result.limitations].map((text, i) => <li key={i}>{text}</li>)}</ul>
           </details>
           <Caption>Это сценарная оценка денежных потоков, не банковский скоринг и не вероятность одобрения. Запас рассчитан без накопленного остатка. Отсутствие сигналов не гарантирует отсутствие рисков.</Caption>

@@ -3,7 +3,10 @@ using CreditCabinet.Api.Data;
 using CreditCabinet.Api.Features.Applications.Assistance;
 using CreditCabinet.Api.Features.Applications.Processing;
 using CreditCabinet.Api.Features.Demo;
+using CreditCabinet.Api.Integrations.Scoring;
 using CreditCabinet.Domain.Applications;
+using CreditCabinet.Domain.Catalog;
+using CreditCabinet.Domain.Decisioning;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
@@ -11,7 +14,7 @@ namespace CreditCabinet.Api.Infrastructure.Background;
 
 /// <summary>
 /// Работа фонового обработчика одним проходом: повтор автоматических этапов после сбоя ML,
-/// черновики ИИ для ручной проверки, симулятор аналитика. Вызывается воркером по таймеру и вручную (для демо и тестов).
+/// пересчёт устаревших снимков Навигатора, черновики ИИ для ручной проверки, симулятор аналитика. Вызывается воркером по таймеру и вручную (для демо и тестов).
 /// </summary>
 public sealed class BackgroundJobs(
     AppDbContext db,
@@ -20,6 +23,9 @@ public sealed class BackgroundJobs(
     AnalystSimulator simulator,
     IOptions<PipelineOptions> pipelineOptions,
     IOptions<SimulatorOptions> simulatorOptions,
+    LoanCatalog catalog,
+    IOptions<DecisionRules> rules,
+    IScoringClient scoring,
     TimeProvider clock,
     ILogger<BackgroundJobs> log)
 {
@@ -29,11 +35,19 @@ public sealed class BackgroundJobs(
         ApplicationStatus.Scoring, ApplicationStatus.Decision,
     ];
 
+    // Статусы, в которых клиент или сотрудник видит карту решений.
+    private static readonly ApplicationStatus[] NavigatorStatuses =
+    [
+        ApplicationStatus.ManualReview, ApplicationStatus.NeedDocs, ApplicationStatus.CounterOffer,
+        ApplicationStatus.Approved, ApplicationStatus.Declined,
+    ];
+
     private IQueryable<LoanApplication> Query() => db.Applications.Include(a => a.History);
 
     public async Task RunOnceAsync(CancellationToken ct)
     {
         await ResumePipelineAsync(ct);
+        await RefreshNavigatorsAsync(ct);
         await PrepareDraftsAsync(force: false, ct);
         if (simulatorOptions.Value.Enabled) await RunSimulatorAsync(force: false, ct);
     }
@@ -63,6 +77,46 @@ public sealed class BackgroundJobs(
             }
         }
         return resumed;
+    }
+
+    /// <summary>
+    /// Снимок Навигатора привязан к дате расчёта и документам: на следующий день или после возврата документов он устаревает,
+    /// и карта решений пропадает. Пересчитываем такие снимки; если опубликованный результат не изменился, ревизия остаётся прежней
+    /// (ответ клиента и id вариантов не теряются). Версию заявки не меняем: пересчёт не ломает If-Match клиента и сотрудника.
+    /// Заявки без снимка (сид мимо конвейера) не трогаем.
+    /// </summary>
+    public async Task<int> RefreshNavigatorsAsync(CancellationToken ct)
+    {
+        var ids = await db.Applications.Where(a => NavigatorStatuses.Contains(a.Status) && a.Navigator != null)
+            .Select(a => a.Id).ToListAsync(ct);
+        var refreshed = 0;
+        foreach (var id in ids)
+        {
+            try
+            {
+                var app = await db.Applications.FirstAsync(a => a.Id == id, ct);
+                var now = clock.GetUtcNow().UtcDateTime;
+                var product = catalog.Require(app.Product);
+                if (NavigatorEvaluation.Evaluate(app, product, rules.Value, now) is not { Current: false }) continue;
+                var previous = app.Navigator!.Current!;
+                var fresh = await NavigatorEvaluation.CaptureWithCandidateChecksAsync(app, product, rules.Value, scoring, now, ct);
+                // Сбой ML не заменяет полную проверку вариантов неполной (она держалась бы до конца дня): повторим на следующем проходе.
+                if (previous.CandidateRiskState == "complete" && fresh.CandidateRiskState == "incomplete") continue;
+                app.SetNavigator(NavigatorEvaluation.SamePublishedResult(previous, fresh) ? fresh with { Revision = previous.Revision } : fresh);
+                await db.SaveChangesAsync(ct);
+                refreshed++;
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                db.ChangeTracker.Clear(); // заявку изменили параллельно — вернёмся на следующем проходе
+            }
+            catch (Exception e) when (e is not OperationCanceledException)
+            {
+                db.ChangeTracker.Clear();
+                log.LogError(e, "Не удалось пересчитать проверку вариантов для заявки {Id}", id);
+            }
+        }
+        return refreshed;
     }
 
     /// <summary>Готовит черновик решения для заявок в ручной проверке (ИИ первым, затем человек).</summary>

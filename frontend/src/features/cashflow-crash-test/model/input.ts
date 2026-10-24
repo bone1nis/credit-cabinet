@@ -19,7 +19,7 @@ export function parseHistory(value: unknown): CashflowHistory {
     || !Array.isArray(value.transactions) || value.transactions.length > 20000
     || !('history_start' in value) || typeof value.history_start !== 'string'
     || !('history_end' in value) || typeof value.history_end !== 'string') {
-    throw new Error('Нужен JSON с transactions, history_start и history_end. Формат описан в инструкции ML.')
+    throw new Error('Файл не подходит: нужен список операций и даты начала и конца истории.')
   }
   for (const row of value.transactions) {
     if (!row || typeof row !== 'object' || !Number.isFinite(row.amount) || row.amount <= 0

@@ -37,7 +37,6 @@
   .client-form__autofillBody { flex-basis: 240px; }
   @include below($bp-mobile) {
     .client-form__autofillIcon { display: none; }
-    .client-form__autofillFormats { display: none; }
     > button { width: 100%; }
   }
 }
