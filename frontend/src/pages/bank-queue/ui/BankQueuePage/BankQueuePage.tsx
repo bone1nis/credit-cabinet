@@ -4,6 +4,7 @@ import { Button } from '@alfalab/core-components-button'
 import { Input } from '@alfalab/core-components-input'
 import { Link } from '@alfalab/core-components-link'
 import { Plate } from '@alfalab/core-components-plate'
+import { Status } from '@alfalab/core-components-status'
 import { Table } from '@alfalab/core-components-table'
 import { Tab, Tabs } from '@alfalab/core-components-tabs'
 import { Typography } from '@alfalab/core-components-typography'
@@ -18,6 +19,7 @@ import {
 import { dateTime, months, rub } from '@/shared/lib'
 import { Card, DefList, Hint, Page, PageHead, SectionTitle, useLinkProps } from '@/shared/ui'
 import { matchesQuery } from '../../model/search'
+import { waitingHours, waitingLabel, waitingTone } from '../../model/waiting'
 import './BankQueuePage.scss'
 
 type Filter = 'all' | 'manual_review' | 'need_docs' | 'counter_offer' | 'done'
@@ -33,7 +35,21 @@ const tabs: { id: Filter; title: string }[] = [
 // Во «Все» сначала то, что ждёт решения сотрудника (в т. ч. «Клиент ответил»), затем по дате поступления — новые выше.
 const needsDecision = (a: Application) => a.status === 'manual_review'
 const received = (a: Application) => Date.parse(a.submittedAt ?? a.createdAt)
-const byPriority = (x: Application, y: Application) => Number(needsDecision(y)) - Number(needsDecision(x)) || received(y) - received(x)
+// Внутри «Требует решения» — от самых долго ждущих; остальные — новые выше.
+const byPriority = (x: Application, y: Application) => Number(needsDecision(y)) - Number(needsDecision(x))
+  || (needsDecision(x) ? (waitingHours(y) ?? 0) - (waitingHours(x) ?? 0) : received(y) - received(x))
+
+function Waiting({ application }: { application: Application }) {
+  const hours = waitingHours(application)
+  if (hours === null) return null
+  const tone = waitingTone(hours)
+  return (
+    <Status view="muted-alt" uppercase={false} color={tone === 'negative' ? 'red' : tone === 'attention' ? 'orange' : 'grey'}
+      className={tone === 'negative' ? 'cabinet-status-red' : tone === 'attention' ? 'cabinet-status-orange' : 'cabinet-status-grey'} dataTestId="queue-waiting">
+      {waitingLabel(hours)}
+    </Status>
+  )
+}
 
 const inFilter = (a: Application, f: Filter) =>
   f === 'all' ? true : f === 'done' ? finishedStatuses.includes(a.status) : a.status === f
@@ -128,6 +144,7 @@ export function BankQueuePage() {
               <li key={a.id} className="bank-queue__card">
                 <div className="bank-queue__status">
                   <StatusBadge status={a.status} />
+                  <Waiting application={a} />
                   {note(a) && <Hint><span className="bank-queue__note">{note(a)}</span></Hint>}
                 </div>
                 <Typography.Text view="primary-medium" weight="bold">{a.form.company?.name ?? '—'}</Typography.Text>
@@ -175,6 +192,7 @@ export function BankQueuePage() {
                     <Table.TCell>
                       <div className="bank-queue__status">
                         <StatusBadge status={a.status} />
+                        <Waiting application={a} />
                         {note(a) && <Typography.Text view="primary-small" color="secondary" className="bank-queue__note" dataTestId="queue-note" title={note(a) ?? undefined}>{note(a)}</Typography.Text>}
                       </div>
                     </Table.TCell>

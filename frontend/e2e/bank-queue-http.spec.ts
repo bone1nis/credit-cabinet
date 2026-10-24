@@ -91,3 +91,22 @@ test('Б2: во вкладке «Все» сначала заявки, треб�
   // Номер — ссылка на заявку; главная (чёрная) кнопка — только у строк, требующих решения.
   await expect(page.getByRole('table', { name: 'Заявки' }).getByRole('link', { name: 'КЗ-2026-10600', exact: true })).toHaveAttribute('href', `/bank/applications/${newer.id}`)
 })
+
+test('метка «ждёт N ч» у ручной проверки: цвет по времени, внутри «Требует решения» — от самых старых', async ({ page }) => {
+  const hoursAgo = (h: number) => new Date(Date.now() - h * 3_600_000).toISOString()
+  const waiting = (id: string, number: string, hours: number) => ({
+    ...base, id, number, status: 'manual_review' as const, ownership: 'other' as const, submittedAt: hoursAgo(hours + 1),
+    history: [{ at: hoursAgo(hours), actor: 'Система (правила решения)', from: 'decision' as const, to: 'manual_review' as const, text: 'Передано специалисту' }],
+  })
+  const rows = [waiting('55555555-5555-4555-8555-555555555555', 'КЗ-2026-10701', 2), waiting('66666666-6666-4666-8666-666666666666', 'КЗ-2026-10702', 30),
+    waiting('77777777-7777-4777-8777-777777777777', 'КЗ-2026-10703', 6)]
+  await page.route('**/api/bank/applications', route => route.fulfill({ json: rows }))
+  await page.goto('/bank')
+  const table = page.getByRole('table', { name: 'Заявки' })
+  await expect(table.locator('tbody tr td:first-child')).toHaveText(['КЗ-2026-10702', 'КЗ-2026-10703', 'КЗ-2026-10701'])
+  const labels = table.locator('[data-test-id="queue-waiting"]')
+  await expect(labels).toHaveText(['ждёт 1 дн. 6 ч', 'ждёт 6 ч', 'ждёт 2 ч'])
+  await expect(labels.nth(0)).toHaveClass(/cabinet-status-red/)
+  await expect(labels.nth(1)).toHaveClass(/cabinet-status-orange/)
+  await expect(labels.nth(2)).toHaveClass(/cabinet-status-grey/)
+})
