@@ -1,3 +1,4 @@
+using System.Text;
 using CreditCabinet.Api.Common;
 using CreditCabinet.Api.Configuration;
 using CreditCabinet.Api.Data;
@@ -55,6 +56,33 @@ public sealed class FileService(
             Id = id, OwnerUserId = userId, FileName = name, Size = file.Length, StoragePath = path,
             MimeType = ext switch { "pdf" => "application/pdf", "png" => "image/png", "txt" => "text/plain", _ => "image/jpeg" },
             UploadedAt = clock.GetUtcNow().UtcDateTime,
+        };
+        db.Files.Add(stored);
+        await db.SaveChangesAsync(ct);
+        return stored;
+    }
+
+    /// <summary>
+    /// Текст выписки, вставленный клиентом: сохраняется как файл «Выписка_1С.txt» в UTF-8 с BOM (чтобы разбор не зависел
+    /// от строки «Кодировка=» в тексте) с тем же ограничением размера, что у файлов. Принимается только формат 1CClientBankExchange.
+    /// </summary>
+    public async Task<StoredFile> SaveStatementTextAsync(Guid userId, string? text, CancellationToken ct)
+    {
+        var body = (text ?? "").TrimStart(' ', '\t', '\r', '\n', '\uFEFF');
+        if (body.Length == 0) throw DomainException.Validation("text", "Вставьте текст выписки.");
+        var bytes = new UTF8Encoding(true).GetPreamble().Concat(Encoding.UTF8.GetBytes(body)).ToArray();
+        if (bytes.Length > storage.Value.MaxFileBytes)
+            throw new ApiException(StatusCodes.Status413PayloadTooLarge, "file_rejected", "Текст выписки больше 20 МБ. Загрузите файл или сократите период");
+        if (!ClientBankStatementParser.LooksLike(bytes))
+            throw DomainException.Validation("text", "Текст не похож на выписку в формате 1CClientBankExchange: он должен начинаться со строки «1CClientBankExchange».");
+
+        var id = Guid.NewGuid();
+        var path = Path.Combine(Root, id.ToString("N"));
+        await File.WriteAllBytesAsync(path, bytes, ct);
+        var stored = new StoredFile
+        {
+            Id = id, OwnerUserId = userId, FileName = "Выписка_1С.txt", Size = bytes.Length, StoragePath = path,
+            MimeType = "text/plain", UploadedAt = clock.GetUtcNow().UtcDateTime,
         };
         db.Files.Add(stored);
         await db.SaveChangesAsync(ct);

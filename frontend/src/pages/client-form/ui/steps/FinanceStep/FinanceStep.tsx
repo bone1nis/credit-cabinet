@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Button } from '@alfalab/core-components-button'
 import { Checkbox } from '@alfalab/core-components-checkbox'
 import { Plate } from '@alfalab/core-components-plate'
+import { Textarea } from '@alfalab/core-components-textarea'
 import { Typography } from '@alfalab/core-components-typography'
 import { DocumentMIcon } from '@alfalab/icons-glyph/DocumentMIcon'
 import { CashflowCrashTest } from '@/features/cashflow-crash-test'
@@ -10,6 +11,7 @@ import {
   STATEMENT_EXTENSIONS,
   checkFile,
   extractStatement,
+  saveStatementText,
   statementPatch,
   fileRepository,
   monthlyNetFlow,
@@ -33,6 +35,8 @@ export function FinanceStep({ form, product, errors, update, setDocument, docume
   const [selected, setSelected] = useState({ revenue: true, expenses: true, payments: true })
   const [fileError, setFileError] = useState<string | null>(null)
   const [result, setResult] = useState<StatementExtraction | null>(null)
+  const [pasting, setPasting] = useState(false)
+  const [pasted, setPasted] = useState('')
   const controller = useRef<AbortController | null>(null)
   const busy = useRef(false)
   const mounted = useRef(true)
@@ -41,9 +45,11 @@ export function FinanceStep({ form, product, errors, update, setDocument, docume
   const net = monthlyNetFlow(form)
   const fromCount = documents.statement ? Object.keys(form.fromStatement).length : 0
 
-  async function start(file: File | undefined) {
-    if (!file || busy.current) return
-    const problem = checkFile(file, STATEMENT_EXTENSIONS)
+  // Файл выписки или вставленный текст в формате 1С: дальше общий путь — сохранить, разобрать, показать на проверку.
+  async function start(source: { file?: File; text?: string }) {
+    const { file, text } = source
+    if ((!file && !text?.trim()) || busy.current) return
+    const problem = file ? checkFile(file, STATEMENT_EXTENSIONS) : null
     if (problem) return setFileError(problem)
     setFileError(null)
     setResult(null)
@@ -51,7 +57,7 @@ export function FinanceStep({ form, product, errors, update, setDocument, docume
     setPhase('processing')
     controller.current = new AbortController()
     try {
-      const saved = await fileRepository.upload(file)
+      const saved = file ? await fileRepository.upload(file) : await saveStatementText(text!)
       if (!mounted.current) return
       setDocument('statement', { ...saved, origin: 'statement_autofill' })
       const extracted = await extractStatement(saved.id, controller.current.signal)
@@ -59,6 +65,8 @@ export function FinanceStep({ form, product, errors, update, setDocument, docume
       setResult(extracted)
       setSelected({ revenue: extracted.fields.revenue.value !== null, expenses: extracted.fields.expenses.value !== null, payments: extracted.fields.payments.value !== null })
       setPhase('review')
+      setPasting(false)
+      setPasted('')
     } catch (e) {
       if (!mounted.current) return
       setFileError(e instanceof Error ? e.message : 'Не удалось загрузить выписку')
@@ -103,7 +111,7 @@ export function FinanceStep({ form, product, errors, update, setDocument, docume
         accept={STATEMENT_EXTENSIONS.map((e) => `.${e}`).join(',')}
         data-testid="file-input-autofill"
         onChange={(e) => {
-          void start(e.target.files?.[0])
+          void start({ file: e.target.files?.[0] })
           e.target.value = ''
         }}
       />
@@ -121,6 +129,24 @@ export function FinanceStep({ form, product, errors, update, setDocument, docume
           <Button view="secondary" size={40} onClick={() => inputRef.current?.click()}>
             Загрузить выписку
           </Button>
+          <Button view="text" size={40} aria-expanded={pasting} onClick={() => setPasting((v) => !v)}>
+            Вставить текст
+          </Button>
+          {pasting && (
+            <div className="client-form__autofillPaste u-enter">
+              <Textarea
+                block
+                minRows={4}
+                maxRows={10}
+                label="Вставьте текст выписки"
+                aria-label="Вставьте текст выписки"
+                hint="Текст файла обмена 1С: начинается со строки 1CClientBankExchange"
+                value={pasted}
+                onChange={(e) => setPasted(e.target.value)}
+              />
+              <div><Button view="secondary" size={40} disabled={!pasted.trim()} onClick={() => void start({ text: pasted })}>Разобрать текст</Button></div>
+            </div>
+          )}
         </div>
       )}
       <FieldError>{fileError ?? undefined}</FieldError>

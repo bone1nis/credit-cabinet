@@ -15,6 +15,18 @@ export interface StatementExtraction {
   periodTo: string | null
   fields: Record<StatementFieldKey, StatementField>
   warnings: string[]
+  /** Счета клиента из выписки 1С (номер замаскирован) и итоги банка; только у встроенного разбора. */
+  accounts?: StatementAccount[] | null
+  operationsCount?: number | null
+}
+export interface StatementAccount {
+  number: string
+  from: string | null
+  to: string | null
+  openingBalance: number | null
+  totalIn: number | null
+  totalOut: number | null
+  closingBalance: number | null
 }
 export function statementPatch(form: ApplicationForm, extraction: StatementExtraction, selected: Record<StatementFieldKey, boolean>): Partial<ApplicationForm> {
   const patch: Partial<ApplicationForm> = {}, fromStatement = { ...form.fromStatement }

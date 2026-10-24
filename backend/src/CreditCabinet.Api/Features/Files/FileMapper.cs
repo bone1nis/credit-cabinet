@@ -17,5 +17,8 @@ public static class FileMapper
     public static StatementExtractionDto ToDto(StatementExtraction e) => new(
         e.Source, e.Model, e.PeriodFrom, e.PeriodTo,
         e.Fields.ToDictionary(kv => kv.Key, kv => new StatementFieldDto(kv.Value.Value, kv.Value.Evidence, kv.Value.Page, kv.Value.Confidence)),
-        e.Warnings);
+        e.Warnings,
+        e.Accounts?.Select(a => new StatementAccountDto(a.Number.Length > 4 ? "…" + a.Number[^4..] : a.Number,
+            a.From, a.To, a.OpeningBalance, a.TotalIn, a.TotalOut, a.ClosingBalance)).ToList(),
+        e.OperationsCount);
 }

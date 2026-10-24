@@ -16,6 +16,12 @@ public static class FileEndpoints
                 Results.Ok(FileMapper.ToDto(await files.SaveAsync(user.UserId(), file, ct))))
             .RequireAuthorization(AuthPolicies.Any).DisableAntiforgery();
 
+        // Вставленный текст выписки сохраняется как обычный файл выписки (UTF-8) и дальше идёт тем же путём, что и загруженный.
+        api.MapPost("/files/statement-text", async (StatementTextRequest body, System.Security.Claims.ClaimsPrincipal user, FileService files, CancellationToken ct) =>
+                Results.Ok(FileMapper.ToDto(await files.SaveStatementTextAsync(user.UserId(), body.Text, ct))))
+            .RequireAuthorization(AuthPolicies.Client)
+            .WithMetadata(new Microsoft.AspNetCore.Mvc.RequestSizeLimitAttribute(32 * 1024 * 1024));
+
         // Только предложения для проверки клиентом: ни анкету, ни статус заявки не изменяет.
         api.MapPost("/files/{id:guid}/extract-statement", async (
             Guid id, System.Security.Claims.ClaimsPrincipal user, FileService files, IStatementExtractor extractor, CancellationToken ct) =>

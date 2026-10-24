@@ -19,6 +19,7 @@ async function setup(page: Page, failure = false) {
     form: { amount: 4500000, term: 36, purpose: 'Покупка нового оборудования', what: 'Ротационная печь и тестомес', inn: '7701234567', company: null, contactName: '', position: '', phone: '', revenue: 1000000, expenses: 600000, debt: 0, payments: 45000, fromStatement: {}, consent: false },
   }
   let calls = 0
+  const pasted: string[] = []
   await page.route(/^http:\/\/localhost:\d+\/api\//, async route => {
     const path = new URL(route.request().url()).pathname
     if (path.endsWith('/operations')) return route.fulfill({ json: { id: 'server-operation-key' } })
@@ -32,6 +33,10 @@ async function setup(page: Page, failure = false) {
     }
     if (path.endsWith(`/applications/${id}`)) return route.fulfill({ json: application })
     if (path.endsWith('/files')) return route.fulfill({ json: attachment })
+    if (path.endsWith('/files/statement-text')) {
+      pasted.push(route.request().postDataJSON().text)
+      return route.fulfill({ json: { ...attachment, name: 'Выписка_1С.txt', mimeType: 'text/plain' } })
+    }
     if (path.endsWith('/extract-statement')) {
       calls++
       return failure ? route.fulfill({ status: 503, json: { code: 'extraction_disabled', message: 'Автозаполнение отключено. Заполните показатели вручную.' } }) : route.fulfill({ json: result })
@@ -40,7 +45,7 @@ async function setup(page: Page, failure = false) {
   })
   await page.goto(`/client/applications/${id}/edit`)
   await expect(page.getByRole('heading', { name: 'Финансовые показатели' })).toBeVisible()
-  return { calls: () => calls, saved: () => application }
+  return { calls: () => calls, saved: () => application, pasted }
 }
 const upload = (page: Page) => page.getByTestId('file-input-autofill').setInputFiles({ name: attachment.name, mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4 synthetic fixture') })
 
@@ -211,4 +216,19 @@ test('HTTP: решение появляется без перезагрузки;
   await expect(page.getByRole('link', { name: 'Подать заявку', exact: true })).toBeVisible()
   await expect(page.getByTestId('application-row')).toContainText(/3\D?700\D?000/)
   await expect(page.getByTestId('application-row')).toContainText('48 месяцев')
+})
+
+test('вставленный текст выписки 1С идёт тем же путём, что и файл: разбор, проверка, подстановка', async ({ page }) => {
+  const state = await setup(page)
+  await page.getByRole('button', { name: 'Вставить текст', exact: true }).click()
+  const field = page.getByLabel('Вставьте текст выписки', { exact: true })
+  await expect(page.getByRole('button', { name: 'Разобрать текст', exact: true })).toBeDisabled()
+  await field.fill(['1CClientBankExchange', 'ВерсияФормата=1.03', 'РасчСчет=40702810100000000001'].join(String.fromCharCode(10)))
+  await page.getByRole('button', { name: 'Разобрать текст', exact: true }).click()
+  await expect(page.getByText(/Синтетический пример: поступления/)).toBeVisible()
+  expect(state.pasted).toHaveLength(1)
+  expect(state.pasted[0]).toContain('1CClientBankExchange')
+  await expect(field).toHaveCount(0)
+  await page.getByRole('button', { name: 'Применить выбранные' }).click()
+  await expect(page.getByLabel('Выручка за 12 месяцев', { exact: true })).toHaveValue(/23\D?000\D?000/)
 })
