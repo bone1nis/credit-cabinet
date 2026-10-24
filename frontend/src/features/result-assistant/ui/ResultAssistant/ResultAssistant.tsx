@@ -113,7 +113,7 @@ function Conversation({ source }: { source: ChatSource }) {
 
 export function ResultAssistant({ source }: { source: ChatSource }) {
   const [open, setOpen] = useState(false)
-  // Чат по умолчанию выключен (CHAT_MODE=Disabled): без включённого помощника блок не показывается совсем.
+  // При CHAT_MODE=Disabled без включённого помощника блок не показывается совсем.
   const status = useQuery({ queryKey: ['assistant-status'], queryFn: getAssistantStatus, staleTime: Infinity, retry: false })
   if (!status.data?.enabled) return null
   return <details className="result-assistant" onToggle={event => setOpen(event.currentTarget.open)}>

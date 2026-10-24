@@ -242,7 +242,7 @@ export function DecisionMap({ application }: { application: Application }) {
               </ul>
               {/* На телефоне сравнение свёрнуто: варианты и их детали уже показывают главное. */}
               {narrow ? (
-                <details className="decision-map__compare">
+                <details className="decision-map__compareToggle">
                   <summary>Сравнить с запросом</summary>
                   <CompareTable columns={columns} />
                   <Caption><span className="decision-map__scrollHint">Таблицу можно прокрутить вбок.</span></Caption>

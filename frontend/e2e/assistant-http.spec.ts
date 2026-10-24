@@ -8,7 +8,7 @@ const reply = {
   intent: answer.intent, modelIntent: answer.model_intent, answer: answer.answer, citations: answer.citations,
   suggestedQuestions: answer.suggested_questions, requiresHuman: answer.requires_human, warnings: answer.warnings,
 }
-// Чат по умолчанию выключен (CHAT_MODE=Disabled); в этих тестах он включён ответом backend.
+// Чат в Compose включён по умолчанию (CHAT_MODE=Http); в этих тестах состояние задаёт ответ backend.
 const enableAssistant = (page: import('@playwright/test').Page) =>
   page.route('**/api/assistant/status', route => route.fulfill({ json: { enabled: true } }))
 
