@@ -45,7 +45,7 @@ services:
       Cashflow__Mode: ${CASHFLOW_MODE:-Http}
       Cashflow__BaseUrl: http://ml-cashflow:8000
       Cashflow__TimeoutSeconds: ${CASHFLOW_TIMEOUT_SECONDS:-10}
-      Chat__Mode: ${CHAT_MODE:-Http}
+      Chat__Mode: ${CHAT_MODE:-Disabled}
       Chat__BaseUrl: http://ml-chat:8003
       Chat__TimeoutSeconds: ${CHAT_TIMEOUT_SECONDS:-40}
       Chat__ServiceToken: ${CHAT_SERVICE_TOKEN:?Set CHAT_SERVICE_TOKEN of at least 32 characters in .env.vps}

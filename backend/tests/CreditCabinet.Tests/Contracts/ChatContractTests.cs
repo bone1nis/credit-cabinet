@@ -206,4 +206,18 @@ public class ChatContractTests
         await Assert.ThrowsAsync<MlUnavailableException>(() => Client(handler).AnswerAsync(new("x", null, []), FlowContext(), default));
         Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/api/products")).StatusCode);
     }
+
+    [Theory]
+    [InlineData(null, false)]
+    [InlineData("Disabled", false)]
+    [InlineData("Http", true)]
+    public async Task Status_reports_whether_the_assistant_is_enabled_by_configuration(string? mode, bool enabled)
+    {
+        using var app = new TestApp(settings: mode is null ? null : new() { ["Chat:Mode"] = mode });
+        using var anonymous = app.Factory.CreateClient();
+        Assert.Equal(HttpStatusCode.Unauthorized, (await anonymous.GetAsync("/api/assistant/status")).StatusCode);
+        using var client = await app.ClientAsync();
+        var status = await (await client.GetAsync("/api/assistant/status")).ReadAsync<JsonElement>();
+        Assert.Equal(enabled, status.GetProperty("enabled").GetBoolean());
+    }
 }

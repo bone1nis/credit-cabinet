@@ -7,3 +7,6 @@ export function askAssistant(source: ChatSource, question: string, history: Chat
   // No browser-built diagnosis, candidates or public explanations are accepted by the application API.
   return request<ChatReply>(url, { method: 'POST', signal, body: { question, history, contextId, ...data } })
 }
+
+/** Включён ли помощник в конфигурации backend. Ошибка запроса означает «выключен»: чат не показывается. */
+export const getAssistantStatus = () => request<{ enabled: boolean }>('/assistant/status')

@@ -11,9 +11,21 @@ const reply = {
 }
 const edit = `/client/applications/${applicationId}/edit?step=3`
 const question = 'Что означает кассовый разрыв?'
+// Чат по умолчанию выключен (CHAT_MODE=Disabled); в этих тестах он включён ответом backend.
+const enableAssistant = (page: import('@playwright/test').Page) =>
+  page.route('**/api/assistant/status', route => route.fulfill({ json: { enabled: true } }))
+
+test('помощник выключен по умолчанию: без enabled=true блок чата не показывается', async ({ page }) => {
+  const state = await setupResponsiveApi(page)
+  state.application.status = 'manual_review'
+  await page.goto(`/client/applications/${applicationId}`)
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+  await expect(page.getByText('Обсудить результат с помощником', { exact: true })).toHaveCount(0)
+})
 
 test('чат краш-теста передаёт исходные данные, ведёт историю и сбрасывается после изменения сценария', async ({ page }) => {
   await setupResponsiveApi(page)
+  await enableAssistant(page)
   await page.route('**/api/cashflow/analyze', route => route.fulfill({ json: { analysis: cashflow } }))
   const requests: Record<string, unknown>[] = []
   await page.route('**/api/assistant/cashflow', route => {
@@ -48,6 +60,7 @@ test('чат краш-теста передаёт исходные данные,
 
 test('чат заявки не отправляет банковский контекст; сбой не блокирует страницу, ответ выводится как текст', async ({ page }) => {
   const state = await setupResponsiveApi(page)
+  await enableAssistant(page)
   state.application.status = 'manual_review'
   let down = true
   let body: Record<string, unknown> = {}
@@ -74,6 +87,7 @@ test('чат заявки не отправляет банковский кон�
 
 test('устаревшая заявка очищает переписку и предлагает обновление, а не показывает старый ответ', async ({ page }) => {
   const state = await setupResponsiveApi(page)
+  await enableAssistant(page)
   state.application.status = 'manual_review'
   let stale = false
   await page.route(`**/api/applications/${applicationId}/assistant/chat`, route => stale

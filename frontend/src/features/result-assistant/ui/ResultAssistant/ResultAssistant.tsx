@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { Button } from '@alfalab/core-components-button'
 import { Plate } from '@alfalab/core-components-plate'
 import { Textarea } from '@alfalab/core-components-textarea'
 import { ApiError } from '@/shared/api'
 import { Caption, Hint, SubTitle } from '@/shared/ui'
 import { rub } from '@/shared/lib'
-import { askAssistant } from '../../api/chat'
+import { askAssistant, getAssistantStatus } from '../../api/chat'
 import { sourceKey, type ChatMessage, type ChatReply, type ChatSource, type ChatTurn } from '../../model/types'
 import './ResultAssistant.scss'
 
@@ -112,6 +113,9 @@ function Conversation({ source }: { source: ChatSource }) {
 
 export function ResultAssistant({ source }: { source: ChatSource }) {
   const [open, setOpen] = useState(false)
+  // Чат по умолчанию выключен (CHAT_MODE=Disabled): без включённого помощника блок не показывается совсем.
+  const status = useQuery({ queryKey: ['assistant-status'], queryFn: getAssistantStatus, staleTime: Infinity, retry: false })
+  if (!status.data?.enabled) return null
   return <details className="result-assistant" onToggle={event => setOpen(event.currentTarget.open)}>
     <summary>Обсудить результат с помощником</summary>
     {open && <Conversation key={sourceKey(source)} source={source} />}
