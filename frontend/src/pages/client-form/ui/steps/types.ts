@@ -1,6 +1,8 @@
 import type { ApplicationForm, Attachment, DocumentKey, Product } from '@/entities/application'
 
 export interface StepProps {
+  /** id заявки — для расчётов по сохранённому черновику (стресс-тест). */
+  applicationId?: string
   product: Product
   form: ApplicationForm
   documents: Partial<Record<DocumentKey, Attachment>>

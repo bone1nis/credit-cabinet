@@ -78,7 +78,7 @@ internal sealed class TestApp : IDisposable
 
     public TestApp(bool seedDemo = false, bool assistant = false, Dictionary<string, string?>? settings = null,
         IStatementExtractor? extractor = null, ICreditBureauClient? bureau = null, IScoringClient? scoringClient = null,
-        HttpMessageHandler? chatHandler = null)
+        HttpMessageHandler? chatHandler = null, HttpMessageHandler? cashflowHandler = null)
     {
         var name = "cc" + Guid.NewGuid().ToString("N");
         var connection = $"Data Source=file:{name}?mode=memory&cache=shared";
@@ -103,6 +103,8 @@ internal sealed class TestApp : IDisposable
             {
                 if (chatHandler is not null)
                     services.AddHttpClient<ChatClient>().ConfigurePrimaryHttpMessageHandler(() => chatHandler);
+                if (cashflowHandler is not null)
+                    services.AddHttpClient<CreditCabinet.Api.Features.Cashflow.CashflowService>().ConfigurePrimaryHttpMessageHandler(() => cashflowHandler);
                 services.RemoveAll<TimeProvider>();
                 services.AddSingleton<TimeProvider>(Clock);
                 if (bureau is not null)

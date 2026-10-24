@@ -8,6 +8,7 @@ import { DecisionMap, StageTimeline, HistoryList, StatusBadge, isDraft, isInProg
 import { dateTime, months, rub } from '@/shared/lib'
 import { Card, Columns, DefList, Money, Page, PageHead, SectionTitle, useLinkProps } from '@/shared/ui'
 import { AttachmentList } from '@/features/document-upload'
+import { CashflowScenarios } from '@/features/cashflow-crash-test'
 import { ResultAssistant } from '@/features/result-assistant'
 import {
   ClosedBlock,
@@ -113,6 +114,8 @@ export function ClientApplicationPage() {
             {application.status === 'closed' && <ClosedBlock />}
             {application.status === 'declined' && <DeclinedBlock application={application} />}
             {(showAnalysis || (application.status === 'approved' && application.navigator?.originalRequestStatus === 'passes_checks')) && <DecisionMap application={application} />}
+            {/* Стресс-тест денежного потока рядом с картой решений: только клиенту, в решение банка не входит. */}
+            {(showAnalysis || application.status === 'approved') && <CashflowScenarios applicationId={application.id} />}
             {(showAnalysis || application.status === 'approved') && <ResultAssistant source={{ kind: 'application', id: application.id,
               version: application.version, revision: application.navigator?.revision, state: application.navigator?.state }} />}
             {!draft && (

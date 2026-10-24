@@ -17,6 +17,7 @@ public static class ApplicationRegistration
         services.AddScoped<ApplicationPipeline>();
         services.AddScoped<ApplicationService>();
         services.AddScoped<ChatService>();
+        services.AddScoped<Features.Cashflow.ApplicationCashflowService>();
         services.AddScoped<AiDraftService>();
         services.AddScoped<AnalystSimulator>();
         services.AddScoped<InsightsService>();

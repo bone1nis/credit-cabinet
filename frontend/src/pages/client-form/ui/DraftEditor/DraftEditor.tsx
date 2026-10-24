@@ -268,7 +268,7 @@ export function DraftEditor({ initial }: { initial: Application }) {
   }
 
   const activeErrors = errorStep === step ? errors : {}
-  const stepProps = { product, form: draft.form, documents: draft.documents, errors: activeErrors, update, setDocument }
+  const stepProps = { applicationId: persisted ? initial.id : undefined, product, form: draft.form, documents: draft.documents, errors: activeErrors, update, setDocument }
   const errorCount = Object.keys(activeErrors).filter((k) => k !== 'formStep' && k !== 'form').length
   const footError = activeErrors.form ?? (attempted && errorStep === step && errorCount > 0 ? (draft.step === 4 ? 'Загрузите обязательные документы' : errorCount === 1 ? 'Исправьте отмеченное поле' : `Исправьте отмеченные поля: ${errorCount}`) : undefined)
   const busy = save.pending || next.pending || submit.pending || changeProduct.pending || saveConsent.pending || applyConditions.pending

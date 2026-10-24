@@ -1,0 +1,17 @@
+@use 'tokens' as *;
+
+.cashflow-scenarios__controls {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: $space-md $space-xl;
+  @include below($bp-mobile) { grid-template-columns: minmax(0, 1fr); }
+}
+.cashflow-scenarios__control { display: flex; flex-direction: column; gap: $space-xs; min-width: 0; }
+.cashflow-scenarios__result { display: flex; flex-direction: column; gap: $space-md; @include transition(opacity); @include enter; }
+.cashflow-scenarios__result_pending { opacity: 0.5; }
+.cashflow-scenarios__compare, .cashflow-scenarios__months table {
+  width: 100%; border-collapse: collapse; @include text($text-sm);
+  th, td { padding: $space-xs; text-align: right; border-top: 1px solid var(--color-light-border-primary); }
+  th:first-child { text-align: left; font-weight: 400; color: var(--cabinet-text-secondary); }
+  thead th { font-weight: 500; color: var(--cabinet-text-secondary); border-top: 0; }
+  td { font-weight: 500; }
+}
+.cashflow-scenarios__months > summary { cursor: pointer; padding: $space-xs 0; font-weight: 500; }

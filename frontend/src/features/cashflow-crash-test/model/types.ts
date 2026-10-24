@@ -1,35 +1,3 @@
-export interface CashflowTransaction {
-  id?: string
-  date: string
-  direction: 'income' | 'expense'
-  amount: number
-  category?: string | null
-  counterparty?: string | null
-}
-
-export interface CashflowHistory {
-  transactions: CashflowTransaction[]
-  history_start: string
-  history_end: string
-  data_origin?: string
-  opening_balance?: number
-}
-
-export interface CashflowInput {
-  opening_balance: number
-  existing_monthly_payment: number
-  as_of_date: string
-  horizon_months: number
-  loan: { amount: number; term_months: number; annual_rate_pct: number }
-  scenario: { revenue_drop_pct: number; rent_growth_pct: number; purchases_growth_pct: number;
-    client_delay_days: number; loan_amount: number; loan_term_months: number }
-  monthly_aggregates?: { income: number; expense: number; rent: number; purchases: number }
-  transactions?: CashflowTransaction[]
-  history_start?: string
-  history_end?: string
-  data_origin?: string
-}
-
 export interface CashflowProjection {
   monthly: { month: string; income: number; expense: number; loan_payment: number; closing_balance: number;
     min_balance: number; payment_reserve: number; is_partial: boolean }[]
@@ -60,4 +28,28 @@ export interface CashflowAnalysis {
   signals: { id: string; kind: string; explanation: string; period: string | { from: string; to: string };
     reliability: 'low' | 'medium' | 'high'; reliability_note: string; evidence: Record<string, unknown>; values: Record<string, unknown> }[]
   recommendations: { source: string; text: string }[]
+}
+
+/** Сценарий стресс-теста: остальной вход ML backend собирает сам из выписки заявки и анкеты. */
+export interface CashflowScenario {
+  revenueDropPct: number
+  expensesGrowthPct: number
+  clientDelayDays: number
+}
+
+/** Ответ POST /applications/{id}/cashflow: расчёт с кредитом и без кредита по одним и тем же данным. */
+export interface ApplicationCashflow {
+  /** statement — по операциям выписки; form_aggregates — оценка по годовым цифрам анкеты. */
+  source: 'statement' | 'form_aggregates'
+  periodFrom: string | null
+  periodTo: string | null
+  operations: number
+  openingBalance: number
+  loanAmount: number
+  loanTerm: number
+  rate: number
+  monthlyPayment: number
+  counterpartiesKnown: boolean
+  withLoan: CashflowAnalysis
+  withoutLoan: CashflowAnalysis
 }

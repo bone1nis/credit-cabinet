@@ -5,8 +5,7 @@ import { Plate } from '@alfalab/core-components-plate'
 import { Textarea } from '@alfalab/core-components-textarea'
 import { Typography } from '@alfalab/core-components-typography'
 import { DocumentMIcon } from '@alfalab/icons-glyph/DocumentMIcon'
-import { CashflowCrashTest } from '@/features/cashflow-crash-test'
-import { ResultAssistant } from '@/features/result-assistant'
+import { CashflowSummary } from '@/features/cashflow-crash-test'
 import {
   STATEMENT_EXTENSIONS,
   checkFile,
@@ -30,7 +29,7 @@ const rows = [
   { key: 'payments', label: 'Платежи по кредитам в месяц' },
 ] as const
 
-export function FinanceStep({ form, product, errors, update, setDocument, documents }: StepProps) {
+export function FinanceStep({ applicationId, form, errors, update, setDocument, documents }: StepProps) {
   const [phase, setPhase] = useState<Phase>(Object.keys(form.fromStatement).length ? 'applied' : 'idle')
   const [selected, setSelected] = useState({ revenue: true, expenses: true, payments: true })
   const [fileError, setFileError] = useState<string | null>(null)
@@ -215,6 +214,10 @@ export function FinanceStep({ form, product, errors, update, setDocument, docume
           {`Из выписки подставлено значений: ${fromCount || 0}. Проверьте их — поля можно исправить.`}
         </Plate>
       )}
+      {/* Короткий итог стресс-теста по операциям той же выписки; сценарии — в карточке заявки после отправки. */}
+      {phase === 'applied' && fromCount > 0 && documents.statement && applicationId && (
+        <CashflowSummary applicationId={applicationId} statementFileId={documents.statement.id} />
+      )}
 
       {phase === 'dismissed' && (
         <div className="client-form__autofill u-enter">
@@ -263,7 +266,6 @@ export function FinanceStep({ form, product, errors, update, setDocument, docume
           )}
         </span>
       </Note>
-      <CashflowCrashTest form={form} product={product} renderAssistant={financialData => <ResultAssistant source={{ kind: 'cashflow', financialData }} />} />
     </>
   )
 }

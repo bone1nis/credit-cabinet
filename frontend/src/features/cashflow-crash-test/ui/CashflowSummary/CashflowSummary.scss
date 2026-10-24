@@ -1,0 +1,5 @@
+@use 'tokens' as *;
+
+.cashflow-summary { padding: $space-md $space-lg; border-radius: $radius-sm; background: var(--color-light-base-bg-secondary); }
+.cashflow-summary__body { display: flex; flex-direction: column; gap: $space-2xs; @include transition(opacity); }
+.cashflow-summary__body_pending { opacity: 0.5; }

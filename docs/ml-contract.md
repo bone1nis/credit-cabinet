@@ -59,3 +59,8 @@ Frontend делит годовые revenue/expenses на 12 и использу�
 Ошибки `{code,message,fields?}`: 400 неверные поля, 401 нет сессии, 404 нет доступа к заявке, 409 снимок/история изменились, 503 ML-сервис отключён/недоступен/ответ не прошёл валидацию. При отсутствии самой LLM Python возвращает 200 template/unavailable — это честный шаблон, не mock-расчёт. Не подменять 503 фиктивным ответом в браузере.
 
 Примеры `docs/ml-examples/chat-application.request.json`, `chat-cashflow.request.json`, `chat.response.json`; схемы `docs/ml-schemas/chat-*.schema.json`. Иллюстративные ответы имеют демонстрационный ID; реальный contextId вычисляет backend. Внутренний `/api/v1/chat` сохраняет snake_case и отдельный service token, не пользовательский JWT.
+
+
+## Кто формирует transactions для стресс-теста (24.10.2026)
+
+Клиент больше не загружает JSON. Вход `POST /api/v1/analyze` собирает backend (`ApplicationCashflowService`) из выписки заявки в формате 1CClientBankExchange: парсер v2 выделяет операции и категории, в `transactions` попадают только операционные (`revenue` → income; `tax`, `salary`, `rent`, `purchases`, `other_expense` → expense; `rent`/`purchases` — зарезервированные категории стресс-факторов), `counterparty` — имя плательщика/получателя (иначе ИНН). Переводы между своими счетами, кредиты, деньги собственника и возвраты исключаются. `opening_balance` — КонечныйОстаток на ДатаКонца, `existing_monthly_payment` — платёж из анкеты (`form.payments`), ставка — индивидуальная (как в what-if), не ставка каталога. Операции не сохраняются в БД и не логируются. Контракт сервиса не изменён. Эндпоинт — `POST /api/applications/{id}/cashflow` (frontend/docs/api-draft.md).
