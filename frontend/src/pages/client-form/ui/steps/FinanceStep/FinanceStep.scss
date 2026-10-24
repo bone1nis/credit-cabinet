@@ -42,3 +42,4 @@
   }
 }
 .client-form__autofillPaste { flex: 1 1 100%; display: flex; flex-direction: column; gap: $space-xs; }
+.client-form__autofillMain { display: flex; flex-direction: column; align-items: flex-start; gap: $space-2xs; margin-bottom: $space-xs; }

@@ -1,3 +1,4 @@
+using CreditCabinet.Api.Integrations.AccountStatements;
 using CreditCabinet.Api.Configuration;
 using CreditCabinet.Api.Features.Cashflow;
 using CreditCabinet.Api.Features.Chat;
@@ -48,6 +49,11 @@ public static class IntegrationRegistration
                 c.Timeout = TimeSpan.FromSeconds(integrations.Scoring.TimeoutSeconds);
             });
             services.AddTransient<IScoringClient>(sp => sp.GetRequiredService<ScoringHttpClient>());
+            services.AddHttpClient<IAccountStatementClient, HttpAccountStatementClient>(c =>
+            {
+                c.BaseAddress = new Uri(integrations.Services.BaseUrl.TrimEnd('/') + "/");
+                c.Timeout = TimeSpan.FromSeconds(Math.Max(integrations.Services.TimeoutSeconds, 10));
+            });
         }
         else
         {
@@ -56,6 +62,7 @@ public static class IntegrationRegistration
             services.AddSingleton<ICreditBureauClient>(sp => sp.GetRequiredService<StubMlServices>());
             services.AddSingleton<IProductRecommender>(sp => sp.GetRequiredService<StubMlServices>());
             services.AddSingleton<IScoringClient, StubScoringClient>();
+            services.AddSingleton<IAccountStatementClient, StubAccountStatementClient>();
         }
 
         if (integrations.Assistant.Mode.Equals("Http", StringComparison.OrdinalIgnoreCase))

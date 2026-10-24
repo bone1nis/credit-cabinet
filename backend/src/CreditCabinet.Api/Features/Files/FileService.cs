@@ -76,12 +76,18 @@ public sealed class FileService(
         if (!ClientBankStatementParser.LooksLike(bytes))
             throw DomainException.Validation("text", "Текст не похож на выписку в формате 1CClientBankExchange: он должен начинаться со строки «1CClientBankExchange».");
 
+        return await SaveStatementBytesAsync(userId, "Выписка_1С.txt", bytes, ct);
+    }
+
+    /// <summary>Готовая выписка 1С (вставленный текст или обороты счёта) как обычный файл клиента.</summary>
+    public async Task<StoredFile> SaveStatementBytesAsync(Guid userId, string name, byte[] bytes, CancellationToken ct)
+    {
         var id = Guid.NewGuid();
         var path = Path.Combine(Root, id.ToString("N"));
         await File.WriteAllBytesAsync(path, bytes, ct);
         var stored = new StoredFile
         {
-            Id = id, OwnerUserId = userId, FileName = "Выписка_1С.txt", Size = bytes.Length, StoragePath = path,
+            Id = id, OwnerUserId = userId, FileName = name, Size = bytes.Length, StoragePath = path,
             MimeType = "text/plain", UploadedAt = clock.GetUtcNow().UtcDateTime,
         };
         db.Files.Add(stored);
@@ -155,7 +161,7 @@ public sealed class FileService(
     }
 
     private static AttachmentOrigin Origin(FileAttachment dto) =>
-        dto.Origin == AttachmentOrigin.StatementAutofill ? AttachmentOrigin.StatementAutofill : AttachmentOrigin.Application;
+        dto.Origin is AttachmentOrigin.StatementAutofill or AttachmentOrigin.BankTurnover ? dto.Origin : AttachmentOrigin.Application;
 
     private static string Trim(string? name) => (name ?? "document.pdf") is { Length: > 200 } n ? n[..200] : name ?? "document.pdf";
 }

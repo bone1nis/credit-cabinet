@@ -37,7 +37,7 @@ export interface Attachment {
   mimeType: string
   uploadedAt: string
   /** Кем и когда добавлен документ: вместе с заявкой, из автозаполнения или по запросу банка. */
-  origin: 'application' | 'statement_autofill' | 'requested'
+  origin: 'application' | 'statement_autofill' | 'requested' | 'bank_turnover'
   /** Демонстрационное имя без содержимого файла. */
   demo?: boolean
 }

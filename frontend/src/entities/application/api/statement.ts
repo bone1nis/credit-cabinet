@@ -10,3 +10,8 @@ export function extractStatement(fileId: string, signal?: AbortSignal): Promise<
 export function saveStatementText(text: string): Promise<Attachment> {
   return request<Attachment>('/files/statement-text', { method: 'POST', body: { text } })
 }
+
+/** Обороты по счёту в Альфа-Банке по ИНН анкеты: файл выписки 1С сохраняется как документ (origin bank_turnover). 404 — оборотов нет. */
+export function requestAccountTurnover(applicationId: string): Promise<Attachment> {
+  return request<Attachment>(`/applications/${encodeURIComponent(applicationId)}/account-turnover`, { method: 'POST' })
+}

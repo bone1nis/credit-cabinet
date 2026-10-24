@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { catalogFixture, policyFixture } from './fixtures/catalog'
 import { expect, test, type Page } from '@playwright/test'
 import type { Application } from '../src/entities/application/model/types'
@@ -12,6 +13,9 @@ const result = {
     payments: { value: 0, evidence: 'Синтетический пример: кредитных платежей нет', page: 2, confidence: null },
   }, warnings: ['Расходы не определены — заполните вручную.'],
 }
+const analysis = JSON.parse(readFileSync(new URL('../../docs/ml-examples/cashflow.response.json', import.meta.url), 'utf8'))
+const cashflowReply = { source: 'statement', periodFrom: '2025-10-01', periodTo: '2026-09-30', operations: 300, openingBalance: 5400000,
+  loanAmount: 4500000, loanTerm: 36, rate: 0.2, monthlyPayment: 167236, counterpartiesKnown: true, withLoan: analysis, withoutLoan: analysis }
 async function setup(page: Page, failure = false) {
   let application: Application = {
     id, number: 'КЗ-2026-10482', ownership: 'client', product: 'equipment', status: 'draft', version: 1, step: 3, maxStep: 3,
@@ -33,6 +37,8 @@ async function setup(page: Page, failure = false) {
     }
     if (path.endsWith(`/applications/${id}`)) return route.fulfill({ json: application })
     if (path.endsWith('/files')) return route.fulfill({ json: attachment })
+    if (path.endsWith('/account-turnover')) return route.fulfill({ json: { ...attachment, name: 'Обороты_по_счёту_Альфа-Банк.txt', mimeType: 'text/plain', origin: 'bank_turnover' } })
+    if (path.endsWith('/cashflow')) return route.fulfill({ json: cashflowReply })
     if (path.endsWith('/files/statement-text')) {
       pasted.push(route.request().postDataJSON().text)
       return route.fulfill({ json: { ...attachment, name: 'Выписка_1С.txt', mimeType: 'text/plain' } })
@@ -231,4 +237,15 @@ test('вставленный текст выписки 1С идёт тем же 
   await expect(field).toHaveCount(0)
   await page.getByRole('button', { name: 'Применить выбранные' }).click()
   await expect(page.getByLabel('Выручка за 12 месяцев', { exact: true })).toHaveValue(/23\D?000\D?000/)
+})
+
+test('обороты по счёту в Альфа-Банке → проверка значений → короткий итог стресс-теста', async ({ page }) => {
+  const state = await setup(page)
+  await page.getByRole('button', { name: 'Взять обороты по счёту в Альфа-Банке', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'Применить выбранные' })).toBeVisible()
+  await page.getByRole('button', { name: 'Применить выбранные' }).click()
+  await expect(page.getByText(/Минимальный остаток за \d+ мес\./)).toBeVisible()
+  await expect(page.getByText('Из оборотов по счёту в Альфа-Банке — проверьте значение').first()).toBeVisible()
+  await page.getByRole('button', { name: 'Сохранить черновик' }).click()
+  await expect.poll(() => state.saved().documents.statement?.origin).toBe('bank_turnover')
 })

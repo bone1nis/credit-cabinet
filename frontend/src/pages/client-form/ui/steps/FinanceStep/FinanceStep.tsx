@@ -10,6 +10,7 @@ import {
   STATEMENT_EXTENSIONS,
   checkFile,
   extractStatement,
+  requestAccountTurnover,
   saveStatementText,
   statementPatch,
   fileRepository,
@@ -45,9 +46,9 @@ export function FinanceStep({ applicationId, form, errors, update, setDocument, 
   const fromCount = documents.statement ? Object.keys(form.fromStatement).length : 0
 
   // Файл выписки или вставленный текст в формате 1С: дальше общий путь — сохранить, разобрать, показать на проверку.
-  async function start(source: { file?: File; text?: string }) {
-    const { file, text } = source
-    if ((!file && !text?.trim()) || busy.current) return
+  async function start(source: { file?: File; text?: string; turnover?: boolean }) {
+    const { file, text, turnover } = source
+    if ((!file && !text?.trim() && !(turnover && applicationId)) || busy.current) return
     const problem = file ? checkFile(file, STATEMENT_EXTENSIONS) : null
     if (problem) return setFileError(problem)
     setFileError(null)
@@ -56,9 +57,9 @@ export function FinanceStep({ applicationId, form, errors, update, setDocument, 
     setPhase('processing')
     controller.current = new AbortController()
     try {
-      const saved = file ? await fileRepository.upload(file) : await saveStatementText(text!)
+      const saved = turnover ? await requestAccountTurnover(applicationId!) : file ? await fileRepository.upload(file) : await saveStatementText(text!)
       if (!mounted.current) return
-      setDocument('statement', { ...saved, origin: 'statement_autofill' })
+      setDocument('statement', { ...saved, origin: turnover ? 'bank_turnover' : 'statement_autofill' })
       const extracted = await extractStatement(saved.id, controller.current.signal)
       if (!mounted.current) return
       setResult(extracted)
@@ -81,8 +82,10 @@ export function FinanceStep({ applicationId, form, errors, update, setDocument, 
     setPhase('applied')
   }
 
+  const fromBank = documents.statement?.origin === 'bank_turnover'
+  const sourceLabel = fromBank ? 'Из оборотов по счёту в Альфа-Банке' : 'Из файла выписки 1С'
   const hint = (key: 'revenue' | 'expenses' | 'payments', fallback: string) =>
-    documents.statement && form.fromStatement[key] ? 'Из выписки — проверьте значение' : fallback
+    documents.statement && form.fromStatement[key] ? `${sourceLabel} — проверьте значение` : fallback
   const field = (key: 'revenue' | 'expenses' | 'debt' | 'payments') => ({
     value: form[key],
     error: errors[key],
@@ -120,13 +123,21 @@ export function FinanceStep({ applicationId, form, errors, update, setDocument, 
           <div className="client-form__autofillIcon" aria-hidden>
             <DocumentMIcon />
           </div>
-          {/* Коротко: значения можно проверить перед подстановкой, поля заполняются и вручную. */}
-          <Typography.Text tag="p" view="primary-medium" className="client-form__autofillBody">
-            Есть выписка за 12 месяцев? Подставим значения
-            <span className="client-form__autofillFormats"> — PDF, фото или 1С .txt</span>
-          </Typography.Text>
+          <div className="client-form__autofillBody">
+            {applicationId && (
+              <div className="client-form__autofillMain">
+                <Button view="primary" size={40} onClick={() => void start({ turnover: true })}>
+                  Взять обороты по счёту в Альфа-Банке
+                </Button>
+                <Hint>За последние 12 месяцев, значения проверите перед подстановкой</Hint>
+              </div>
+            )}
+            <Typography.Text tag="p" view="primary-medium">
+              Счёт в другом банке? Загрузите файл выписки для 1С или вставьте его текст
+            </Typography.Text>
+          </div>
           <Button view="secondary" size={40} onClick={() => inputRef.current?.click()}>
-            Загрузить выписку
+            Загрузить файл
           </Button>
           <Button view="text" size={40} aria-expanded={pasting} onClick={() => setPasting((v) => !v)}>
             Вставить текст
@@ -167,7 +178,7 @@ export function FinanceStep({ applicationId, form, errors, update, setDocument, 
           <div>
             <SubTitle>Проверьте значения из выписки</SubTitle>
             <Hint>Отметьте, что подставить в анкету. Остальное останется как есть.</Hint>
-            <Caption>{result.source === 'demo' ? 'Демонстрационные значения' : result.source === 'parser' ? 'Разобрано по формату обмена 1С (без ML)' : `Извлечено моделью ${result.model}`} · период: {result.periodFrom ?? 'не определён'} — {result.periodTo ?? 'не определён'}</Caption>
+            <Caption>{result.source === 'demo' ? 'Демонстрационные значения' : result.source === 'parser' ? sourceLabel : `Извлечено моделью ${result.model}`} · период: {result.periodFrom ?? 'не определён'} — {result.periodTo ?? 'не определён'}</Caption>
           </div>
           {result.warnings.length > 0 && <Plate view="attention" rounded>{result.warnings.join(' ')}</Plate>}
           <table className="client-form__autofillTable">

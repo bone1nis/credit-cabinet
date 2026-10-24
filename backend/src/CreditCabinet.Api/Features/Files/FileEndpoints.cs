@@ -2,6 +2,7 @@ using CreditCabinet.Api.Common;
 using CreditCabinet.Api.Configuration;
 using CreditCabinet.Api.Features.Auth;
 using CreditCabinet.Api.Features.Files.Dtos;
+using CreditCabinet.Api.Integrations.AccountStatements;
 using CreditCabinet.Api.Integrations.Statements;
 using CreditCabinet.Domain.Common;
 using Microsoft.Extensions.Options;
@@ -21,6 +22,18 @@ public static class FileEndpoints
                 Results.Ok(FileMapper.ToDto(await files.SaveStatementTextAsync(user.UserId(), body.Text, ct))))
             .RequireAuthorization(AuthPolicies.Client)
             .WithMetadata(new Microsoft.AspNetCore.Mvc.RequestSizeLimitAttribute(32 * 1024 * 1024));
+
+        // Обороты по счёту в Альфа-Банке по ИНН из анкеты заявки: сохраняются как файл выписки (origin bank_turnover) и дальше идут тем же путём.
+        api.MapPost("/applications/{id:guid}/account-turnover", async (Guid id, System.Security.Claims.ClaimsPrincipal user,
+            Applications.ApplicationService apps, IAccountStatementClient turnover, FileService files, CancellationToken ct) =>
+        {
+            var app = await apps.GetAsync(id, user, ct);
+            var bytes = string.IsNullOrEmpty(app.Form.Inn) ? null : await turnover.FetchAsync(app.Form.Inn, ct);
+            if (bytes is null)
+                throw new ApiException(404, "turnover_unavailable", "Обороты по счёту в Альфа-Банке для этой компании недоступны. Загрузите файл выписки в формате 1С или вставьте её текст.");
+            var stored = await files.SaveStatementBytesAsync(user.UserId(), "Обороты_по_счёту_Альфа-Банк.txt", bytes, ct);
+            return Results.Ok(FileMapper.ToDto(stored) with { Origin = CreditCabinet.Domain.Applications.AttachmentOrigin.BankTurnover });
+        }).RequireAuthorization(AuthPolicies.Client);
 
         // Только предложения для проверки клиентом: ни анкету, ни статус заявки не изменяет.
         api.MapPost("/files/{id:guid}/extract-statement", async (

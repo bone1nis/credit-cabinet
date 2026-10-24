@@ -12,6 +12,7 @@ import random
 from datetime import date
 
 OUT = pathlib.Path(__file__).resolve().parent.parent
+TURNOVER = OUT.parent / "backend" / "src" / "CreditCabinet.Api" / "Integrations" / "AccountStatements" / "Data"
 CREATED = date(2026, 10, 1)
 MONTH_NAMES = ["январь", "февраль", "март", "апрель", "май", "июнь", "июль", "август", "сентябрь", "октябрь", "ноябрь", "декабрь"]
 
@@ -235,6 +236,8 @@ def main():
         s.build()
         text, start, end, closing = s.text()
         (OUT / c["file"]).write_bytes(text.encode("cp1251"))
+        # Те же обороты — для заглушки «Обороты по счёту в Альфа-Банке» (встроенный ресурс backend, по ИНН).
+        (TURNOVER / f"{c['inn']}.txt").write_bytes(text.encode("cp1251"))
         result[c["file"]] = s.expected(start, end, closing)
     path = OUT / "expected-values.json"
     expected = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
