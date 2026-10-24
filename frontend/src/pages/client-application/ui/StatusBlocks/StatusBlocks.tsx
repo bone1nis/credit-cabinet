@@ -57,11 +57,18 @@ export function ProcessingBlock({ application }: { application: Application }) {
   )
 }
 
-export function ReviewBlock() {
+export function ReviewBlock({ application }: { application: Application }) {
+  // Варианты приходят только в актуальной полной диагностике; тогда клиенту есть что выбрать на карте ниже.
+  const navigator = application.navigator?.state === 'current' ? application.navigator : null
+  const text = navigator?.response
+    ? 'Специалист проверит сведения и учтёт ваш ответ по вариантам. Решение появится здесь.'
+    : navigator?.candidates.length
+      ? 'Специалист проверит сведения и подготовит решение. Пока он смотрит заявку, можно выбрать один из вариантов ниже — так решение будет быстрее.'
+      : 'Специалист проверит сведения и документы и подготовит решение. Делать ничего не нужно — решение появится здесь.'
   return (
     <Block eyebrow="Что сейчас происходит" title="Заявку рассматривает специалист банка">
       <Typography.Text view="primary-medium" tag="p">
-        Специалист проверит сведения и документы и подготовит решение. Делать ничего не нужно — решение появится здесь.
+        {text}
       </Typography.Text>
     </Block>
   )

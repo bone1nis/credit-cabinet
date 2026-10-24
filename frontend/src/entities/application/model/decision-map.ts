@@ -36,6 +36,8 @@ export interface CompareColumn {
   term: number
   rate: number | null
   payment: number | null
+  /** Платёж приблизительный: тот же расчёт, что в блоке предложения и на шаге «Проверка» (только исходный запрос). */
+  paymentApprox: boolean
   overpayment: number | null
   total: number | null
   amountDelta: number | null
@@ -43,22 +45,23 @@ export interface CompareColumn {
 }
 
 /**
- * Сравнение «Исходный запрос / Вариант 1 / Вариант 2». У исходного запроса backend не отдаёт платёж, переплату и общую выплату,
- * поэтому они остаются null; ставка исходного запроса — только если ставка заявки рассчитана полностью.
+ * Сравнение «Исходный запрос / Вариант 1 / Вариант 2». У исходного запроса backend не отдаёт график, поэтому переплата и общая
+ * выплата остаются null. Платёж исходного запроса передаёт вызывающий (приблизительный, как в блоке предложения) — или null;
+ * ставка исходного запроса — только если ставка заявки рассчитана полностью.
  * Не более двух вариантов; порядок — как пришёл от backend.
  */
 export function compareColumns(
-  original: { amount: number; term: number; rate: number | null },
+  original: { amount: number; term: number; rate: number | null; payment?: number | null },
   candidates: NavigatorCandidate[],
   titles: Record<NavigatorCandidate['kind'], string>,
 ): CompareColumn[] {
   const first: CompareColumn = {
     key: 'original', label: 'Исходный запрос', amount: original.amount, term: original.term, rate: original.rate,
-    payment: null, overpayment: null, total: null, amountDelta: null, termDelta: null,
+    payment: original.payment ?? null, paymentApprox: original.payment != null, overpayment: null, total: null, amountDelta: null, termDelta: null,
   }
   return [first, ...candidates.slice(0, 2).map((c, i): CompareColumn => ({
     key: c.candidateId, label: `Вариант ${i + 1} · ${titles[c.kind]}`, amount: c.amount, term: c.term, rate: c.annualRate,
-    payment: c.regularPayment, overpayment: c.interestTotal, total: c.totalRepayment,
+    payment: c.regularPayment, paymentApprox: false, overpayment: c.interestTotal, total: c.totalRepayment,
     amountDelta: c.amount - original.amount, termDelta: c.term - original.term,
   }))]
 }

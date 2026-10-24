@@ -167,7 +167,7 @@ test('сотрудник видит выбор клиента и условия 
   await expect(variants.getByText('Проверенные варианты для решения')).toBeVisible()
   await expect(variants.getByText('Запрошено клиентом')).toBeVisible()
   await expect(variants.getByText(/на ваших данных|Вы запросили/)).toHaveCount(0)
-  await page.getByRole('button', { name: 'Предложить другие условия' }).click()
+  await page.getByRole('button', { name: 'Другие условия', exact: true }).click()
   const dialog = page.getByRole('dialog')
   await expect(dialog.getByLabel('Сумма', { exact: true })).toHaveValue(/3\D?600\D?000/)
   await expect(dialog.getByLabel('Срок, мес.', { exact: true })).toHaveValue('48')
@@ -176,7 +176,7 @@ test('сотрудник видит выбор клиента и условия 
 test('диалог «другие условия»: текст ошибки связан с полем и снимается после исправления', async ({ page }) => {
   const a: Application = { ...app(nav([candidate('longer_term')])), ownership: 'other' }
   await open(page, a, `/bank/applications/${a.id}`)
-  await page.getByRole('button', { name: 'Предложить другие условия' }).click()
+  await page.getByRole('button', { name: 'Другие условия', exact: true }).click()
   const dialog = page.getByRole('dialog')
   const term = dialog.getByLabel('Срок, мес.', { exact: true })
   await term.fill('')
@@ -267,11 +267,14 @@ test('сравнение: исходный запрос / вариант 1 / в�
   const headers = table.getByRole('columnheader')
   await expect(headers).toHaveText(['Показатель', 'Исходный запрос', 'Вариант 1 · Меньшая сумма', 'Вариант 2 · Больший срок'])
   const row = (name: string) => table.getByRole('row').filter({ has: page.getByRole('rowheader', { name, exact: true }) })
-  // у исходного запроса backend не отдаёт платёж, переплату и общую выплату — «Не рассчитано», а не цифра
-  for (const name of ['Платёж в месяц', 'Переплата', 'Общая выплата']) {
+  // у исходного запроса backend не отдаёт график: переплата и общая выплата — «Не рассчитано», а не цифра
+  for (const name of ['Переплата', 'Общая выплата']) {
     await expect(row(name).getByRole('cell').nth(0)).toHaveText('Не рассчитано')
     await expect(row(name).getByRole('cell').nth(1)).not.toHaveText('Не рассчитано')
   }
+  // платёж исходного запроса — приблизительный, тем же расчётом, что в блоке предложения (ставка заявки рассчитана полностью)
+  await expect(row('Платёж в месяц').getByRole('cell').nth(0)).toContainText('≈')
+  await expect(row('Платёж в месяц').getByRole('cell').nth(1)).not.toContainText('≈')
   // ставка исходного запроса известна, потому что ставка заявки рассчитана полностью
   await expect(row('Ставка').getByRole('cell').nth(0)).toContainText('21%')
   // изменения относительно запроса отмечены, без оценки
@@ -286,6 +289,8 @@ test('сравнение: ставка исходного запроса «Не 
   const table = page.getByRole('region', { name: 'Сравнение с исходным запросом' })
   await expect(table.getByRole('columnheader')).toHaveCount(4) // показатель + запрос + не больше двух вариантов
   await expect(table.getByRole('row').filter({ has: page.getByRole('rowheader', { name: 'Ставка' }) }).getByRole('cell').nth(0)).toHaveText('Не рассчитано')
+  // без полной ставки заявки платёж исходного запроса не считаем
+  await expect(table.getByRole('row').filter({ has: page.getByRole('rowheader', { name: 'Платёж в месяц' }) }).getByRole('cell').nth(0)).toHaveText('Не рассчитано')
 })
 
 test('детали раскрываются внутри карточки варианта, а не отдельным блоком ниже; клавиатура работает', async ({ page }) => {

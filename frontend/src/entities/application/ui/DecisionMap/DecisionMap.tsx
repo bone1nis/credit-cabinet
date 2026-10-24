@@ -4,6 +4,7 @@ import { CheckmarkMIcon } from '@alfalab/icons-glyph/CheckmarkMIcon'
 import { Typography } from '@alfalab/core-components-typography'
 import { Caption, Card, DefList, Money, SectionTitle } from '@/shared/ui'
 import { months, rub, useMediaQuery } from '@/shared/lib'
+import { requestedPayment } from '../../model/calc'
 import { diagnosisCopy, fieldLabel } from '../../model/diagnosis-copy'
 import { compareColumns, coveragePercent, decisionMapMode, tradeoff, type CompareColumn, type DecisionMapMode } from '../../model/decision-map'
 import type { Application, NavigatorCandidate } from '../../model/types'
@@ -87,7 +88,7 @@ function CompareTable({ columns }: { columns: CompareColumn[] }) {
     { title: 'Сумма', cell: (c) => <Cell value={c.amount} format={rub} delta={c.amountDelta ? signed(c.amountDelta, rub) : null} /> },
     { title: 'Срок', cell: (c) => <Cell value={c.term} format={months} delta={c.termDelta ? signed(c.termDelta, months) : null} /> },
     { title: 'Ставка', cell: (c) => <Cell value={c.rate} format={percent} /> },
-    { title: 'Платёж в месяц', cell: (c) => <Cell value={c.payment} format={kopecks} /> },
+    { title: 'Платёж в месяц', cell: (c) => <Cell value={c.payment} format={c.paymentApprox ? (v) => `≈ ${rub(Math.round(v))}` : kopecks} /> },
     { title: 'Переплата', cell: (c) => <Cell value={c.overpayment} format={kopecks} /> },
     { title: 'Общая выплата', cell: (c) => <Cell value={c.total} format={kopecks} /> },
   ]
@@ -155,8 +156,11 @@ export function DecisionMap({ application }: { application: Application }) {
     )
   }
 
+  // Платёж исходного запроса — тот же расчёт, что в блоке предложения и на шаге «Проверка»; без полной ставки заявки не показываем.
+  const rate = application.pricing?.complete ? application.pricing.rate : null
   const columns = candidates.length > 0
-    ? compareColumns({ amount: form.amount ?? 0, term: form.term ?? 0, rate: application.pricing?.complete ? application.pricing.rate : null }, candidates, kindTitle)
+    ? compareColumns({ amount: form.amount ?? 0, term: form.term ?? 0, rate,
+      payment: rate !== null && form.amount && form.term ? requestedPayment(form, application.product, rate) : null }, candidates, kindTitle)
     : []
 
   return (

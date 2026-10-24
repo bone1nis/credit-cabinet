@@ -17,7 +17,7 @@ test('Docker HTTP: what-if, реальные файлы, проверенные 
   const purpose = page.getByRole('radio', { name: 'Покупка нового оборудования', exact: true })
   await purpose.focus()
   await purpose.press('Space')
-  await page.getByRole('textbox', { name: 'Уточните цель одним предложением' }).fill('Печь и тестомес для второго цеха')
+  await page.getByRole('textbox', { name: 'На что именно пойдут деньги' }).fill('Печь и тестомес для второго цеха')
   const id = new URL(page.url()).pathname.split('/')[3]
   const calculation = (amount: number, term: number) => page.waitForResponse(response => {
     if (!response.url().endsWith(`/api/applications/${id}/what-if`) || response.status() !== 200) return false
@@ -112,7 +112,7 @@ test('Docker HTTP: what-if, реальные файлы, проверенные 
   const number = (await snapshot()).number as string
   await page.getByRole('link', { name: new RegExp(`Открыть заявку ${number}`) }).click()
   await expect(page).toHaveURL(new RegExp(`/bank/applications/${id}$`))
-  await page.getByRole('button', { name: 'Предложить другие условия', exact: true }).click()
+  await page.getByRole('button', { name: 'Другие условия', exact: true }).click()
   const dialog = page.getByRole('dialog')
   await dialog.getByLabel('Сумма', { exact: true }).fill('3600000')
   await dialog.getByLabel('Срок, мес.', { exact: true }).fill('48')

@@ -50,7 +50,7 @@ export function ClientAcceptedPage() {
               { label: 'Сумма', value: <Money>{rub(offer.amount)}</Money> },
               { label: 'Срок', value: months(offer.term) },
               { label: 'Платёж в месяц', value: <Money>≈ {rub(payment)}</Money> },
-              { label: 'Ставка для расчёта', value: `${ratePercent(rate)} годовых` },
+              { label: 'Ставка', value: `${ratePercent(rate)} годовых` },
             ]}
           />
         </Note>

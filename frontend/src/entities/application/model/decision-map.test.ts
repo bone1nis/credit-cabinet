@@ -44,7 +44,12 @@ describe('compareColumns', () => {
     ({ candidateId: id, kind, amount, term, annualRate: 0.21, regularPayment: 100, totalRepayment: 1000, interestTotal: 200 }) as NavigatorCandidate
   it('исходный запрос — без платежа, переплаты и общей выплаты', () => {
     const [orig] = compareColumns({ amount: 1_300_000, term: 12, rate: null }, [cand('a', 'lower_amount', 1_000_000, 12)], titles)
-    expect(orig).toMatchObject({ payment: null, overpayment: null, total: null, rate: null, amountDelta: null, termDelta: null })
+    expect(orig).toMatchObject({ payment: null, paymentApprox: false, overpayment: null, total: null, rate: null, amountDelta: null, termDelta: null })
+  })
+  it('исходный запрос — приблизительный платёж, если его передали; переплата и общая выплата по-прежнему не рассчитаны', () => {
+    const [orig, first] = compareColumns({ amount: 1_300_000, term: 12, rate: 0.21, payment: 121_000 }, [cand('a', 'lower_amount', 1_000_000, 12)], titles)
+    expect(orig).toMatchObject({ payment: 121_000, paymentApprox: true, overpayment: null, total: null })
+    expect(first).toMatchObject({ paymentApprox: false })
   })
   it('варианты — свои значения и разница с запросом; не больше двух', () => {
     const cols = compareColumns({ amount: 1_300_000, term: 12, rate: 0.21 }, [

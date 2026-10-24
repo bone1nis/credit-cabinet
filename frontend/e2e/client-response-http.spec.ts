@@ -65,10 +65,32 @@ test('сотрудник: ответ клиента — заметный бло�
   await expect(dialog.getByLabel('Срок, мес.', { exact: true })).toHaveValue('48')
 })
 
+test('сотрудник: шаблон комментария описывает фактические изменения условий', async ({ page }) => {
+  const a = app({})
+  await open(page, a, `/bank/applications/${a.id}`)
+  await page.getByRole('region', { name: 'Ответ клиента' }).getByRole('button', { name: 'Предложить выбранные клиентом условия' }).click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByRole('button', { name: 'Вставить шаблон' }).click()
+  // клиент выбрал меньшую сумму на тот же срок — шаблон не обещает более длинный срок
+  await expect(dialog.getByLabel('Комментарий для клиента')).toHaveValue(/меньшую сумму на тот же срок/)
+  await expect(dialog.getByLabel('Комментарий для клиента')).not.toHaveValue(/более длинный срок/)
+})
+
+test('сотрудник: после решения ответ клиента — справка без призыва к действию', async ({ page }) => {
+  const a = app({ status: 'issued' })
+  await open(page, a, `/bank/applications/${a.id}`)
+  const block = page.getByRole('region', { name: 'Ответ клиента' })
+  await expect(block).toContainText('Клиент выбирал проверенный вариант')
+  await expect(block).toContainText('Решение уже принято')
+  await expect(block).not.toContainText('Условия формируете вы')
+  await expect(block).not.toContainText('Ждёт вашего решения')
+  await expect(block.getByRole('button')).toHaveCount(0)
+})
+
 test('сотрудник: обычная кнопка «Предложить другие условия» тоже ставит выбор клиента первым, «Использовать черновик» — условия черновика', async ({ page }) => {
   const a = app({})
   await open(page, a, `/bank/applications/${a.id}`)
-  await page.getByRole('button', { name: 'Предложить другие условия' }).click()
+  await page.getByRole('button', { name: 'Другие условия', exact: true }).click()
   await expect(page.getByRole('dialog').getByLabel('Сумма', { exact: true })).toHaveValue(/2\D?900\D?000/)
   await page.getByRole('dialog').getByRole('button', { name: /Закрыть|Отмена/ }).first().click()
   await page.getByRole('button', { name: 'Использовать черновик' }).click()

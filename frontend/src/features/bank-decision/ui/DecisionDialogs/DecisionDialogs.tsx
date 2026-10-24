@@ -156,8 +156,17 @@ function CommentField({
   )
 }
 
-const offerTemplate =
-  'Чтобы ежемесячный платёж был посильным с учётом действующего кредита, предлагаем меньшую сумму на более длинный срок. Оставшуюся часть стоимости оборудования можно оплатить из собственных средств.'
+/** Шаблон комментария по фактическим изменениям условий: не обещает «более длинный срок», если срок прежний. */
+function offerTemplate(requested: { amount: number | null; term: number | null }, amount: number | null, term: number) {
+  const less = amount !== null && requested.amount !== null && amount < requested.amount
+  const longer = requested.term !== null && term > requested.term
+  const change = less && longer ? 'меньшую сумму на более длинный срок'
+    : less ? 'меньшую сумму на тот же срок'
+      : longer ? 'ту же сумму на более длинный срок'
+        : 'изменённые условия'
+  return `Чтобы ежемесячный платёж был посильным с учётом действующих обязательств, предлагаем ${change}.`
+    + (less ? ' Оставшуюся часть покупки можно оплатить из собственных средств.' : '')
+}
 const docsTemplate =
   'Нужен договор аренды помещения, где будет установлена печь: проверим, что срок аренды не короче срока кредита.'
 
@@ -267,7 +276,7 @@ export function CounterOfferDialog(props: DialogProps) {
         value={comment}
         error={errors.comment || undefined}
         hint="Объясните простыми словами, почему условия другие."
-        template={offerTemplate}
+        template={offerTemplate(form, amount, termNum)}
         onChange={(v) => {
           setComment(v)
           clear('comment')

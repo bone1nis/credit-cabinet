@@ -104,7 +104,7 @@ export function ClientApplicationPage() {
               </Plate>
             )}
             {isSystemStage(application) && <ProcessingBlock application={application} />}
-            {application.status === 'manual_review' && <ReviewBlock />}
+            {application.status === 'manual_review' && <ReviewBlock application={application} />}
             {application.status === 'need_docs' && <NeedDocsBlock application={application} />}
             {(application.status === 'counter_offer' || application.status === 'approved') && (
               <OfferBlock application={application} onAccepted={() => void navigate(`/client/applications/${application.id}/accepted`)} />

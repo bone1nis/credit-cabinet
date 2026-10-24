@@ -3,7 +3,14 @@ import { Typography } from '@alfalab/core-components-typography'
 import { ratePercent as percent } from '@/shared/lib'
 import type { RateAdjustment } from '../../model/types'
 
-const points = (delta: number) => `${delta > 0 ? '+' : '−'}${new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 2 }).format(Math.abs(delta) * 100)} п. п.`
+const points = (delta: number) => `${delta > 0 ? '+' : '−'}${new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 2 }).format(Math.abs(delta) * 100)}%`
+
+/** Понятные формулировки поправок по коду политики; неизвестный код — текст backend как есть. */
+const plainText: Record<string, string> = {
+  risk_high_zone: 'Надёжные показатели компании — ставка ниже',
+  risk_borderline_zone: 'Банк оценил риск выше среднего — ставка выше',
+  existing_load: 'Уже есть заметные платежи по другим кредитам',
+}
 
 /** Итоговая ставка и из чего она сложилась. */
 export function RateBreakdown({
@@ -26,15 +33,15 @@ export function RateBreakdown({
       </Typography.Text>
       {baseRate !== undefined && (
         <Typography.Text view="primary-small" color="secondary" tag="div">
-          Базовая ставка продукта {percent(baseRate)}
-          {items.length ? '. Изменения по проверенным данным:' : '. Изменений по вашим данным нет.'}
+          Начальная ставка по кредиту {percent(baseRate)}
+          {items.length ? '. Что на неё повлияло:' : '. По вашим данным она не менялась.'}
         </Typography.Text>
       )}
       {items.length > 0 && (
         <ul className="rate-breakdown__list">
           {items.map((item) => (
             <li key={item.code}>
-              <span>{item.text}</span>
+              <span>{plainText[item.code] ?? item.text}</span>
               <b className="nowrap">{points(item.delta)}</b>
             </li>
           ))}

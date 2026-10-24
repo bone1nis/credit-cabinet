@@ -24,7 +24,9 @@ export function ClientResponseBlock({ application, onRefresh }: { application: A
     <Card aria-label="Ответ клиента" className="client-response">
       <div className="client-response__head">
         <Typography.Text view="primary-large" weight="bold" tag="div">
-          {response.kind === 'select' ? 'Клиент выбрал проверенный вариант' : 'Клиент сообщил, что варианты не подходят'}
+          {response.kind === 'select'
+            ? inReview ? 'Клиент выбрал проверенный вариант' : 'Клиент выбирал проверенный вариант'
+            : 'Клиент сообщил, что варианты не подходят'}
         </Typography.Text>
         {inReview && <span className="client-response__tag">Ждёт вашего решения</span>}
       </div>
@@ -45,9 +47,11 @@ export function ClientResponseBlock({ application, onRefresh }: { application: A
         )}
       </div>
       <Caption>
-        {response.kind === 'select'
-          ? 'Это запрос рассмотрения, а не принятие предложения. Условия формируете вы, система перепроверит их по правилам банка.'
-          : 'Условия не подставляются: ни один из проверенных вариантов клиенту не подошёл. Решение и комментарий — за вами.'}
+        {!inReview
+          ? 'Ответ клиента до решения по заявке. Решение уже принято — статус указан выше.'
+          : response.kind === 'select'
+            ? 'Это запрос рассмотрения, а не принятие предложения. Условия формируете вы, система перепроверит их по правилам банка.'
+            : 'Условия не подставляются: ни один из проверенных вариантов клиенту не подошёл. Решение и комментарий — за вами.'}
       </Caption>
       {open && <CounterOfferDialog application={application} draft={application.aiDraft ?? null} onClose={() => setOpen(false)} onRefresh={onRefresh} />}
     </Card>

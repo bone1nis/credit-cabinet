@@ -25,7 +25,7 @@ export function DecisionPanel({ application, onRefresh }: { application: Applica
       {/* Главное действие — «Использовать черновик» (если он есть); четыре исхода равноправны. */}
       <div className="decision__grid">
         <Button view="secondary" size={56} block onClick={() => { setPrefer(undefined); setDialog('offer') }}>
-          Предложить другие условия
+          Другие условия
         </Button>
         <Button view="secondary" size={56} block onClick={() => setDialog('docs')}>
           Запросить документы

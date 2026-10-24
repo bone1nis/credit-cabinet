@@ -94,7 +94,7 @@ export function CompanyLookup({ inn, company, errors, onChange }: Props) {
               value={inn}
               error={innError}
               aria-invalid={innError ? true : undefined}
-              hint={innError ? undefined : '10 цифр для организации, 12 — для ИП. Тестовый ИНН: 7701234567'}
+              hint={innError ? undefined : '10 цифр для организации, 12 — для ИП'}
               onChange={(e) => changeInn(e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === 'Enter') {

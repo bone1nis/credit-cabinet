@@ -64,7 +64,7 @@ export function setCatalog(items: ProductDto[], policy: { maxDebtLoad: number })
       termText: `${p.minTerm}–${p.maxTerm} мес.`,
       docsText: p.requiredDocuments.map(k => documentCatalog[k].short).join(', '),
       purposes: p.purposes, documents: [...new Set([...p.requiredDocuments, ...p.optionalDocuments])],
-      requiredDocuments: p.requiredDocuments, whatLabel: 'Уточните цель одним предложением', note: p.note,
+      requiredDocuments: p.requiredDocuments, whatLabel: 'На что именно пойдут деньги', note: p.note,
     }
   }
   products = next

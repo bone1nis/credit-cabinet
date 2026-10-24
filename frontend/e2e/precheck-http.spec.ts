@@ -61,7 +61,7 @@ test('до согласия — платёж, нагрузка и ставка �
   expect(calls).toHaveLength(2)
   await expect(block).toContainText('18%')
   await block.getByText('Из чего сложилась ставка').click()
-  await expect(block).toContainText('Оценка риска в высокой зоне')
+  await expect(block).toContainText('Надёжные показатели компании — ставка ниже')
 })
 
 test('встречные условия: «Применить» меняет только сумму и срок штатным сохранением и повторяет расчёт', async ({ page }) => {

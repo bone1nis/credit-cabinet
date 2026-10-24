@@ -8,5 +8,5 @@
   display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: $space-xs;
   > * { white-space: normal; line-height: 20px; }
 }
-// В узкой колонке «Предложить другие условия» не должно уходить в три строки: меньше боковой отступ кнопок.
+// В узкой колонке подписи не должны уходить в три строки: меньше боковой отступ кнопок.
 .decision__grid > [class*='button__component'] { padding-left: $space-xs; padding-right: $space-xs; }

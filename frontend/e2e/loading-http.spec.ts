@@ -47,7 +47,7 @@ for (const width of [320, 1440]) {
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
     await page.screenshot({ path: testInfo.outputPath('application-loading.png'), fullPage: true })
     releaseCard()
-    await expect(page.getByRole('button', { name: 'Предложить другие условия' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Другие условия', exact: true })).toBeVisible()
     await expect(card).toHaveCount(0)
   })
 }
