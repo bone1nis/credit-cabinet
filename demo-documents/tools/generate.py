@@ -191,51 +191,16 @@ def osv():
     doc("osv.pdf", "Синтетическая оборотно-сальдовая ведомость", s)
 
 
-# ---------------- Выписка в формате обмена 1С (1CClientBankExchange) ----------------
-def statement_1c():
-    """Текстовый файл Windows-1251 по формату клиент-банка 1.02: читается встроенным парсером без ML."""
-    L = ["1CClientBankExchange", "ВерсияФормата=1.02", "Кодировка=Windows", "Отправитель=Демо-банк (вымышленный)",
-         "Получатель=" + COMPANY, "ДатаСоздания=01.10.2026", "ДатаНачала=01.10.2025", "ДатаКонца=30.09.2026",
-         "РасчСчет=40702810000000000001",
-         "СекцияРасчСчет", "ДатаНачала=01.10.2025", "ДатаКонца=30.09.2026", "РасчСчет=40702810000000000001",
-         f"НачальныйОстаток={OPENING:.2f}", f"ВсегоПоступило={REVENUE:.2f}",
-         f"ВсегоСписано={EXPENSES + LOAN_MONTHLY * 12 + OWNER_MONTHLY * 12:.2f}", f"КонечныйОстаток={CLOSING:.2f}", "КонецРасчСчет"]
-    n = 0
-
-    def doc(date, amount, payer, payer_inn, receiver, receiver_inn, payer_acc, receiver_acc, purpose, debit):
-        nonlocal n
-        n += 1
-        L.extend(["СекцияДокумент=Платежное поручение", f"Номер={n}", f"Дата={date}", f"Сумма={amount:.2f}",
-                  f"ПлательщикСчет={payer_acc}", f"ДатаСписано={date}" if debit else "", f"ПлательщикИНН={payer_inn}",
-                  f"Плательщик1={payer}", f"ПолучательСчет={receiver_acc}", "" if debit else f"ДатаПоступило={date}",
-                  f"ПолучательИНН={receiver_inn}", f"Получатель1={receiver}", f"НазначениеПлатежа={purpose}", "КонецДокумента"])
-
-    ours = "40702810000000000001"
-    for i in range(12):
-        d, m, y = LAST_DAY[i], MON_NUM[i], YEARS[i]
-        a, b = split_even(receipts_m[i], 2, [6, 4])
-        rest = split_even(expense_m[i] - RENT, 3, [5, 3, 1.6])
-        doc(f"05.{m:02d}.{y}", a, "ООО Покупатель-Один (вымышл.)", "7700000100", COMPANY, INN, "40702810000000000100", ours, f"Оплата по договору поставки {MONTHS[i]}", False)
-        doc(f"18.{m:02d}.{y}", b, "ООО Покупатель-Два (вымышл.)", "7700000200", COMPANY, INN, "40702810000000000200", ours, f"Оплата по договору поставки {MONTHS[i]}", False)
-        doc(f"10.{m:02d}.{y}", rest[0], COMPANY, INN, "Сотрудники (вымышл.)", "7700000300", ours, "40817810000000000300", "Заработная плата", True)
-        doc(f"12.{m:02d}.{y}", RENT, COMPANY, INN, "ИП Демонстрационный Д. Д.", "7700000400", ours, "40802810000000000400", "Аренда помещения, договор №А-2025/14", True)
-        doc(f"15.{m:02d}.{y}", rest[1], COMPANY, INN, "ООО Сырьё-Демо (вымышл.)", "7700000500", ours, "40702810000000000500", "Закупка сырья и упаковки", True)
-        doc(f"25.{m:02d}.{y}", rest[2], COMPANY, INN, "Казначейство (вымышл.)", "7700000600", ours, "40101810000000000600", "Налоги и страховые взносы", True)
-        doc(f"20.{m:02d}.{y}", LOAN_MONTHLY, COMPANY, INN, "Демо-банк (вымышл.)", "7700000700", ours, "40702810000000000700", "Погашение кредита по графику, кредитный договор №КД-17/2024", True)
-        doc(f"{d:02d}.{m:02d}.{y}", OWNER_MONTHLY, COMPANY, INN, "Собственник (вымышл.)", "7700000800", ours, "40817810000000000800", "Выплата собственнику", True)
-    L.append("КонецФайла")
-    text = "\r\n".join(x for x in L if x) + "\r\n"
-    (OUT / "statement-1c.txt").write_bytes(text.encode("cp1251"))
+# Выписки в формате обмена 1С для всех демо-компаний — tools/statements_1c.py (только стандартная библиотека).
 
 
 if __name__ == "__main__":
-    for f in (statement, statement_1c, invoice, reports, lease, osv):
+    for f in (statement, invoice, reports, lease, osv):
         f()
     expected = {
         "company": COMPANY, "inn": INN, "periodFrom": "2025-10-01", "periodTo": "2026-09-30", "units": "RUB",
         "statement.pdf": {"revenue": REVENUE, "expenses": EXPENSES, "paymentsPerMonth": LOAN_MONTHLY,
                           "openingBalance": OPENING, "closingBalance": CLOSING, "ownerWithdrawals": OWNER_MONTHLY * 12},
-        "statement-1c.txt": {"revenue": REVENUE, "expenses": EXPENSES, "paymentsPerMonth": LOAN_MONTHLY, "source": "parser"},
         "invoice.pdf": {"total": 4_500_000, "vat": 750_000},
         "reports.pdf": {"revenue2025": 16_400_000, "netProfit2025": 1_390_000, "assets": 5_900_000},
         "lease.pdf": {"rentPerMonth": RENT, "from": "2025-01-01", "to": "2027-12-31"},

@@ -15,7 +15,7 @@ public class ClientBankStatementParserTests
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
         while (dir is not null && !Directory.Exists(Path.Combine(dir.FullName, "demo-documents"))) dir = dir.Parent;
-        return File.ReadAllBytes(Path.Combine(dir!.FullName, "demo-documents", "statement-1c.txt"));
+        return File.ReadAllBytes(Path.Combine(dir!.FullName, "demo-documents", "statement-1c-pekarnya-voshod.txt"));
     }
 
     private const string Ours = "40702810000000000001";

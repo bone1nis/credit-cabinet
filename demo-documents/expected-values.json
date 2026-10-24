@@ -12,12 +12,6 @@
     "closingBalance": 1910000,
     "ownerWithdrawals": 3600000
   },
-  "statement-1c.txt": {
-    "revenue": 18000000,
-    "expenses": 12600000,
-    "paymentsPerMonth": 45000,
-    "source": "parser"
-  },
   "invoice.pdf": {
     "total": 4500000,
     "vat": 750000
@@ -35,5 +29,98 @@
   "osv.pdf": {
     "loanDebtClosing": 800000,
     "account51Closing": 1910000
+  },
+  "statements1c": {
+    "statement-1c-pekarnya-voshod.txt": {
+      "company": "ООО «Пекарня Восход»",
+      "inn": "7701234567",
+      "scenario": "Сезонная просадка летом; при −20% поступлений в стресс-тесте возникает кассовый разрыв.",
+      "periodFrom": "2025-10-01",
+      "periodTo": "2026-09-30",
+      "accounts": 2,
+      "revenue": 18000000,
+      "expenses": 12600000,
+      "paymentsPerMonth": 45000,
+      "closingBalance": 150000,
+      "categories": {
+        "loan_payment": 540000,
+        "other_expense": 378000,
+        "own_transfer": 5966765,
+        "owner_withdrawal": 5400000,
+        "purchases": 4986000,
+        "refund": 18000,
+        "rent": 1440000,
+        "revenue": 18000000,
+        "salary": 4284000,
+        "tax": 1512000
+      },
+      "operations": 349
+    },
+    "statement-1c-grin-logistik.txt": {
+      "company": "ООО «Грин Логистик»",
+      "inn": "7715432109",
+      "scenario": "Ровный поток поступлений без сезонности и крупного клиента.",
+      "periodFrom": "2025-10-01",
+      "periodTo": "2026-09-30",
+      "accounts": 1,
+      "revenue": 60000000,
+      "expenses": 50000000,
+      "paymentsPerMonth": 0,
+      "closingBalance": 2500000,
+      "categories": {
+        "other_expense": 2000000,
+        "owner_withdrawal": 9000000,
+        "purchases": 16940000,
+        "rent": 4560000,
+        "revenue": 60000000,
+        "salary": 20000000,
+        "tax": 6500000
+      },
+      "operations": 432
+    },
+    "statement-1c-tehsnab.txt": {
+      "company": "ООО «ТехСнаб»",
+      "inn": "6658123450",
+      "scenario": "Один покупатель даёт около 60% поступлений — сигнал концентрации.",
+      "periodFrom": "2025-10-01",
+      "periodTo": "2026-09-30",
+      "accounts": 1,
+      "revenue": 120000000,
+      "expenses": 96000000,
+      "paymentsPerMonth": 400000,
+      "closingBalance": 5400000,
+      "categories": {
+        "loan_payment": 4800000,
+        "other_expense": 2880000,
+        "owner_withdrawal": 16800000,
+        "purchases": 47880000,
+        "rent": 7800000,
+        "revenue": 120000000,
+        "salary": 26880000,
+        "tax": 10560000
+      },
+      "operations": 300
+    },
+    "statement-1c-start-plyus.txt": {
+      "company": "ООО «Старт Плюс»",
+      "inn": "7725987650",
+      "scenario": "История всего 2 месяца: показатели за 12 месяцев честно не рассчитываются.",
+      "periodFrom": "2026-08-01",
+      "periodTo": "2026-09-30",
+      "accounts": 1,
+      "revenue": null,
+      "expenses": null,
+      "paymentsPerMonth": null,
+      "closingBalance": 266000,
+      "categories": {
+        "other_expense": 33360,
+        "purchases": 377040,
+        "rent": 90000,
+        "revenue": 1000000,
+        "salary": 250200,
+        "tax": 83400
+      },
+      "operations": 28
+    }
   }
 }
