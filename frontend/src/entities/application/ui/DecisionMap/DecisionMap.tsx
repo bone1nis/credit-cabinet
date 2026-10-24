@@ -27,6 +27,17 @@ const nextText: Record<DecisionMapMode, string> = {
   stop: 'Это ограничение нельзя снять изменением суммы, срока или продукта. Когда подтверждённые сведения изменятся, можно подать новую заявку.',
 }
 
+/**
+ * Варианты проверены, но клиент отвечает на них только пока заявку рассматривает специалист (manual_review).
+ * В остальных статусах невыбираемые варианты и сравнение не показываем: вместо них короткий текст по статусу, без обещаний.
+ */
+const lockedOptions: Partial<Record<Application['status'], { node: string; next: string }>> = {
+  counter_offer: { node: 'Банк уже предложил условия — они показаны выше.', next: 'Ответьте на предложение банка выше.' },
+  need_docs: { node: 'Варианты будут доступны после рассмотрения документов.', next: 'Загрузите запрошенные документы выше — заявка продолжит рассмотрение.' },
+  declined: { node: 'По заявке принято решение, выбрать вариант уже нельзя.', next: 'Решение по заявке принято — статус указан выше.' },
+}
+const lockedDefault = { node: 'Выбор варианта сейчас недоступен.', next: 'Статус заявки указан выше.' }
+
 function tradeoffText(c: NavigatorCandidate, form: Application['form']) {
   const t = tradeoff(c, { amount: form.amount, term: form.term })
   if (!t) return null
@@ -116,10 +127,11 @@ export function DecisionMap({ application }: { application: Application }) {
   if (!navigator || navigator.state !== 'current') return null
   const mode = decisionMapMode(navigator)
   const form = application.form
-  const candidates = mode === 'options' ? navigator.candidates : []
+  const canAnswer = mode === 'options' && application.status === 'manual_review'
+  const locked = mode === 'options' && !canAnswer ? lockedOptions[application.status] ?? lockedDefault : null
+  const candidates = canAnswer ? navigator.candidates : []
   const active = candidates.find((c) => c.candidateId === picked) ?? null
   const status = requestStatus[mode]
-  const canAnswer = mode === 'options' && application.status === 'manual_review'
 
   // Запрос проходит проверки и альтернатив нет: большая схема из пустых блоков не нужна.
   if (mode === 'passes') {
@@ -237,7 +249,8 @@ export function DecisionMap({ application }: { application: Application }) {
             </>
           ) : (
             <Typography.Text view="primary-medium" tag="p">
-              {mode === 'stop' ? 'Путей продолжения по текущим условиям нет.'
+              {locked ? locked.node
+                : mode === 'stop' ? 'Путей продолжения по текущим условиям нет.'
                 : mode === 'data' ? 'Варианты появятся после уточнения данных.'
                 : 'Допустимых вариантов нет.'}
             </Typography.Text>
@@ -247,7 +260,7 @@ export function DecisionMap({ application }: { application: Application }) {
 
       <div className="decision-map__next">
         <Caption>Что дальше</Caption>
-        <Typography.Text view="primary-medium" tag="p">{nextText[mode]}</Typography.Text>
+        <Typography.Text view="primary-medium" tag="p">{locked ? locked.next : nextText[mode]}</Typography.Text>
         {navigator.response && <ResponseSummary response={navigator.response} audience="client" />}
         {canAnswer && !picked && <Caption>Откройте детали варианта на карте, чтобы выбрать его, либо сообщите, что варианты не подходят.</Caption>}
         {canAnswer && <ClientActions application={application} candidates={navigator.candidates} onlyCandidateId={picked} />}

@@ -50,6 +50,18 @@ public static class NavigatorEvaluation
         return snapshot with { CandidateRiskState = "complete", CandidateChecks = checks };
     }
 
+    /// <summary>
+    /// Совпадает ли опубликованный результат двух снимков: диагноз, состояние проверки и кандидаты (вид, сумма, срок, допустимость, нарушения).
+    /// Время оценки, отпечатки и ревизия не сравниваются: при совпадении пересчёт сохраняет прежнюю ревизию.
+    /// </summary>
+    public static bool SamePublishedResult(NavigatorSnapshot previous, NavigatorSnapshot fresh) => Published(previous) == Published(fresh);
+
+    private static string Published(NavigatorSnapshot s) => Hash(new
+    {
+        s.Diagnosis, s.CandidateRiskState,
+        Candidates = (s.CandidateChecks ?? []).Select(c => new { c.Kind, c.Amount, c.Term, c.PassesRules, c.Violations }).ToList(),
+    });
+
     public static NavigatorView? Evaluate(LoanApplication app, LoanProduct product, DecisionRules rules, DateTime now)
     {
         if (app.Navigator?.Current is not { } snapshot) return null;

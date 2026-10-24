@@ -1,10 +1,11 @@
-"""Local-only OpenAI-compatible transport; no API key, external SDK or cloud."""
+"""OpenAI-compatible transport: local model by default, own provider only on explicit opt-in."""
 import json
 import os
+import ssl
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from urllib.parse import urlsplit
-from urllib.request import (Request, OpenerDirector, HTTPHandler, HTTPDefaultErrorHandler,
+from urllib.request import (Request, OpenerDirector, HTTPHandler, HTTPSHandler, HTTPDefaultErrorHandler,
                             HTTPErrorProcessor, HTTPRedirectHandler)
 
 from .contract import INTENTS, PLAN, ValidationError, validate
@@ -34,6 +35,9 @@ class InvalidModelOutput(Exception):
     pass
 
 
+LOCAL_HOSTS = ("127.0.0.1", "localhost", "::1", "ollama", "llm", "host.docker.internal")
+
+
 class NoRedirect(HTTPRedirectHandler):
     def redirect_request(self, *args, **kwargs):
         raise ModelUnavailable("redirect blocked")
@@ -45,34 +49,53 @@ class Settings:
     base_url: str = "http://127.0.0.1:11434/v1"
     model: str = "qwen2.5:1.5b"
     timeout: float = 30
+    allow_remote: bool = False
+    api_key: str = field(default="", repr=False)  # never in repr/logs
 
     def __post_init__(self):
         url = urlsplit(self.base_url)
         if self.mode not in ("local", "disabled"):
             raise ValueError("ASSISTANT_MODE: local/disabled")
-        if (url.scheme != "http" or url.hostname not in
-                ("127.0.0.1", "localhost", "::1", "ollama", "llm", "host.docker.internal")
+        if self.allow_remote:
+            # Own provider: any host and base path (/v1, /api/v1, /openai/v1), HTTP or HTTPS.
+            if (url.scheme not in ("http", "https") or not url.hostname
+                    or "@" in url.netloc or url.query or url.fragment):
+                raise ValueError("ASSISTANT_LLM_BASE_URL: нужен HTTP(S) адрес без учётных данных, параметров и фрагмента")
+        elif (url.scheme != "http" or url.hostname not in LOCAL_HOSTS
                 or url.username or url.password or url.query or url.fragment or url.path.rstrip("/") != "/v1"):
-            raise ValueError("ASSISTANT_LLM_BASE_URL: нужен локальный HTTP /v1 endpoint")
+            raise ValueError("ASSISTANT_LLM_BASE_URL: нужен локальный HTTP /v1 endpoint "
+                             "(внешний провайдер включается ASSISTANT_LLM_ALLOW_REMOTE=true)")
         if not 1 <= self.timeout <= 120 or not self.model or len(self.model) > 200:
             raise ValueError("Некорректные модель/таймаут")
+        if len(self.api_key) > 4096 or "\r" in self.api_key or "\n" in self.api_key:
+            raise ValueError("ASSISTANT_LLM_API_KEY: до 4096 символов, без переводов строки")
+        if self.api_key and url.scheme == "http" and url.hostname not in LOCAL_HOSTS:
+            raise ValueError("ASSISTANT_LLM_API_KEY передаётся только по HTTPS или на локальный адрес")
 
     @classmethod
     def from_env(cls):
         return cls(mode=os.getenv("ASSISTANT_MODE", "local"),
                    base_url=os.getenv("ASSISTANT_LLM_BASE_URL", cls.base_url),
                    model=os.getenv("ASSISTANT_LLM_MODEL", cls.model),
-                   timeout=float(os.getenv("ASSISTANT_LLM_TIMEOUT", "30")))
+                   timeout=float(os.getenv("ASSISTANT_LLM_TIMEOUT", "30")),
+                   allow_remote=os.getenv("ASSISTANT_LLM_ALLOW_REMOTE", "").strip().lower() in ("true", "1", "yes"),
+                   api_key=os.getenv("ASSISTANT_LLM_API_KEY", "").strip())
 
 
 class LocalPlanner:
     def __init__(self, settings):
         self.settings = settings
-        # Only HTTP handlers: default build_opener also creates an HTTPS SSL context,
-        # which needlessly scans Windows trust stores on every local request.
+        # HTTP handlers only for a local endpoint: default build_opener also creates an HTTPS SSL
+        # context, which needlessly scans Windows trust stores on every local request.
+        handlers = [HTTPHandler(), HTTPDefaultErrorHandler(), NoRedirect(), HTTPErrorProcessor()]
+        if urlsplit(settings.base_url).scheme == "https":
+            handlers.append(HTTPSHandler(context=ssl.create_default_context()))
         self.opener = OpenerDirector()
-        for handler in (HTTPHandler(), HTTPDefaultErrorHandler(), NoRedirect(), HTTPErrorProcessor()):
+        for handler in handlers:
             self.opener.add_handler(handler)
+        self.headers = {"Content-Type": "application/json"}
+        if settings.api_key:
+            self.headers["Authorization"] = "Bearer " + settings.api_key
 
     def plan(self, request):
         # The model needs the question and last topics, not PII, monetary values or bank thresholds.
@@ -87,10 +110,10 @@ class LocalPlanner:
                     "name": "answer_plan", "strict": True, "schema": PLAN}}}
         data = json.dumps(body, ensure_ascii=False, allow_nan=False).encode("utf-8")
         req = Request(self.settings.base_url.rstrip("/") + "/chat/completions", data=data,
-                      headers={"Content-Type": "application/json"}, method="POST")
+                      headers=self.headers, method="POST")
         deadline = time.monotonic() + self.settings.timeout
         try:
-            # Ignore ambient HTTP proxies: public facts/questions stay on the local endpoint.
+            # Ignore ambient HTTP proxies: the question goes only to the configured endpoint.
             with self.opener.open(req, timeout=self.settings.timeout) as response:
                 chunks, size = [], 0
                 while True:

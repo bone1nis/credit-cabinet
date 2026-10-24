@@ -11,3 +11,10 @@
 .precheck__rate[open] summary { margin-bottom: $space-xs; }
 .precheck__status { display: flex; flex-direction: column; gap: $space-xs; }
 .precheck__outcome:empty { display: none; }
+// Plate из Core DS оставляет под однострочным текстом лишние ~11px: выравниваем текст по центру плашки.
+// Только плашки без заголовка и без кнопок; остальные остаются как в Core DS.
+.precheck__outcome [class*='plate__component']:not(:has([class*='plate__title'])):not(:has([class*='plate__button'])) {
+  [class*='plate__inner'] { align-items: center; }
+  [class*='plate__contentContainer'] { line-height: 0; }
+  [class*='plate__description'] { padding-bottom: 0; line-height: 20px; }
+}

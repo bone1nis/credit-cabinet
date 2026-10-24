@@ -1,7 +1,9 @@
 import copy
 import json
 import math
+import re
 import unittest
+from calendar import monthrange
 
 from ml_service.data import InputError, prepare
 from ml_service.demo import demo_payload
@@ -19,6 +21,20 @@ def statement():
                          "direction": direction, "amount": amount, "category": category, "counterparty": client})
     return {"history_start": "2026-01-01", "history_end": "2026-03-31", "transactions": rows,
             "opening_balance": 0, "existing_monthly_payment": 0, "horizon_months": 1,
+            "loan": {"amount": 0, "term_months": 12, "annual_rate_pct": 0}, "scenario": {}}
+
+
+def history(months, last=None):
+    """Flat statement of full months from 2025-01; `last` = (income, expense) overrides the final month."""
+    rows = []
+    for index in range(months):
+        income, expense = last if last and index == months - 1 else (200, 100)
+        stamp = f"{2025 + index // 12}-{index % 12 + 1:02}"
+        rows += [{"id": f"{stamp}-in", "date": f"{stamp}-20", "direction": "income", "amount": income, "counterparty": "A"},
+                 {"id": f"{stamp}-out", "date": f"{stamp}-03", "direction": "expense", "amount": expense}]
+    year, month = 2025 + (months - 1) // 12, (months - 1) % 12 + 1
+    return {"history_start": "2025-01-01", "history_end": f"{year}-{month:02}-{monthrange(year, month)[1]}",
+            "transactions": rows, "opening_balance": 1000, "existing_monthly_payment": 0, "horizon_months": 3,
             "loan": {"amount": 0, "term_months": 12, "annual_rate_pct": 0}, "scenario": {}}
 
 
@@ -136,7 +152,7 @@ class EngineTests(unittest.TestCase):
         result = analyze(payload)
         self.assertEqual(result["model"]["mode"], "aggregate_estimate")
         self.assertEqual(result["scenario"]["closing_balance"], 180)
-        self.assertTrue(any("counterparty" in w for w in result["warnings"]))
+        self.assertTrue(any("плательщики" in w for w in result["warnings"]))
 
     def test_invalid_inputs(self):
         cases = [None, [], {"opening_balance": math.nan}, {"opening_balance": True},
@@ -186,7 +202,50 @@ class EngineTests(unittest.TestCase):
         payload["scenario"] = {"rent_growth_pct": 10}
         result = analyze(payload)
         self.assertEqual(result["scenario"]["closing_balance"], result["baseline"]["closing_balance"])
-        self.assertTrue(any("rent_growth_pct" in w for w in result["warnings"]))
+        self.assertTrue(any("Рост аренды не применён" in w for w in result["warnings"]))
+
+    def test_flagged_last_month_is_not_repeated_over_the_horizon(self):
+        flat = analyze(history(9))
+        self.assertEqual(flat["model"]["method"], "last_month")
+        self.assertFalse(any("нетипичен" in w for w in flat["warnings"]))
+        odd = analyze(history(9, last=(100, 300)))
+        self.assertEqual(odd["model"]["method"], "median_3")
+        self.assertEqual(odd["model"]["monthly_levels"], {"income": 200, "expense": 100})
+        self.assertEqual(odd["model"]["evaluation"]["folds"], 6)
+        self.assertTrue(any("нетипичен" in w for w in odd["warnings"]))
+        self.assertEqual(odd["baseline"]["minimum_balance"], flat["baseline"]["minimum_balance"])
+
+    def test_demo_forecast_ignores_flagged_september(self):
+        result = analyze(demo_payload())
+        self.assertEqual(result["model"]["method"], "median_3")
+        self.assertEqual(result["model"]["evaluation"]["baseline_mae"], 57851.41)
+        self.assertTrue(any("нетипичен" in w for w in result["warnings"]))
+        self.assertGreater(result["baseline"]["minimum_balance"], 0)
+        self.assertEqual(result["baseline"]["cash_gap"], 0)
+
+    def test_signal_and_recommendation_amounts_use_russian_grouping(self):
+        result = analyze(demo_payload())
+        texts = [s["explanation"] for s in result["signals"]] + [r["text"] for r in result["recommendations"]]
+        self.assertTrue(any("394 400 ₽" in text for text in texts))
+        self.assertFalse(any(re.search(r"\d,\d{3}", text) for text in texts))
+
+    def test_client_texts_have_no_field_names(self):
+        aggregates = {"opening_balance": 100, "as_of_date": "2026-01-31", "horizon_months": 1,
+                      "monthly_aggregates": {"income": 200, "expense": 100},
+                      "scenario": {"rent_growth_pct": 50, "purchases_growth_pct": 50, "client_delay_days": 30}}
+        plain = statement()
+        for row in plain["transactions"]:
+            del row["category"], row["counterparty"]
+        plain["scenario"] = {"rent_growth_pct": 10, "client_delay_days": 5}
+        short = statement()
+        short["history_end"] = "2026-01-31"
+        short["transactions"] = short["transactions"][:2]
+        for payload in (aggregates, plain, short, {"opening_balance": 0}):
+            result = analyze(payload)
+            texts = result["warnings"] + [r["text"] for r in result["recommendations"]] + result.get("assumptions", [])
+            for text in texts:
+                with self.subTest(text=text):
+                    self.assertIsNone(re.search(r"[a-z]+_[a-z_]+|baseline|counterparty", text))
 
     def test_seeded_data_reproducible(self):
         self.assertEqual(demo_payload(), demo_payload())

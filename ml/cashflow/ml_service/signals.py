@@ -3,6 +3,11 @@ from collections import defaultdict
 from statistics import median
 
 
+def rub(value):
+    # Russian grouping: spaces between thousands, no decimals ("394 400 ₽").
+    return f"{value:,.0f}".replace(",", " ") + " ₽"
+
+
 def detect(data):
     rows, months = data["rows"], data["months"]
     signals = []
@@ -24,7 +29,7 @@ def detect(data):
             threshold = max(3 * 1.4826 * mad, reference * 0.25, 1)
             if change > threshold:
                 evidence_rows = [r for r in rows if r["direction"] == field and r["date"].isoformat()[:7] == latest["month"]]
-                add(kind, f"{text}: {latest[field]:,.0f} ₽ против медианы {reference:,.0f} ₽ за предыдущие {len(history)} мес.",
+                add(kind, f"{text}: {rub(latest[field])} против медианы {rub(reference)} за предыдущие {len(history)} мес.",
                     latest["month"], {"transaction_ids": [r["id"] for r in evidence_rows[:30]],
                                       "transaction_count": len(evidence_rows),
                                       "reference_months": [m["month"] for m in history]},
@@ -71,7 +76,7 @@ def detect(data):
             buckets[(row["direction"], row["category"], row["counterparty"])].append(row)
     for score, row, reference, mad, prior in sorted(unusual, key=lambda x: x[0], reverse=True)[:5]:
         label = "Необычно крупный расход" if row["direction"] == "expense" else "Необычно крупное поступление"
-        add("large_transaction", f"{label}: {row['amount']:,.0f} ₽ при обычном уровне {reference:,.0f} ₽. Уточните назначение операции.",
+        add("large_transaction", f"{label}: {rub(row['amount'])} при обычном уровне {rub(reference)}. Уточните назначение операции.",
             row["date"].isoformat(), {"transaction_ids": [row["id"]], "reference_ids": [r["id"] for r in prior[-30:]],
                                       "reference_count": len(prior)}, "medium" if len(prior) >= 12 else "low",
             observed=row["amount"], reference=reference, mad=mad, robust_deviation=round(score, 2),
@@ -83,10 +88,10 @@ def recommend(signals, scenario):
     recommendations = []
     if scenario and scenario["cash_gap"] > 0:
         recommendations.append({"source": "scenario.cash_gap", "value": scenario["cash_gap"],
-                                "text": f"Первый отрицательный остаток {scenario['first_gap_date']}; требуется запас не менее {scenario['cash_gap']:,.0f} ₽ при этих допущениях. Проверьте сроки оплат и платежей."})
+                                "text": f"Первый отрицательный остаток {scenario['first_gap_date']}; требуется запас не менее {rub(scenario['cash_gap'])} при этих допущениях. Проверьте сроки оплат и платежей."})
     if scenario and scenario["min_payment_reserve"] is not None and scenario["min_payment_reserve"] < 0:
         recommendations.append({"source": "scenario.min_payment_reserve", "value": scenario["min_payment_reserve"],
-                                "text": f"Операционного потока не хватает на платежи на {abs(scenario['min_payment_reserve']):,.0f} ₽ в худшем месяце. Проверьте меньшую сумму или больший срок кредита."})
+                                "text": f"Операционного потока не хватает на платежи на {rub(abs(scenario['min_payment_reserve']))} в худшем месяце. Проверьте меньшую сумму или больший срок кредита."})
     mapping = {"income_drop": "Сверьте снижение поступлений с договорами и сроками оплат; подготовьте пояснение по указанному месяцу.",
                "expense_growth": "Проверьте операции указанного месяца, которые увеличили расходы относительно предыдущих месяцев.",
                "client_concentration": "Проверьте краш-тест с задержкой платежа указанного клиента и согласуйте график оплат.",

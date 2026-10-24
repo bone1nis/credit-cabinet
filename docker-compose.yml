@@ -77,6 +77,8 @@ services:
       ASSISTANT_LLM_BASE_URL: ${CHAT_LLM_URL:-http://host.docker.internal:11434/v1}
       ASSISTANT_LLM_MODEL: ${CHAT_LLM_MODEL:-qwen2.5:1.5b}
       ASSISTANT_LLM_TIMEOUT: ${CHAT_LLM_TIMEOUT_SECONDS:-30}
+      ASSISTANT_LLM_API_KEY: ${CHAT_LLM_API_KEY:-}
+      ASSISTANT_LLM_ALLOW_REMOTE: ${CHAT_LLM_ALLOW_REMOTE:-false}
       ASSISTANT_SERVICE_TOKEN: ${CHAT_SERVICE_TOKEN:-demo-chat-token-change-me-0123456789abcdef}
     extra_hosts: ["host.docker.internal:host-gateway"]
     read_only: true

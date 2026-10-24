@@ -1,9 +1,11 @@
 import copy
 import json
+import os
 import sys
 import threading
 import time
 import unittest
+from unittest import mock
 from http.client import HTTPConnection
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -59,6 +61,22 @@ class GroundingTests(unittest.TestCase):
                         for key in citation["path"].split("."):
                             value = value[int(key)] if isinstance(value, list) else value[key]
                         self.assertEqual(value, citation["value"])
+
+    def test_answers_have_no_demo_disclaimer_and_compare_is_neutral(self):
+        for intent in INTENTS:
+            with self.subTest(intent=intent):
+                result = run_with(payload(examples()["cashflow"]), intent)
+                self.assertNotIn("прототип", result["answer"])
+                self.assertNotIn("демонстрацион", result["answer"])
+                self.assertNotIn("Синтетические демонстрационные данные.", result["warnings"])
+        result = run_with(payload(), "compare")
+        self.assertNotIn("прототип", result["answer"])
+        self.assertIn("запрос на рассмотрение, а не принятие предложения", result["answer"])
+        self.assertEqual(result["warnings"], [])
+        request = payload()
+        request["context"]["data_origin"] = "user_provided_unverified"
+        self.assertEqual(run_with(request, "compare")["warnings"],
+                         ["Данные предоставлены пользователем; их достоверность не подтверждена."])
 
     def test_no_bank_reason_inferred_from_cashflow(self):
         result = run_with(payload(examples()["cashflow"]), "why")
@@ -217,6 +235,42 @@ class BoundaryTests(unittest.TestCase):
             with self.subTest(url=url), self.assertRaises(ValueError):
                 Settings(base_url=url)
 
+    def test_remote_provider_needs_explicit_flag_and_safe_url(self):
+        for url in ("https://llm.example.com/v1", "https://llm.example.com/api/v1", "http://llm.example.com/openai/v1"):
+            with self.subTest(url=url):
+                with self.assertRaises(ValueError):
+                    Settings(base_url=url)
+                self.assertTrue(Settings(base_url=url, allow_remote=True).allow_remote)
+        for url in ("ftp://llm.example.com/v1", "https://user:pass@llm.example.com/v1", "https://@llm.example.com/v1",
+                    "https://llm.example.com/v1?key=secret", "https://llm.example.com/v1#x", "https:///v1"):
+            with self.subTest(url=url), self.assertRaises(ValueError):
+                Settings(base_url=url, allow_remote=True)
+
+    def test_api_key_never_travels_over_plain_http_to_a_remote_host(self):
+        with self.assertRaises(ValueError):
+            Settings(base_url="http://llm.example.com/v1", allow_remote=True, api_key="sk-secret-test-key")
+        Settings(base_url="http://llm.example.com/v1", allow_remote=True)  # no key: plain HTTP is the operator's choice
+        for url in ("https://llm.example.com/v1", "http://localhost:4000/v1", "http://host.docker.internal:11434/v1"):
+            with self.subTest(url=url):
+                Settings(base_url=url, allow_remote=True, api_key="sk-secret-test-key")
+        Settings(base_url="http://localhost:4000/v1", api_key="sk-secret-test-key")
+
+    def test_api_key_is_validated_hidden_and_read_from_env(self):
+        for key in ("a\nb", "a\rb", "k" * 4097):
+            with self.subTest(key=key[:5]), self.assertRaises(ValueError):
+                Settings(api_key=key)
+        settings = Settings(api_key="sk-secret-test-key")
+        self.assertNotIn("sk-secret-test-key", repr(settings))
+        for value, expected in (("TRUE", True), ("1", True), ("Yes", True), ("false", False), ("", False), ("no", False)):
+            env = {"ASSISTANT_LLM_BASE_URL": "https://llm.example.com/v1", "ASSISTANT_LLM_ALLOW_REMOTE": value,
+                   "ASSISTANT_LLM_API_KEY": " sk-secret-test-key\n"}
+            with self.subTest(flag=value), mock.patch.dict(os.environ, env):
+                if expected:
+                    self.assertEqual(Settings.from_env().api_key, "sk-secret-test-key")
+                else:
+                    with self.assertRaises(ValueError):
+                        Settings.from_env()
+
 
 class HTTPTests(unittest.TestCase):
     @classmethod
@@ -354,6 +408,38 @@ class TransportTests(unittest.TestCase):
             message = json.loads(received[0]["messages"][-1]["content"])
             self.assertEqual(set(message), {"previous_questions", "current_question", "allowed_intents"})
             self.assertNotIn("candidates", json.dumps(message))
+        finally:
+            server.shutdown()
+            server.server_close()
+            thread.join(timeout=2)
+
+    def test_api_key_sent_as_bearer_only_when_configured_and_base_path_kept(self):
+        received = []
+
+        class ModelHandler(BaseHTTPRequestHandler):
+            def do_POST(self):
+                self.rfile.read(int(self.headers["Content-Length"]))
+                received.append((self.path, self.headers.get("Authorization")))
+                value = {"choices": [{"finish_reason": "stop", "message": {"content": '{"intent":"why"}'}}]}
+                data = json.dumps(value).encode()
+                self.send_response(200)
+                self.send_header("Content-Length", str(len(data)))
+                self.end_headers()
+                self.wfile.write(data)
+
+            def log_message(self, *args):
+                pass
+
+        server = ThreadingHTTPServer(("127.0.0.1", 0), ModelHandler)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            url = f"http://127.0.0.1:{server.server_port}/api/v1"
+            for key in ("sk-secret-test-key", ""):
+                self.assertEqual(LocalPlanner(Settings(base_url=url, allow_remote=True, api_key=key)).plan(payload()),
+                                 {"intent": "why"})
+            self.assertEqual(received, [("/api/v1/chat/completions", "Bearer sk-secret-test-key"),
+                                        ("/api/v1/chat/completions", None)])
         finally:
             server.shutdown()
             server.server_close()
