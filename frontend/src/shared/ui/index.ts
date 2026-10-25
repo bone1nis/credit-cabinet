@@ -14,6 +14,7 @@ export {
   SubTitle,
 } from './layout'
 export { useLinkProps } from './links'
+export { MainNav } from './main-nav'
 export { MoneyInput } from './money-input'
 export { SkeletonLines } from './skeleton-lines'
 export { Toaster } from './toast'

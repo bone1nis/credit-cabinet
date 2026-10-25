@@ -1,0 +1,19 @@
+@use 'tokens' as *;
+
+.site-header {
+  position: sticky; top: 0; z-index: 50; background: rgba(255, 255, 255, 0.92); backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--color-light-border-primary);
+}
+.site-header__in {
+  max-width: $content-max; margin: 0 auto; padding: $space-sm $space-2xl; box-sizing: border-box; display: flex; align-items: center; gap: $space-md $space-xl;
+  @include below($bp-mobile) { flex-wrap: wrap; padding: $space-sm $space-md; gap: $space-xs $space-md; }
+  .main-nav { flex: 1 1 auto; @include below($bp-mobile) { order: 3; flex-basis: 100%; } }
+}
+.site-header__brand {
+  display: inline-flex; align-items: center; gap: $space-sm; color: inherit; text-decoration: none; font-weight: 700; font-size: 18px; white-space: nowrap;
+  &:focus-visible { outline: 2px solid var(--color-light-accent-secondary); outline-offset: 2px; border-radius: $radius-xs; }
+}
+.site-header__logo {
+  display: grid; place-items: center; width: 32px; height: 32px; border-radius: $radius-xs; background: var(--cabinet-accent-bg); color: #fff; font-weight: 700;
+}
+.site-header__cta { margin-left: auto; @include below($bp-mobile) { margin-left: auto; } }

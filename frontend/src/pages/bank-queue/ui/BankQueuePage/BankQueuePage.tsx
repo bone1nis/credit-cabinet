@@ -20,6 +20,7 @@ import { dateTime, months, rub } from '@/shared/lib'
 import { Card, DefList, Hint, Page, PageHead, SectionTitle, useLinkProps } from '@/shared/ui'
 import { matchesQuery } from '../../model/search'
 import { waitingHours, waitingLabel, waitingTone } from '../../model/waiting'
+import { QueueOverview } from '../QueueOverview'
 import './BankQueuePage.scss'
 
 type Filter = 'all' | 'manual_review' | 'need_docs' | 'counter_offer' | 'done'
@@ -98,6 +99,8 @@ export function BankQueuePage() {
           {error}
         </Plate>
       )}
+
+      <QueueOverview items={items} />
 
       <Card variant="flush">
         <div className="bank-queue__bar">

@@ -5,12 +5,17 @@ import { ClientAcceptedPage, ClientApplicationPage } from '@/pages/client-applic
 import { ClientApplicationsPage } from '@/pages/client-applications'
 import { ClientFormPage } from '@/pages/client-form'
 import { ClientProductPage } from '@/pages/client-product'
+import { DemoPage } from '@/pages/demo'
+import { LandingPage } from '@/pages/landing'
+import { DemoGuide } from '@/widgets/demo-guide'
 import { AppShell } from '@/widgets/app-shell'
 
 export function App() {
   return (
+    <>
     <Routes>
-      <Route index element={<Navigate to="/client" replace />} />
+      <Route index element={<LandingPage />} />
+      <Route path="demo" element={<DemoPage />} />
       <Route path="client" element={<AppShell role="client" />}>
         <Route index element={<ClientApplicationsPage />} />
         <Route path="new" element={<ClientProductPage />} />
@@ -22,7 +27,9 @@ export function App() {
         <Route index element={<BankQueuePage />} />
         <Route path="applications/:id" element={<BankApplicationPage />} />
       </Route>
-      <Route path="*" element={<Navigate to="/client" replace />} />
+      <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
+    <DemoGuide />
+    </>
   )
 }

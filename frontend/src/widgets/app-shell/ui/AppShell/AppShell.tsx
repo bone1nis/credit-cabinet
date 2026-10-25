@@ -6,7 +6,7 @@ import { Button } from '@alfalab/core-components-button'
 import { Plate } from '@alfalab/core-components-plate'
 import { Typography } from '@alfalab/core-components-typography'
 import { useDemoSession } from '@/entities/session'
-import { LoadingSkeleton, Page, useLinkProps } from '@/shared/ui'
+import { LoadingSkeleton, MainNav, Page, useLinkProps } from '@/shared/ui'
 import { DemoBar } from '../DemoBar'
 import './AppShell.scss'
 
@@ -53,7 +53,7 @@ export function AppShell({ role }: { role: Role }) {
               {who.brand}
             </Typography.Text>
           </a>
-          {/* Раздел один — отдельная вкладка не нужна: на главную ведёт название кабинета. */}
+          <MainNav />
           <span className="app-shell__spacer" />
           <div className="app-shell__who">
             <Typography.Text view="primary-small" weight="medium">

@@ -12,6 +12,7 @@ import {
   type Application,
   type ProductId,
 } from '@/entities/application'
+import { presetForm, useDemoPreset } from '@/entities/demo'
 import { Page, useLinkProps } from '@/shared/ui'
 import { DraftEditor } from '../DraftEditor'
 
@@ -28,6 +29,7 @@ export function ClientFormPage() {
   const whatParam = params.get('what')?.slice(0, 300) ?? ''
   const link = useLinkProps()
   const { application, loading, notFound, error, reload } = useApplication(id)
+  const preset = useDemoPreset()
   const { items, status: listStatus, error: listError, reload: reloadList } = useApplications('client')
 
   const fresh = useMemo<Application | null>(() => {
@@ -44,7 +46,12 @@ export function ClientFormPage() {
         }
       : undefined
     // Описание цели, введённое на выборе продукта, не вводится повторно.
-    return createDraft(productParam, new Date(), whatParam ? { ...prefill, what: whatParam } : prefill, id)
+    // Запущен сценарий: данные его компании. Реестр для другой компании подтягивается кнопкой «Найти».
+    const demo = preset ? presetForm(preset) : undefined
+    const merged = demo
+      ? { ...prefill, ...demo, company: prefill && prefill.inn === demo.inn ? prefill.company : null }
+      : prefill
+    return createDraft(productParam, new Date(), whatParam ? { ...merged, what: whatParam } : merged, id)
     // items намеренно не в зависимостях: черновик создаётся один раз.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, notFound, productParam, listStatus])

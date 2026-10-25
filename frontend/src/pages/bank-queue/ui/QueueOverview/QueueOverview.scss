@@ -1,0 +1,8 @@
+@use 'tokens' as *;
+
+.queue-overview { margin-bottom: $space-md; display: flex; flex-direction: column; gap: $space-sm; padding: $space-md $space-lg; border-radius: $radius-md; background: var(--color-light-base-bg-primary); }
+.queue-overview__bar { display: flex; gap: 2px; height: 10px; border-radius: 999px; overflow: hidden; background: var(--color-light-base-bg-secondary); }
+.queue-overview__seg { flex-basis: 0; min-width: 8px; @include transition(flex-grow, $duration: $motion-slow);
+  &_blue { background: #2c64d4; } &_orange { background: #e08a1e; } &_grey { background: #9a9aa2; } &_green { background: var(--cabinet-graphic-positive); } }
+.queue-overview__legend { @include reset-list; display: flex; flex-wrap: wrap; gap: $space-xs $space-xl; @include text($text-sm); }
+.queue-overview__dot { display: inline-block; width: 10px; height: 10px; border-radius: $radius-round; margin-right: 6px; min-width: 0; flex: none; }

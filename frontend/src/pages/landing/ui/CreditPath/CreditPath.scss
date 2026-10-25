@@ -1,0 +1,32 @@
+@use 'tokens' as *;
+
+.credit-path { display: flex; flex-direction: column; gap: $space-xl; }
+.credit-path__rail {
+  @include reset-list; display: grid; grid-template-columns: repeat(7, 1fr); gap: $space-xs; position: relative;
+  @include below($bp-tablet) { grid-template-columns: repeat(2, 1fr); }
+}
+.credit-path__node {
+  width: 100%; height: 100%; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; cursor: pointer; font: inherit;
+  padding: $space-md; border-radius: $radius-sm; border: 1px solid var(--color-light-border-primary); background: var(--color-light-base-bg-primary);
+  @include transition(border-color, background-color, transform);
+  &:hover { border-color: var(--color-light-text-secondary); transform: translateY(-2px); }
+  &_on { border-color: var(--cabinet-accent-bg); box-shadow: inset 0 0 0 1px var(--cabinet-accent-bg); }
+  &_past .credit-path__dot { background: var(--cabinet-graphic-positive); color: #fff; }
+  &_on .credit-path__dot { background: var(--cabinet-accent-bg); color: #fff; }
+}
+.credit-path__dot { display: grid; place-items: center; width: 28px; height: 28px; border-radius: $radius-round; background: var(--color-light-base-bg-secondary); font-weight: 700; @include text($text-sm); margin-bottom: $space-xs; @include transition(background-color); }
+.credit-path__name { font-weight: 600; @include text($text-sm); }
+.credit-path__actor { @include text($text-sm); font-size: 12px; color: var(--color-light-text-secondary); }
+.credit-path__detail {
+  display: grid; grid-template-columns: 1fr 260px; gap: $space-xl; padding: $space-xl; border-radius: $radius-md; background: var(--color-light-base-bg-primary);
+  border: 1px solid var(--color-light-border-primary); @include enter(6px);
+  @include below($bp-mobile) { grid-template-columns: 1fr; padding: $space-md; }
+  h3 { font-size: 22px; line-height: 28px; margin: $space-xs 0; }
+  p { color: var(--color-light-text-secondary); @include text($text-md); }
+  dt { @include text($text-sm); color: var(--color-light-text-secondary); }
+  dd { margin: 0 0 $space-sm; font-weight: 600; }
+}
+.credit-path__who {
+  display: inline-block; padding: 2px $space-sm; border-radius: 999px; font-size: 12px; line-height: 20px; font-weight: 600;
+  &_client { background: #e8f0ff; color: #1f4aa8; } &_system { background: var(--color-light-base-bg-secondary); } &_staff { background: #fff1d6; color: #7a4a00; }
+}

@@ -17,6 +17,7 @@ import {
   useApplication,
   type ProductId,
 } from '@/entities/application'
+import { useDemoPreset } from '@/entities/demo'
 import { ratePercent, useOperation } from '@/shared/lib'
 import { Card, FieldError, Hint, Note, Page, PageHead, SubTitle, useLinkProps } from '@/shared/ui'
 import './ClientProductPage.scss'
@@ -33,7 +34,9 @@ export function ClientProductPage() {
   const [what, setWhat] = useState('')
   const [hint, setHint] = useState<ProductHint | null>(null)
   const [hintMiss, setHintMiss] = useState(false)
-  const selected = picked ?? draft?.product ?? null
+  const demoCompany = useDemoPreset()
+  const demoProduct = draft ? null : demoCompany?.product ?? null
+  const selected = picked ?? draft?.product ?? demoProduct
 
   const suggest = useOperation(async () => {
     const text = what.trim()
@@ -148,6 +151,11 @@ export function ClientProductPage() {
                     </Typography.Text>
                   }
                 />
+                {demoProduct === id && (
+                  <Status view="muted-alt" color="blue" uppercase={false}>
+                    Для сценария
+                  </Status>
+                )}
                 {hinted === id && (
                   <Status view="muted-alt" color="green" uppercase={false} className="cabinet-status-green">
                     Подходит под описание

@@ -1,0 +1,50 @@
+@use 'tokens' as *;
+
+.demo-page { min-height: 100vh; background: var(--color-light-base-bg-secondary); }
+.demo-page__main { max-width: $content-max; margin: 0 auto; padding: $space-2xl; display: flex; flex-direction: column; gap: 40px; @include below($bp-mobile) { padding: $space-lg $space-md 72px; gap: $space-2xl; }
+  h2 { font-size: 24px; line-height: 30px; font-weight: 800; margin: 0 0 $space-md; display: flex; align-items: center; gap: $space-sm;
+    span { display: grid; place-items: center; width: 32px; height: 32px; border-radius: $radius-round; background: var(--color-light-text-primary); color: #fff; font-size: 16px; } } }
+.demo-page__intro { h1 { font-size: clamp(30px, 4vw, 44px); line-height: 1.1; font-weight: 800; margin: 0 0 $space-sm; letter-spacing: -0.02em; } p { color: var(--color-light-text-secondary); font-size: 17px; line-height: 26px; max-width: 760px; } }
+.demo-page__active { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: $space-sm $space-md; padding: $space-md $space-lg; border-radius: $radius-sm; background: #e6f6ec; color: var(--cabinet-status-text-green); font-weight: 600; }
+.demo-page__note { margin-top: $space-md; color: var(--color-light-text-secondary); @include text($text-sm); }
+
+.demo-page__companies { @include reset-list; display: grid; grid-template-columns: repeat(2, 1fr); gap: $space-md; @include below($bp-tablet) { grid-template-columns: 1fr; } }
+.demo-page__company {
+  width: 100%; height: 100%; display: flex; flex-direction: column; align-items: flex-start; gap: $space-sm; text-align: left; font: inherit; cursor: pointer;
+  padding: $space-xl; border-radius: $radius-md; border: 2px solid transparent; background: var(--color-light-base-bg-primary); color: inherit;
+  @include transition(border-color, transform, box-shadow);
+  &:hover { transform: translateY(-2px); box-shadow: 0 10px 24px rgba(3, 3, 6, 0.08); }
+  &_on { border-color: var(--cabinet-accent-bg); }
+}
+.demo-page__companyHead { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: $space-xs $space-md; width: 100%; b { font-size: 19px; line-height: 26px; } }
+.demo-page__industry { @include text($text-sm); color: var(--color-light-text-secondary); }
+.demo-page__about { @include text($text-md); }
+.demo-page__outcome { padding: 2px $space-sm; border-radius: 999px; font-size: 12px; line-height: 20px; font-weight: 700;
+  &_green { background: #e6f6ec; color: var(--cabinet-status-text-green); } &_blue { background: #e8f0ff; color: #1f4aa8; }
+  &_orange { background: #fff1d6; color: #7a4a00; } &_red { background: #fdecea; color: var(--cabinet-status-text-red); } }
+.demo-page__metrics { display: flex; flex-wrap: wrap; gap: $space-xs $space-xl; i { display: block; font-style: normal; @include text($text-sm); color: var(--color-light-text-secondary); } b { font-variant-numeric: tabular-nums; } }
+.demo-page__margin { width: 100%; display: flex; flex-direction: column; gap: 4px; small { color: var(--color-light-text-secondary); font-size: 12px; line-height: 16px; } }
+.demo-page__marginBar { height: 8px; border-radius: 999px; background: #d4efdd; overflow: hidden; i { display: block; height: 100%; background: var(--color-light-text-primary); opacity: 0.8; @include transition(width, $duration: $motion-slow); } }
+.demo-page__traits { display: flex; flex-wrap: wrap; gap: $space-xs; em { font-style: normal; @include text($text-sm); padding: 2px $space-sm; border-radius: 6px; background: var(--color-light-base-bg-secondary); } }
+
+.demo-page__roles { display: grid; grid-template-columns: 1fr 1fr; gap: $space-md; @include below($bp-mobile) { grid-template-columns: 1fr; } }
+.demo-page__role {
+  display: flex; flex-direction: column; align-items: flex-start; gap: $space-xs; text-align: left; font: inherit; cursor: pointer; color: inherit;
+  padding: $space-xl; border-radius: $radius-md; border: 2px solid transparent; background: var(--color-light-base-bg-primary); @include transition(border-color, transform);
+  b { font-size: 19px; } span { color: var(--color-light-text-secondary); }
+  &:hover { transform: translateY(-2px); } &_on { border-color: var(--cabinet-accent-bg); }
+}
+
+.demo-page__scenarios { @include reset-list; display: grid; grid-template-columns: repeat(2, 1fr); gap: $space-md; @include below($bp-tablet) { grid-template-columns: 1fr; } }
+.demo-page__scenario { background: var(--color-light-base-bg-primary); border-radius: $radius-md; padding: $space-xl; display: flex; flex-direction: column; gap: $space-sm; border: 2px solid transparent; scroll-margin-top: 80px;
+  &_active { border-color: var(--cabinet-graphic-positive); } p { color: var(--color-light-text-secondary); } }
+.demo-page__scenarioHead { display: flex; align-items: center; gap: $space-sm; h3 { font-size: 20px; line-height: 26px; margin: 0; } }
+.demo-page__letter { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: $radius-xs; background: var(--color-light-text-primary); color: #fff; font-weight: 800; }
+.demo-page__shows { @include reset-list; display: flex; flex-wrap: wrap; gap: $space-xs; li { @include text($text-sm); padding: 2px $space-sm; border-radius: 6px; background: var(--color-light-base-bg-secondary); } }
+.demo-page__steps { margin: 0; padding-left: $space-lg; @include text($text-sm); display: flex; flex-direction: column; gap: 4px; }
+.demo-page__stepOpt { color: var(--color-light-text-secondary); }
+.demo-page__who { font-size: 11px; line-height: 16px; padding: 1px 6px; border-radius: 6px; font-weight: 600; &_client { background: #e8f0ff; color: #1f4aa8; } &_bank { background: #fff1d6; color: #7a4a00; } }
+.demo-page__meta { display: flex; flex-wrap: wrap; gap: $space-xs $space-xl; margin: 0; @include text($text-sm); dt { color: var(--color-light-text-secondary); } dd { margin: 0; font-weight: 600; } }
+.demo-page__warn { color: var(--cabinet-graphic-attention) !important; @include text($text-sm); }
+.demo-page__actions { display: flex; flex-wrap: wrap; gap: $space-xs; margin-top: auto; }
+.demo-page__free { padding: $space-xl; border-radius: $radius-md; background: var(--color-light-base-bg-primary); p { color: var(--color-light-text-secondary); margin-bottom: $space-md; } h2 { margin-bottom: $space-xs; } }
