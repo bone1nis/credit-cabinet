@@ -274,6 +274,7 @@ python3 deploy/package_release.py --output release/credit-cabinet-source.zip
 ## Документация
 
 - **[О продукте](docs/product.md)**: проблема, исследование, функции, преимущества, скриншоты; [презентация](docs/presentation/alfa-navigator.pdf).
+- [Исследование](docs/research.md): JTBD, гипотезы и как они изменили продукт, что взяли и что отклонили после анализа конкурентов.
 - [Тестовые сценарии](docs/test-scenarios.md): данные для ввода, ожидаемые исходы, правила решения, автоматические проверки.
 - [Архитектура](docs/architecture.md) и [путь пользователя](docs/user-journey.md).
 - [Карта решений](docs/decision-map.md): что это, как работает и зачем.
