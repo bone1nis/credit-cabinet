@@ -1,9 +1,9 @@
 import { Button } from '@alfalab/core-components-button'
 import { Plate } from '@alfalab/core-components-plate'
 import { Typography } from '@alfalab/core-components-typography'
-import { Hint } from '@/shared/ui'
+import { CashflowChart, Hint } from '@/shared/ui'
 import { useApplicationCashflow } from '../../model/use-application-cashflow'
-import { day, money } from '../../model/format'
+import { balanceSeries, gapPoint, money } from '../../model/format'
 import './CashflowSummary.scss'
 
 const calm = { revenueDropPct: 0, expensesGrowthPct: 0, clientDelayDays: 0 }
@@ -26,8 +26,8 @@ export function CashflowSummary({ applicationId, statementFileId }: { applicatio
         <div className={pending ? 'cashflow-summary__body cashflow-summary__body_pending' : 'cashflow-summary__body'}>
           <Typography.Text view="primary-medium" tag="p">
             Минимальный остаток за {projection.monthly.length} мес.: <b className="nowrap">{money(projection.minimum_balance)}</b>
-            {' · '}Кассовый разрыв: <b>{projection.first_gap_date ? `с ${day(projection.first_gap_date)}` : 'не найден'}</b>
           </Typography.Text>
+          <CashflowChart points={balanceSeries(projection)} gap={gapPoint(projection)} label="Остаток на счёте с кредитом" />
           <Hint>С платежом по заявке {money(result.monthlyPayment)} в месяц. Сценарии — в карточке заявки после отправки.</Hint>
         </div>
       )}

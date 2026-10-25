@@ -4,8 +4,9 @@ import { Plate } from '@alfalab/core-components-plate'
 import { Slider } from '@alfalab/core-components-slider'
 import { Typography } from '@alfalab/core-components-typography'
 import { months, useAriaPatch } from '@/shared/lib'
-import { Caption, Card, Hint, SectionTitle, SubTitle } from '@/shared/ui'
-import { day, money } from '../../model/format'
+import { debtLoad, debtLoadLimit, type ApplicationForm } from '@/entities/application'
+import { CashflowChart, Caption, Card, Hint, LoadBar, SectionTitle, SubTitle } from '@/shared/ui'
+import { balanceSeries, day, gapPoint, money } from '../../model/format'
 import type { CashflowProjection, CashflowScenario } from '../../model/types'
 import { useApplicationCashflow } from '../../model/use-application-cashflow'
 import './CashflowScenarios.scss'
@@ -31,7 +32,7 @@ const gap = (p: CashflowProjection | null | undefined) =>
   !p ? '—' : p.first_gap_date ? `${money(p.cash_gap)} с ${day(p.first_gap_date)}` : 'не найден'
 
 /** «Что будет с деньгами бизнеса»: три регулятора и сравнение без кредита / с кредитом по условиям заявки или предложения банка. */
-export function CashflowScenarios({ applicationId }: { applicationId: string }) {
+export function CashflowScenarios({ applicationId, form }: { applicationId: string; form: ApplicationForm }) {
   const [scenario, setScenario] = useState<CashflowScenario>({ revenueDropPct: 0, expensesGrowthPct: 0, clientDelayDays: 0 })
   const { result, pending, error, retry } = useApplicationCashflow(applicationId, scenario)
   const patch = (value: Partial<CashflowScenario>) => setScenario((s) => ({ ...s, ...value }))
@@ -66,6 +67,9 @@ export function CashflowScenarios({ applicationId }: { applicationId: string }) 
       {result && !withLoan && <Hint>{result.withLoan.warnings[0] ?? 'Истории операций недостаточно для прогноза денежного потока.'}</Hint>}
       {result && withLoan && (
         <div className={pending ? 'cashflow-scenarios__result cashflow-scenarios__result_pending' : 'cashflow-scenarios__result'}>
+          <CashflowChart points={balanceSeries(withLoan)} baseline={balanceSeries(withoutLoan)} gap={gapPoint(withLoan)}
+            label="Остаток на счёте" legend={{ main: `С кредитом ${money(result.loanAmount)}`, baseline: 'Без кредита' }} />
+          <LoadBar label={`Нагрузка с платежом ${money(result.monthlyPayment)} в месяц`} value={debtLoad(result.monthlyPayment, form)} limit={debtLoadLimit} />
           <table className="cashflow-scenarios__compare">
             <caption className="sr-only">Сравнение без кредита и с кредитом</caption>
             <thead>

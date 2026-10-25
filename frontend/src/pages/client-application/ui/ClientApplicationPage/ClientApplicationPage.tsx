@@ -115,7 +115,7 @@ export function ClientApplicationPage() {
             {application.status === 'declined' && <DeclinedBlock application={application} />}
             {(showAnalysis || (application.status === 'approved' && application.navigator?.originalRequestStatus === 'passes_checks')) && <DecisionMap application={application} />}
             {/* Стресс-тест денежного потока рядом с картой решений: только клиенту, в решение банка не входит. */}
-            {(showAnalysis || application.status === 'approved') && <CashflowScenarios applicationId={application.id} />}
+            {(showAnalysis || application.status === 'approved') && <CashflowScenarios applicationId={application.id} form={form} />}
             {(showAnalysis || application.status === 'approved') && <ResultAssistant source={{ kind: 'application', id: application.id,
               version: application.version, revision: application.navigator?.revision, state: application.navigator?.state }} />}
             {!draft && (

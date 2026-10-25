@@ -30,7 +30,8 @@ test('после подстановки значений из выписки н�
   await page.goto(`/client/applications/${applicationId}/edit?step=3`)
   await page.getByTestId('file-input-autofill').setInputFiles({ name: 'statement.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4 synthetic') })
   await page.getByRole('button', { name: 'Применить выбранные' }).click()
-  await expect(page.getByText(/Минимальный остаток за \d+ мес\./)).toContainText('с 28.02.2027')
+  await expect(page.getByText(/Минимальный остаток за \d+ мес\./)).toBeVisible()
+  await expect(page.getByText(/Кассовый разрыв с 28\.02\.2027/)).toBeVisible()
   await expect(page.getByText(/Сценарии — в карточке заявки после отправки/)).toBeVisible()
   // Вход ML собирает backend: клиент передаёт только сценарий и только что загруженную выписку.
   expect(bodies[0]).toEqual({ revenueDropPct: 0, expensesGrowthPct: 0, clientDelayDays: 0, statementFileId: '82f4bb43-9ea3-4376-9005-b7daf7747625' })
