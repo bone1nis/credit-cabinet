@@ -1,0 +1,35 @@
+@use 'tokens' as *;
+
+.cashflow-chart { margin: 0; display: flex; flex-direction: column; gap: $space-xs; width: 100%; @include enter; }
+.cashflow-chart__plot { position: relative; height: 180px; padding-left: 72px; overflow: hidden; overflow: clip; overflow-clip-margin: 12px; }
+.cashflow-chart__svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.cashflow-chart__area { fill: var(--color-light-bg-info-muted); }
+.cashflow-chart__area_gap { fill: var(--color-light-graphic-negative); opacity: 0.35; }
+.cashflow-chart__zero { stroke: var(--cabinet-text-secondary); stroke-width: 1; stroke-dasharray: 4 4; vector-effect: non-scaling-stroke; }
+.cashflow-chart__line { fill: none; stroke: var(--color-light-text-primary); stroke-width: 2; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+.cashflow-chart__line_base { stroke: var(--cabinet-text-secondary); stroke-width: 1.5; stroke-dasharray: 6 4; }
+.cashflow-chart__y {
+  position: absolute; left: 0; width: 64px; text-align: right; font-size: 12px; line-height: 16px;
+  color: var(--cabinet-text-secondary); white-space: nowrap;
+}
+.cashflow-chart__y_top { top: -8px; }
+.cashflow-chart__y_bottom { bottom: -8px; }
+.cashflow-chart__y_zero { transform: translateY(-50%); }
+.cashflow-chart__gap {
+  position: absolute; top: 0; bottom: 0; width: 0; border-left: 2px solid var(--color-light-graphic-negative);
+}
+.cashflow-chart__gapLabel {
+  position: absolute; top: 0; left: 6px; white-space: nowrap; font-size: 12px; line-height: 16px; font-weight: 500;
+  color: var(--cabinet-status-text-red); background: var(--color-light-bg-primary); padding: 0 4px; border-radius: 4px;
+}
+.cashflow-chart__gapLabel_left { left: auto; right: 6px; }
+// На узком экране подпись не помещается в поле графика — дата и сумма разрыва остаются в легенде.
+.cashflow-chart__gapLabel { @include below($bp-mobile) { display: none; } }
+.cashflow-chart__x {
+  display: flex; justify-content: space-between; padding-left: 72px; font-size: 12px; line-height: 16px; color: var(--cabinet-text-secondary);
+}
+.cashflow-chart__legend { display: flex; flex-wrap: wrap; gap: $space-2xs $space-md; @include text($text-sm); }
+.cashflow-chart__key { display: inline-flex; align-items: center; gap: 6px; }
+.cashflow-chart__swatch { display: inline-block; width: 16px; height: 3px; border-radius: 2px; background: var(--color-light-text-primary); }
+.cashflow-chart__swatch_base { background: none; border-top: 2px dashed var(--cabinet-text-secondary); height: 0; }
+.cashflow-chart__swatch_gap { height: 10px; background: var(--color-light-graphic-negative); opacity: 0.6; }

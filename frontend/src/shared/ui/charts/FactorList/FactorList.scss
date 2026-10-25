@@ -1,0 +1,20 @@
+@use 'tokens' as *;
+
+.factor-list {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: $space-md $space-xl; width: 100%;
+  @include below($bp-mobile) { grid-template-columns: minmax(0, 1fr); }
+}
+.factor-list__column { display: flex; flex-direction: column; gap: $space-xs; min-width: 0; }
+.factor-list__title { @include text($text-md); font-weight: 700; }
+.factor-list__items { @include reset-list; display: flex; flex-direction: column; gap: $space-sm; }
+.factor-list__item {
+  display: grid; grid-template-columns: 24px minmax(0, 1fr); column-gap: $space-xs; row-gap: $space-2xs;
+  @include text($text-sm);
+}
+.factor-list__icon { width: 20px; height: 20px; margin-top: 0; }
+.factor-list__column_positive .factor-list__icon { color: var(--cabinet-graphic-positive); }
+.factor-list__column_negative .factor-list__icon { color: var(--color-light-graphic-negative); }
+.factor-list__bar { grid-column: 2; height: 4px; width: 48px; border-radius: 2px; }
+.factor-list__column_positive .factor-list__bar { background: var(--cabinet-graphic-positive); }
+.factor-list__column_negative .factor-list__bar { background: var(--color-light-graphic-negative); }
+.factor-list__empty { @include text($text-sm); color: var(--cabinet-text-secondary); }

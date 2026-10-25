@@ -46,3 +46,13 @@
   padding-top: $space-xl; margin-top: $space-xs; border-top: 1px solid var(--color-light-border-primary);
   @include below($bp-phone) { > button, > a { width: 100%; } }
 }
+
+// «Подробнее»: длинное пояснение свёрнуто под графиком или итогом.
+.u-more > summary {
+  display: inline-flex; align-items: center; gap: 6px; cursor: pointer; list-style: none;
+  font-weight: 500; color: var(--cabinet-text-link);
+  &::-webkit-details-marker { display: none; }
+  &::after { content: '▾'; @include transition(transform); }
+}
+.u-more[open] > summary { margin-bottom: $space-xs; &::after { transform: rotate(180deg); } }
+.u-more[open] > :not(summary) { @include enter; }
