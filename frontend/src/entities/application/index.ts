@@ -28,7 +28,7 @@ export {
 } from './model/calc'
 export { COMMENT_MIN, splitServerFields, validateDecision, validateStep } from './model/validation'
 export type { FieldErrors } from './model/validation'
-export { stepProgress } from './model/progress'
+export { formCompleteness, stepProgress } from './model/progress'
 export type { StepProgress } from './model/progress'
 export { decidedBySystem, decisionNoteTitle } from './model/decision-source'
 export { blankForm, createDraft, isDraft, isInProgress, isSystemStage, needsClientAction } from './model/transitions'

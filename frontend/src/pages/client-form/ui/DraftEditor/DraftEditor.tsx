@@ -6,6 +6,7 @@ import { Typography } from '@alfalab/core-components-typography'
 import { ChevronLeftMIcon } from '@alfalab/icons-glyph/ChevronLeftMIcon'
 import {
   applicationCommands,
+  formCompleteness,
   formSteps,
   products,
   requestedPayment,
@@ -18,6 +19,8 @@ import {
   type DocumentKey,
   type DraftPayload,
 } from '@/entities/application'
+import { useDemoRun } from '@/entities/demo'
+import { lookupCompany } from '@/features/company-lookup'
 import { ApiError } from '@/shared/api'
 import { rub, sharePercent, time, useAriaPatch, useErrorDescriptions, useOperation } from '@/shared/lib'
 import { Card, Columns, FieldError, Hint, Page, PageHead, useLinkProps, useToast } from '@/shared/ui'
@@ -26,8 +29,10 @@ import { DocumentsStep } from '../steps/DocumentsStep'
 import { FinanceStep } from '../steps/FinanceStep'
 import { ParametersStep } from '../steps/ParametersStep'
 import { ReviewStep } from '../steps/ReviewStep'
+import { FormTools } from '../FormTools'
 import { PrecheckBlock } from '../PrecheckBlock'
 import { SummaryAside } from '../SummaryAside'
+import { demoFill, pickDemoCompany } from '../../model/demo-fill'
 import { resolveFormStep } from '../../model/form-step'
 import { useShownQuote } from '../../model/shown-quote'
 import { useWhatIf, type WhatIfState } from '../../model/use-what-if'
@@ -81,6 +86,10 @@ export function DraftEditor({ initial }: { initial: Application }) {
     draft.form.amount && draft.form.term ? requestedPayment(draft.form, product.id, product.rate) : null)
   const dirty = contentOf(draft) !== savedPayload
   const progress = formSteps.map((_, i) => stepProgress(i + 1, draft.product, draft.form, draft.documents))
+  const completeness = formCompleteness(draft.product, draft.form, draft.documents)
+  const demoRun = useDemoRun()
+  const demoCompany = pickDemoCompany(draft.product, demoRun?.companyInn)
+  const [demoPending, setDemoPending] = useState(false)
 
   // Старые ссылки восстанавливают сохранённый шаг; URL не открывает ещё не пройденные шаги.
   useEffect(() => {
@@ -267,6 +276,32 @@ export function DraftEditor({ initial }: { initial: Application }) {
     setAttempted(false)
   }
 
+  // Демо: синтетика компании только в поля текущего шага; на шаге «Компания» данные реестра подтягиваются как по кнопке «Найти».
+  const fillDemo = async () => {
+    const patch = demoFill(step, demoCompany)
+    if (!patch) return
+    update(patch, ...Object.keys(patch))
+    if (step !== 2 || !patch.inn) return
+    setDemoPending(true)
+    try {
+      const company = await lookupCompany(patch.inn).catch(() => null)
+      if (company) update({ company }, 'company')
+    } finally {
+      setDemoPending(false)
+    }
+  }
+
+  // Переход к первому пустому полю: открываем его шаг и показываем требования шага, фокус — на первое поле с ошибкой.
+  const jumpToEmpty = () => {
+    const first = completeness.first
+    if (!first || first.step > draft.maxStep) return
+    goStep(first.step)
+    setErrors(validateStep(first.step, draft.product, draft.form, draft.documents))
+    setErrorStep(first.step)
+    setAttempted(true)
+    setFocusTick((t) => t + 1)
+  }
+
   const activeErrors = errorStep === step ? errors : {}
   const stepProps = { applicationId: persisted ? initial.id : undefined, product, form: draft.form, documents: draft.documents, errors: activeErrors, update, setDocument }
   const errorCount = Object.keys(activeErrors).filter((k) => k !== 'formStep' && k !== 'form').length
@@ -304,6 +339,13 @@ export function DraftEditor({ initial }: { initial: Application }) {
         }
       />
 
+      <FormTools
+        filled={completeness.filled}
+        total={completeness.total}
+        canJump={!!completeness.first && completeness.first.step <= draft.maxStep}
+        onJump={jumpToEmpty}
+        demo={step <= 3 ? { company: demoCompany.name, pending: demoPending, onFill: () => void fillDemo() } : null}
+      />
       <nav aria-label="Шаги заявки" className="client-form__steps" ref={stepsRef}>
         <p className="client-form__stepCaption" aria-live="polite">
           <span key={draft.step}>Шаг {draft.step} из {formSteps.length} · {formSteps[draft.step - 1]}</span>

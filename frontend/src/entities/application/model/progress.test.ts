@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import { setCatalog } from './catalog'
-import { stepProgress } from './progress'
+import { formCompleteness, stepProgress } from './progress'
 import { blankForm } from './transitions'
 import type { ApplicationForm, Attachment } from './types'
 
@@ -48,5 +48,18 @@ describe('заполненность шагов', () => {
 
   it('префикс телефона от маски не считается введённым', () => {
     expect(stepProgress(2, 'equipment', form({ phone: '+7' }), {})).toBe('empty')
+  })
+
+  it('полнота анкеты: пустая — ничего не заполнено, первым идёт сумма', () => {
+    const r = formCompleteness('equipment', blankForm(), {})
+    expect(r.filled).toBe(0)
+    expect(r.total).toBe(16)
+    expect(r.first).toEqual({ step: 1, key: 'amount' })
+  })
+
+  it('полнота анкеты: после параметров первым пустым становится ИНН, документы считаются', () => {
+    const params = form({ amount: 1_000_000, term: 12, purpose: 'Новая цель', what: 'Печь для пекарни' })
+    expect(formCompleteness('equipment', params, {})).toMatchObject({ filled: 4, first: { step: 2, key: 'inn' } })
+    expect(formCompleteness('equipment', params, { statement: file }).filled).toBe(5)
   })
 })

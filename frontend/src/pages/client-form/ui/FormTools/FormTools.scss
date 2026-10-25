@@ -1,0 +1,12 @@
+@use 'tokens' as *;
+
+.form-tools {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: $space-xs $space-xl;
+  margin-bottom: $space-sm;
+}
+.form-tools__progress { display: flex; flex-wrap: wrap; align-items: center; gap: $space-xs $space-sm; min-width: 0; }
+.form-tools__label { @include text($text-sm); }
+.form-tools__bar { position: relative; width: 120px; height: 6px; border-radius: 3px; background: var(--color-light-bg-tertiary); overflow: hidden; }
+.form-tools__fill { position: absolute; inset: 0 auto 0 0; background: var(--cabinet-graphic-positive); @include transition(width, $duration: $motion-slow); }
+.form-tools__demo { display: flex; flex-wrap: wrap; align-items: center; gap: $space-xs; }
+.form-tools__hint { @include text($text-sm); color: var(--cabinet-text-secondary); }
