@@ -34,6 +34,8 @@ export { blankForm, createDraft, isDraft, isInProgress, isSystemStage, needsClie
 export { notSuitableReasons } from './model/candidate-format'
 export { DecisionMap } from './ui/DecisionMap'
 export { StageTimeline } from './ui/StageTimeline'
+export { NowNextBlock } from './ui/NowNextBlock'
+export { nowNext } from './model/now-next'
 export { applicationCommands, useApplication, useApplications } from './model/store'
 export type {
   Application,

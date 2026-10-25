@@ -4,7 +4,7 @@ import { useNavigate, useParams } from 'react-router'
 import { Button } from '@alfalab/core-components-button'
 import { Plate } from '@alfalab/core-components-plate'
 import { ChevronLeftMIcon } from '@alfalab/icons-glyph/ChevronLeftMIcon'
-import { DecisionMap, StageTimeline, HistoryList, StatusBadge, isDraft, isInProgress, isSystemStage, products, useApplication } from '@/entities/application'
+import { DecisionMap, NowNextBlock, StageTimeline, HistoryList, StatusBadge, isDraft, isInProgress, isSystemStage, products, useApplication } from '@/entities/application'
 import { dateTime, months, rub } from '@/shared/lib'
 import { Card, Columns, DefList, Money, Page, PageHead, SectionTitle, useLinkProps } from '@/shared/ui'
 import { AttachmentList } from '@/features/document-upload'
@@ -103,6 +103,7 @@ export function ClientApplicationPage() {
                 Заявка ещё не отправлена в банк.
               </Plate>
             )}
+            {!draft && <NowNextBlock application={application} />}
             {isSystemStage(application) && <ProcessingBlock application={application} />}
             {application.status === 'manual_review' && <ReviewBlock application={application} />}
             {application.status === 'need_docs' && <NeedDocsBlock application={application} />}
