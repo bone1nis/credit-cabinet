@@ -19,6 +19,7 @@ export type { Product } from './model/catalog'
 export {
   amountToRevenue,
   annuityPayment,
+  annuitySchedule,
   companyAge,
   debtLoad,
   monthlyNetFlow,

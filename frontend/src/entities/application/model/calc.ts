@@ -1,6 +1,6 @@
 import { products } from './catalog'
 import { plural } from '@/shared/lib'
-import type { Application, ApplicationForm, ProductId } from './types'
+import type { Application, ApplicationForm, ProductId, ScheduleRow } from './types'
 
 /** Аннуитетный платёж. rate — годовая ставка (0.19). */
 export function annuityPayment(amount: number, termMonths: number, rate: number) {
@@ -8,6 +8,26 @@ export function annuityPayment(amount: number, termMonths: number, rate: number)
   if (rate === 0) return amount / termMonths
   const r = rate / 12
   return (amount * r) / (1 - Math.pow(1 + r, -termMonths))
+}
+
+/**
+ * Аннуитетный график, как LoanSchedule.Build в backend: суммы до копеек, последний платёж закрывает остаток.
+ * Считаем в копейках целыми числами, чтобы не накапливать ошибку дробей.
+ */
+export function annuitySchedule(amount: number, termMonths: number, rate: number) {
+  const rows: ScheduleRow[] = []
+  if (!(amount > 0 && termMonths > 0)) return { rows, payment: 0, total: 0, overpayment: 0 }
+  const r = rate / 12
+  const regular = Math.round(annuityPayment(amount, termMonths, rate) * 100)
+  let balance = Math.round(amount * 100)
+  for (let n = 1; n <= termMonths; n++) {
+    const interest = Math.round(balance * r)
+    const principal = n === termMonths ? balance : Math.min(balance, regular - interest)
+    balance -= principal
+    rows.push({ number: n, payment: (principal + interest) / 100, principal: principal / 100, interest: interest / 100, balance: balance / 100 })
+  }
+  const total = rows.reduce((sum, row) => sum + Math.round(row.payment * 100), 0) / 100
+  return { rows, payment: regular / 100, total, overpayment: Math.round((total - amount) * 100) / 100 }
 }
 
 /** Чистый денежный поток в месяц: (выручка − расходы) / 12. */

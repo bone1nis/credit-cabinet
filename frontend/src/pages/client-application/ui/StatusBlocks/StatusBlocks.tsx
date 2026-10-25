@@ -6,6 +6,7 @@ import { Plate } from '@alfalab/core-components-plate'
 import { Typography } from '@alfalab/core-components-typography'
 import {
   annuityPayment,
+  annuitySchedule,
   applicationRate,
   RateBreakdown,
   applicationCommands,
@@ -25,7 +26,7 @@ import { DocumentSlot } from '@/features/document-upload'
 import { OfferResponse } from '@/features/offer-response'
 import { dateLong, dateTime, months, percent, rub, sharePercent, useOperation } from '@/shared/lib'
 import { offerChanges } from '../../model/offer-changes'
-import { Caption, Card, DefList, Eyebrow, FieldError, LoadBar, Money, Note, SectionTitle, SubTitle, useLinkProps, useToast } from '@/shared/ui'
+import { Caption, Card, DefList, Eyebrow, FieldError, LoadBar, Money, Note, PaymentScheduleChart, SectionTitle, SubTitle, useLinkProps, useToast } from '@/shared/ui'
 import { RiskSummary } from '../RiskSummary'
 import './StatusBlocks.scss'
 
@@ -139,6 +140,7 @@ export function OfferBlock({ application, onAccepted }: { application: Applicati
   const offerRate = applicationRate(application)
   const requestedPay = requestedPayment(form, application.product, requestedRate)
   const offerPay = annuityPayment(offer.amount, offer.term, offerRate)
+  const schedule = annuitySchedule(offer.amount, offer.term, offerRate)
   const requestedLoad = debtLoad(requestedPay, form)
   const offerLoad = debtLoad(offerPay, form)
   const diffPay = Math.round(requestedPay) - Math.round(offerPay)
@@ -183,6 +185,16 @@ export function OfferBlock({ application, onAccepted }: { application: Applicati
       {offer.rate != null && (
         <RateBreakdown rate={offer.rate} baseRate={product.rate} adjustments={offer.rateBasis} />
       )}
+
+      <section className="stack stack--sm" aria-label="График платежей по предложению">
+        <SubTitle>График платежей</SubTitle>
+        <DefList variant="rows" items={[
+          { label: 'Платёж в месяц', value: <Money>≈ {rub(schedule.payment)}</Money> },
+          { label: 'Переплата', value: <Money>{rub(schedule.overpayment)}</Money> },
+          { label: 'Всего выплатить', value: <Money>{rub(schedule.total)}</Money> },
+        ]} />
+        <PaymentScheduleChart rows={schedule.rows} />
+      </section>
 
       {!approved && offer.reason && (
         <div className="stack stack--sm">
