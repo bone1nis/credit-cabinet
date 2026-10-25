@@ -25,7 +25,8 @@ import { DocumentSlot } from '@/features/document-upload'
 import { OfferResponse } from '@/features/offer-response'
 import { dateLong, dateTime, months, percent, rub, sharePercent, useOperation } from '@/shared/lib'
 import { offerChanges } from '../../model/offer-changes'
-import { Caption, Card, DefList, Eyebrow, FieldError, Money, Note, SectionTitle, SubTitle, useLinkProps, useToast } from '@/shared/ui'
+import { Caption, Card, DefList, Eyebrow, FieldError, LoadBar, Money, Note, SectionTitle, SubTitle, useLinkProps, useToast } from '@/shared/ui'
+import { RiskSummary } from '../RiskSummary'
 import './StatusBlocks.scss'
 
 function Block({ eyebrow, title, children }: { eyebrow: string; title: string; children: ReactNode }) {
@@ -70,6 +71,7 @@ export function ReviewBlock({ application }: { application: Application }) {
       <Typography.Text view="primary-medium" tag="p">
         {text}
       </Typography.Text>
+      <RiskSummary scoring={application.scoring} />
     </Block>
   )
 }
@@ -183,16 +185,27 @@ export function OfferBlock({ application, onAccepted }: { application: Applicati
       )}
 
       {!approved && offer.reason && (
-        <div>
-          <SubTitle>Почему так</SubTitle>
-          <Typography.Text view="primary-medium" tag="p" className="mt8">
-            <b>{offerReasons[offer.reason]}.</b>{' '}
-            {offer.reason === 'history'
-              ? 'У компании пока немного погашенных кредитов, поэтому банк начинает с меньшей суммы.'
-              : `Платежи по запрошенной сумме вместе с действующим кредитом заняли бы ${percent(requestedLoad)} денег, которые остаются у компании после расходов. По предложенным условиям — ${percent(offerLoad)}. Банк ориентируется на нагрузку до ${sharePercent(debtLoadLimit)}.`}
-          </Typography.Text>
+        <div className="stack stack--sm">
+          <SubTitle>Почему так: {offerReasons[offer.reason].toLowerCase()}</SubTitle>
+          {offer.reason === 'history' ? (
+            <Typography.Text view="primary-medium" tag="p">
+              У компании пока немного погашенных кредитов, поэтому банк начинает с меньшей суммы.
+            </Typography.Text>
+          ) : (
+            <>
+              <LoadBar label="По вашему запросу" value={requestedLoad} limit={debtLoadLimit} />
+              <LoadBar label="По предложению банка" value={offerLoad} limit={debtLoadLimit} />
+              <details className="u-more">
+                <summary>Подробнее</summary>
+                <Typography.Text view="primary-medium" tag="p">
+                  {`Нагрузка — доля денег, остающихся у компании после расходов, которую займут платежи по новому и действующим кредитам. По запросу — ${percent(requestedLoad)}, по предложению — ${percent(offerLoad)}. Банк ориентируется на нагрузку до ${sharePercent(debtLoadLimit)}.`}
+                </Typography.Text>
+              </details>
+            </>
+          )}
         </div>
       )}
+      <RiskSummary scoring={application.scoring} />
 
       <Note title={decisionNoteTitle(application)}>
         <Typography.Text view="primary-medium" tag="p">«{offer.comment}»</Typography.Text>
@@ -313,6 +326,7 @@ export function DeclinedBlock({ application }: { application: Application }) {
           </Note>
         </>
       )}
+      <RiskSummary scoring={application.scoring} />
       <Note title={sizeCanHelp ? 'Что можно улучшить' : 'Что дальше'}>
         <Typography.Text view="primary-medium" tag="p">
           {sizeCanHelp

@@ -25,6 +25,7 @@ import { dateTime, months, percent, rub, sharePercent, useMediaQuery } from '@/s
 import { Card, Columns, Eyebrow, Money, Page, PageHead, SectionTitle, useLinkProps } from '@/shared/ui'
 import { ApplicationDetails } from '../ApplicationDetails'
 import { ChecksCard } from '../ChecksCard'
+import { RiskCard } from '../RiskCard'
 import { StatusAside } from '../StatusAside'
 import './BankApplicationPage.scss'
 
@@ -129,6 +130,7 @@ export function BankApplicationPage() {
       <Columns
         main={
           <>
+            <RiskCard application={application} />
             <Card aria-label="Этапы рассмотрения">
               <SectionTitle>Этапы рассмотрения</SectionTitle>
               <StageTimeline application={application} audience="bank" layout="row" />

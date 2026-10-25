@@ -7,6 +7,8 @@ export {
   formSteps,
   offerReasons,
   riskLabel,
+  riskTone,
+  riskZones,
   stageEventTitle,
   productOrder,
   products,

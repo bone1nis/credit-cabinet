@@ -144,6 +144,19 @@ export const riskLabel: Record<'low' | 'medium' | 'high', string> = {
   high: 'Высокий риск',
 }
 
+/**
+ * Границы зон шкалы риска по оценке 0–100 — те же, что в правилах решения backend
+ * (DecisionRules.HighScoreMin = 75, LowScoreBelow = 50; docs/decision-rules.md, раздел 4) и в StubScoringClient.
+ * Только для рисования шкалы: категорию показываем по riskLevel из ответа сервера.
+ */
+export const riskZones = { lowRiskMin: 75, mediumRiskMin: 50 } as const
+
+export const riskTone: Record<'low' | 'medium' | 'high', 'positive' | 'attention' | 'negative'> = {
+  low: 'positive',
+  medium: 'attention',
+  high: 'negative',
+}
+
 export const offerReasons: Record<OfferReason, string> = {
   revenue: 'Сумма велика относительно выручки',
   dti: 'Высокая долговая нагрузка',

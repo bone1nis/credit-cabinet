@@ -1,0 +1,6 @@
+@use 'tokens' as *;
+
+.risk-card__body {
+  display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: $space-xl; align-items: center;
+  @include below($bp-mobile) { grid-template-columns: minmax(0, 1fr); justify-items: center; }
+}

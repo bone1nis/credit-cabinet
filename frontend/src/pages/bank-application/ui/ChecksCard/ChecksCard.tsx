@@ -1,6 +1,5 @@
 import { CheckmarkCircleMIcon } from '@alfalab/icons-glyph/CheckmarkCircleMIcon'
 import { ExclamationCircleMIcon } from '@alfalab/icons-glyph/ExclamationCircleMIcon'
-import { Status } from '@alfalab/core-components-status'
 import { Typography } from '@alfalab/core-components-typography'
 import {
   debtLoadLimit,
@@ -12,7 +11,7 @@ import {
   riskLabel,
   type Application,
 } from '@/entities/application'
-import { Caption, Card, Note, SectionTitle } from '@/shared/ui'
+import { Card, SectionTitle } from '@/shared/ui'
 import { percent, rub, sharePercent } from '@/shared/lib'
 import './ChecksCard.scss'
 
@@ -119,7 +118,7 @@ function buildChecks(a: Application): Check[] {
       ? {
           title: 'Оценка риска',
           // Цифры оценки уже в показателях и в блоке «Оценка риска» — здесь только итог проверки.
-          detail: `${riskLabel[scoring.riskLevel]}; разбор факторов — в блоке «Оценка риска» ниже`,
+          detail: `${riskLabel[scoring.riskLevel]}; разбор факторов — в блоке «Оценка риска»`,
           result: a.status === 'manual_review' ? 'Ручная проверка' : 'Рассчитана',
           tone: a.status === 'manual_review' ? 'warn' : 'ok',
         }
@@ -134,85 +133,24 @@ function buildChecks(a: Application): Check[] {
 
 export function ChecksCard({ application }: { application: Application }) {
   const checks = buildChecks(application)
-  const scoring = application.scoring
-  const plus = scoring?.factors.filter((f) => f.impact === 'positive') ?? []
-  const minus = scoring?.factors.filter((f) => f.impact === 'negative') ?? []
-  const trace = application.decisionTrace ?? []
 
   return (
-    <>
-      <Card aria-label="Результаты проверок">
-        <SectionTitle>Результаты проверок</SectionTitle>
-        <ul className="bank-application__checks">
-          {checks.map((c) => (
-            <li key={c.title}>
-              {c.tone === 'ok' && <CheckmarkCircleMIcon aria-hidden className="bank-application__checksOk" />}
-              {c.tone === 'warn' && <ExclamationCircleMIcon aria-hidden className="bank-application__checksWarn" />}
-              {c.tone === 'none' && <span className="bank-application__checksNone" aria-hidden />}
-              <div className="bank-application__checksBody">
-                <Typography.Text view="primary-medium" weight="medium" tag="div">{c.title}</Typography.Text>
-                <Typography.Text view="primary-small" color="secondary">{c.detail}</Typography.Text>
-              </div>
-              <Typography.Text view="primary-small" weight="medium" className="bank-application__checksResult">{c.result}</Typography.Text>
-            </li>
-          ))}
-        </ul>
-      </Card>
-
-      <Card aria-label="Оценка риска">
-        <div className="row-between">
-          <SectionTitle>Оценка риска</SectionTitle>
-          {scoring ? (
-            <Status view="muted-alt" color="grey" uppercase={false} className="cabinet-status-grey">{riskLabel[scoring.riskLevel]}</Status>
-          ) : (
-            <Status view="muted-alt" color="grey" uppercase={false} className="cabinet-status-grey">Не рассчитана</Status>
-          )}
-        </div>
-        {scoring ? (
-          <>
-            <div className="bank-application__score">
-              <b>{scoring.score}</b>
-              <span>из 100 · условная вероятность дефолта {percent(scoring.probabilityOfDefault)}</span>
+    <Card aria-label="Результаты проверок">
+      <SectionTitle>Результаты проверок</SectionTitle>
+      <ul className="bank-application__checks">
+        {checks.map((c) => (
+          <li key={c.title}>
+            {c.tone === 'ok' && <CheckmarkCircleMIcon aria-hidden className="bank-application__checksOk" />}
+            {c.tone === 'warn' && <ExclamationCircleMIcon aria-hidden className="bank-application__checksWarn" />}
+            {c.tone === 'none' && <span className="bank-application__checksNone" aria-hidden />}
+            <div className="bank-application__checksBody">
+              <Typography.Text view="primary-medium" weight="medium" tag="div">{c.title}</Typography.Text>
+              <Typography.Text view="primary-small" color="secondary">{c.detail}</Typography.Text>
             </div>
-            <div className="bank-application__factors">
-              <div>
-                <Typography.Text view="primary-medium" weight="bold" tag="div">Повышают оценку</Typography.Text>
-                <ul>
-                  {plus.length === 0 && <li className="muted">нет</li>}
-                  {plus.map((f) => (
-                    <li key={f.text}><span className={`bank-application__sign bank-application__plus`} aria-hidden>+</span><span>{f.text}</span></li>
-                  ))}
-                </ul>
-              </div>
-              <div>
-                <Typography.Text view="primary-medium" weight="bold" tag="div">Снижают оценку</Typography.Text>
-                <ul>
-                  {minus.length === 0 && <li className="muted">нет</li>}
-                  {minus.map((f) => (
-                    <li key={f.text}><span className={`bank-application__sign bank-application__minus`} aria-hidden>−</span><span>{f.text}</span></li>
-                  ))}
-                </ul>
-              </div>
-            </div>
-            {trace.length > 0 && (
-              <Note title="Правила решения: что сработало">
-                <ul className="ul">
-                  {trace.map((t) => (
-                    <li key={t}>{t}</li>
-                  ))}
-                </ul>
-              </Note>
-            )}
-            <Caption>Оценка рассчитывается автоматически, решение принимают правила банка — это разные шаги. Пороги зон настраиваются.</Caption>
-          </>
-        ) : (
-          <Note title="Оценка риска">
-            <Typography.Text view="primary-medium" tag="p">
-              Оценка риска не рассчитана: специалист принимает решение по данным анкеты и проверкам выше.
-            </Typography.Text>
-          </Note>
-        )}
-      </Card>
-    </>
+            <Typography.Text view="primary-small" weight="medium" className="bank-application__checksResult">{c.result}</Typography.Text>
+          </li>
+        ))}
+      </ul>
+    </Card>
   )
 }

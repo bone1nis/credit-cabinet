@@ -13,16 +13,3 @@
   width: 24px; height: 24px; flex-shrink: 0; position: relative;
   &::after { content: ''; position: absolute; left: 6px; top: 11px; width: 12px; height: 2px; border-radius: 1px; background: var(--cabinet-graphic-action); }
 }
-.bank-application__score {
-  display: flex; flex-wrap: wrap; align-items: baseline; gap: $space-2xs $space-md;
-  b { @include text($text-xl); }
-}
-.bank-application__factors {
-  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: $space-md;
-  @include below($bp-mobile) { grid-template-columns: minmax(0, 1fr); }
-  ul { margin: $space-xs 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: $space-xs; }
-  li { display: flex; gap: $space-xs; @include text($text-sm); }
-}
-.bank-application__sign { font-weight: 700; width: 12px; flex-shrink: 0; }
-.bank-application__plus { color: var(--cabinet-graphic-positive); }
-.bank-application__minus { color: var(--cabinet-text-negative); }
