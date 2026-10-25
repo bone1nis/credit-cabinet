@@ -172,7 +172,7 @@ export function ChecksCard({ application }: { application: Application }) {
           <>
             <div className="bank-application__score">
               <b>{scoring.score}</b>
-              <span>из 100 · вероятность дефолта {percent(scoring.probabilityOfDefault)}</span>
+              <span>из 100 · условная вероятность дефолта {percent(scoring.probabilityOfDefault)}</span>
             </div>
             <div className="bank-application__factors">
               <div>
@@ -203,10 +203,10 @@ export function ChecksCard({ application }: { application: Application }) {
                 </ul>
               </Note>
             )}
-            <Caption>Оценку выставляет скоринг, решение принимают правила банка — это разные шаги. Пороги зон настраиваются.</Caption>
+            <Caption>Оценка рассчитана по демонстрационной формуле, решение принимают правила банка — это разные шаги. Пороги зон настраиваются.</Caption>
           </>
         ) : (
-          <Note title="Скоринг">
+          <Note title="Оценка риска">
             <Typography.Text view="primary-medium" tag="p">
               Оценка риска не рассчитана: специалист принимает решение по данным анкеты и проверкам выше.
             </Typography.Text>
