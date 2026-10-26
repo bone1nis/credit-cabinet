@@ -1,0 +1,15 @@
+@use 'tokens' as *;
+
+// Договор в окне — на сером фоне, как лист в просмотрщике документов; прокручивается отдельно от кнопок.
+.signing-dialog__paper {
+  max-height: min(60vh, 640px); overflow: auto; padding: $space-md; border-radius: $radius-sm;
+  background: var(--color-light-base-bg-secondary);
+  @include below($bp-mobile) { padding: $space-2xs; }
+}
+
+.signing-dialog__sms {
+  display: flex; flex-direction: column; gap: $space-2xs; padding: $space-sm $space-md; border-radius: $radius-md;
+  background: var(--color-light-base-bg-secondary); box-shadow: 0 4px 16px rgba(11, 31, 53, 0.12);
+  @include text($text-sm); @include enter;
+}
+.signing-dialog__smsHead { display: flex; justify-content: space-between; color: var(--cabinet-text-secondary); b { color: var(--color-light-text-primary); } }

@@ -1,0 +1,13 @@
+@use 'tokens' as *;
+
+.signed-contract { display: flex; flex-direction: column; gap: $space-sm; }
+.signed-contract__row {
+  display: flex; flex-wrap: wrap; align-items: center; gap: $space-sm $space-md; padding: $space-sm $space-md;
+  border-radius: $radius-sm; background: var(--color-light-base-bg-secondary);
+}
+.signed-contract__icon {
+  width: 40px; height: 40px; border-radius: $radius-round; background: var(--color-light-base-bg-primary);
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+.signed-contract__body { flex: 1 1 240px; min-width: 0; }
+.signed-contract__actions { display: flex; gap: $space-2xs; }

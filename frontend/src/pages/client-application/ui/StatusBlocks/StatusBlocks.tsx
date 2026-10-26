@@ -1,7 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router'
 import { Button } from '@alfalab/core-components-button'
-import { Modal } from '@alfalab/core-components-modal'
 import { Plate } from '@alfalab/core-components-plate'
 import { Typography } from '@alfalab/core-components-typography'
 import {
@@ -23,6 +22,7 @@ import {
   type DocumentKey,
 } from '@/entities/application'
 import { DocumentSlot } from '@/features/document-upload'
+import { SignedContract, SigningDialog } from '@/features/loan-contract'
 import { OfferResponse } from '@/features/offer-response'
 import { dateLong, dateTime, months, percent, rub, sharePercent, useOperation } from '@/shared/lib'
 import { offerChanges } from '../../model/offer-changes'
@@ -248,36 +248,25 @@ export function SigningBlock({ application }: { application: Application }) {
       return next
     }, { replace: true })
   }, [params, setParams])
-  const sign = useOperation(async (operationId) => {
-    await applicationCommands.sign(application.id, { expectedVersion: application.version, operationId })
-    setOpen(false)
-  })
+  const toast = useToast()
   const offer = application.offer
   return (
     <>
       <Block eyebrow="Нужно ваше действие" title="Подписание договора">
         <Typography.Text view="primary-medium" tag="p">
-          {offer ? `Вы приняли предложение на ${rub(offer.amount)} на ${months(offer.term)}. ` : ''}Подтвердите подписание, чтобы получить кредит.
+          {offer ? `Вы приняли предложение на ${rub(offer.amount)} на ${months(offer.term)}. ` : ''}Прочитайте договор с графиком платежей и подпишите его кодом из SMS.
         </Typography.Text>
         <div><Button view="accent" size={56} onClick={() => setOpen(true)}>Подписать договор</Button></div>
       </Block>
-      <Modal open={open} onClose={() => !sign.pending && setOpen(false)} size={500}>
-        <Modal.Header hasCloser title="Подписать договор?" />
-        <Modal.Content>
-          <div className="stack">
-            {offer && <DefList variant="rows" items={[
-              { label: 'Сумма кредита', value: <Money>{rub(offer.amount)}</Money> },
-              { label: 'Срок', value: months(offer.term) },
-            ]} />}
-            <Typography.Text view="primary-medium">После подтверждения заявка перейдёт в статус «Выдано».</Typography.Text>
-            <FieldError>{sign.error ?? undefined}</FieldError>
-          </div>
-        </Modal.Content>
-        <Modal.Footer className="cabinet-dialog-actions">
-          <Button view="secondary" size={56} disabled={sign.pending} onClick={() => setOpen(false)}>Отмена</Button>
-          <Button view="accent" size={56} loading={sign.pending} onClick={() => void sign.run()}>Подписать и получить кредит</Button>
-        </Modal.Footer>
-      </Modal>
+      <SigningDialog
+        application={application}
+        open={open}
+        onClose={() => setOpen(false)}
+        onSigned={() => {
+          setOpen(false)
+          toast.show('Договор подписан. Деньги поступят на расчётный счёт')
+        }}
+      />
     </>
   )
 }
@@ -290,6 +279,7 @@ export function IssuedBlock({ application }: { application: Application }) {
       <Typography.Text view="primary-medium" tag="p">
         {offer ? `${rub(offer.amount)} на ${months(offer.term)} — по принятым вами условиям. ` : ''}Договор подписан, выдача отмечена в истории заявки.
       </Typography.Text>
+      <SignedContract application={application} />
       <div><Button view="primary" size={56} {...link('/client')}>Все заявки</Button></div>
     </Block>
   )
