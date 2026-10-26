@@ -74,7 +74,7 @@ $gutter-mobile: $space-md;
       background: var(--color-light-base-bg-primary); box-shadow: 0 0 0 3px var(--cabinet-accent-bg) inset, 0 1px 3px rgba(11, 31, 53, 0.2); }
     &::before { left: -7px; }
     &::after { right: -7px; } } }
-.landing__rangeScale { display: flex; justify-content: space-between; margin: 0 -7px; font-weight: 400; font-size: 12px; line-height: 16px; color: var(--color-light-text-tertiary); }
+.landing__rangeScale { display: flex; justify-content: space-between; margin: 0 -7px; font-weight: 400; font-size: 12px; line-height: 16px; color: var(--color-light-text-secondary); }
 
 .landing__scenarios { @include reset-list; display: grid; grid-template-columns: repeat(6, 1fr); gap: $space-md;
   > li { grid-column: span 2; &:nth-child(n + 4) { grid-column: span 3; } }
