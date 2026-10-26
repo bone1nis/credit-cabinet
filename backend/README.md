@@ -22,7 +22,7 @@ docker compose up --build
 ```bash
 cd backend
 dotnet run --project src/CreditCabinet.Api     # http://localhost:8080, база — SQLite в data/credit-cabinet.db
-dotnet test                                    # 458 тестов на 24.10.2026
+dotnet test                                    # 490 тестов на 26.10.2026
 ```
 
 Локально используется SQLite (ничего поднимать не нужно), в `docker-compose` — PostgreSQL (`Database:Provider`).

@@ -49,8 +49,8 @@ pnpm preview                    # обычно http://localhost:4173
 | `pnpm preview` | просмотр сборки |
 | `pnpm lint` | ESLint |
 | `pnpm typecheck` | `tsc -b` |
-| `pnpm test` | Vitest: состояние интерфейса, валидация и серверные условия |
-| `pnpm test:e2e` | Playwright: сам поднимает и останавливает свой Vite на порту 5189 (нужен `pnpm exec playwright install chromium`) |
+| `pnpm test` | Vitest (105 тестов в 23 файлах): состояние интерфейса, валидация и серверные условия |
+| `pnpm test:e2e` | Playwright (180 тестов в 26 файлах): сам поднимает и останавливает свой Vite на порту 5189 (strictPort; нужен `pnpm exec playwright install chromium`). Параллельные прогоны делят `test-results` — запускайте по одному или с `--output=<папка>` |
 
 ## Демо-сценарий
 
@@ -76,11 +76,12 @@ pnpm preview                    # обычно http://localhost:4173
 ```
 src/
   app/        запуск, провайдеры (router, toast), маршруты, глобальные стили
-  pages/      client-applications, client-product, client-form, client-application,
+  pages/      landing, demo, client-applications, client-product, client-form, client-application,
               bank-queue, bank-application
-  widgets/    app-shell — шапка роли и демонстрационная панель
+  widgets/    app-shell, site-header, demo-guide, demo-drawer — шапка роли, демо-панель, гид сценария
   features/   document-upload, company-lookup, offer-response, bank-decision, cashflow-crash-test, loan-contract, result-assistant, demo-scenarios
-  entities/   application — типы, справочники, расчёты, валидация, переходы,
+  entities/   demo — сценарии A–F и маршруты процесса;
+              application — типы, справочники, расчёты, валидация, переходы,
               HTTP-репозитории, хранилище в памяти, StatusBadge, HistoryList;
               session — автоматическая демосессия выбранной роли
   shared/     api (HTTP-транспорт), config (env), lib (форматирование, useOperation), ui (layout, MoneyInput, toast)
@@ -109,7 +110,9 @@ Backend — C# / ASP.NET Core ([`../backend`](../backend/README.md)), контр
 
 ## Дизайн и Core DS
 
-Используются компоненты `@alfalab/core-components-*` и иконки `@alfalab/icons-glyph`; шрифт — системный (права на фирменные шрифты не подтверждены). Токены — из `@alfalab/core-components-vars`, поверх них — алиасы `--cabinet-*`.
+Используются компоненты `@alfalab/core-components-*` и иконки `@alfalab/icons-glyph`; шрифты v6 — Manrope, Golos Text и IBM Plex Mono (OFL, локально через `@fontsource`, без Google Fonts); фирменные шрифты Альфа-Банка не подключены (права не подтверждены). Дизайн v6 «Графит/красный»: радиусы Core = 0, палитра и шрифты — переменные `--cabinet-*` в `src/app/styles/_cabinet-vars.scss`. Анимации (появление при прокрутке, графики, переходы маршрутов, прогресс формы) отключаются или сразу показывают итог при `prefers-reduced-motion` (хук `shared/lib/use-reduced-motion.ts`). Токены — из `@alfalab/core-components-vars`, поверх них — алиасы `--cabinet-*`.
+
+**Лендинг, демо и мобильная адаптация.** Hero-сцена `/` (секция 420vh на ширине ≥900 px) листается прокруткой по 5 этапам; на узком экране и при reduced-motion — статичная версия. Блок «Как работает» закреплён и листается; на телефоне сравнение, кредитный путь и схема перестроены (без горизонтального скролла, проверяется e2e на 320–1440 px). `/demo`: схема маршрутов сценариев A–F дорисовывается через clip-path, на телефоне компактная. В анкете слева — навигация шагов (≥1024 px) и прогресс-бар. Визуальная сверка с макетом v6 в браузере целиком не выполнялась.
 
 **Проверка переопределений handoff.** Файл `cabinet-overrides.UNVERIFIED.css` целиком не подключался. В [`src/app/styles/_core-overrides.scss`](src/app/styles/_core-overrides.scss) перенесены только правила, подтверждённые в браузере на настоящих компонентах: видимая обводка полей и кольцо фокуса, цвет главной кнопки, цвета статусов, видимый фокус ручки слайдера. Остальное (ссылки, плейсхолдеры, Amount, иконки файла) не переносилось.
 

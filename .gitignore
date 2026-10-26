@@ -58,3 +58,10 @@ __pycache__/
 
 # Презентация и материалы к ней — только локально, в репозиторий не входят.
 /docs/presentation/
+/docs/presentation.zip
+
+# Рабочие материалы редизайна и отладочные артефакты — только локально.
+/DESIGN_MIGRATION.md
+/docs/REDESIGN_*.md
+/frontend/test-results*/
+/frontend/zz-*.tmp.mjs
