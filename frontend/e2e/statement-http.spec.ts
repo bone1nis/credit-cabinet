@@ -213,7 +213,7 @@ test('HTTP: решение появляется без перезагрузки;
   await dialog.getByRole('checkbox', { name: /согласен с условиями/ }).check({ force: true })
   await dialog.getByRole('button', { name: 'Получить код для подписи', exact: true }).click()
   // Код приходит уведомлением кабинета и сам подставляется в поле.
-  await expect(page.getByRole('status', { name: /Уведомление Альфа-Бизнес/ })).toBeVisible()
+  await expect(page.getByRole('status', { name: /push-уведомления Альфа-Бизнес/ })).toBeVisible()
   const field = dialog.getByLabel('Код подтверждения', { exact: true })
   await expect(field).toHaveValue(/^\d{4}$/)
   const code = await field.inputValue()

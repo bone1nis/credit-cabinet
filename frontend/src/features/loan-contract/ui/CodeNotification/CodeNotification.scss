@@ -28,6 +28,8 @@
   span:last-child { text-transform: none; letter-spacing: 0; }
 }
 
+.code-notification__demo { margin-top: 4px; font-size: 11px; line-height: 14px; color: rgba(60, 60, 67, 0.6); }
+
 @keyframes code-notification-in {
   from { transform: translate(-50%, -140%); opacity: 0.6; }
   to { transform: translate(-50%, 0); opacity: 1; }

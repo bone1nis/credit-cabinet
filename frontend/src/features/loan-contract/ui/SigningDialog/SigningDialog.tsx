@@ -7,7 +7,7 @@ import { Typography } from '@alfalab/core-components-typography'
 import { applicationCommands, type Application } from '@/entities/application'
 import { digits, rub, months, useOperation } from '@/shared/lib'
 import { Caption, FieldError } from '@/shared/ui'
-import { buildContract } from '../../model/contract'
+import { buildContract, maskPhone } from '../../model/contract'
 import { printContract } from '../../lib/print-contract'
 import { CodeNotification } from '../CodeNotification'
 import { ContractDocument } from '../ContractDocument'
@@ -25,8 +25,8 @@ const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce
 
 /**
  * Подписание договора простой электронной подписью: клиент читает договор с графиком, запрашивает код и подтверждает.
- * Код создаётся в браузере и приходит push-уведомлением самого кабинета — весь путь остаётся внутри продукта,
- * без внешних каналов связи. Код подставляется в поле автоматически, как автозаполнение одноразового кода в iOS.
+ * Код создаётся в браузере; отправка push-уведомления на телефон клиента только имитируется баннером на экране —
+ * наружу ничего не уходит, SMS нет. Код подставляется в поле автоматически, как автозаполнение одноразового кода в iOS.
  * Верный код вызывает обычную команду sign: статус «Выдано» и запись в истории ставит backend.
  */
 export function SigningDialog({ application, open, onClose, onSigned }: {
@@ -45,6 +45,7 @@ export function SigningDialog({ application, open, onClose, onSigned }: {
   const [wait, setWait] = useState(0)
   const [printError, setPrintError] = useState<string | null>(null)
   const [autofilled, setAutofilled] = useState(false)
+  const phone = maskPhone(application.form.phone)
   // Клиент начал вводить сам — автоподстановка его не перебивает.
   const typed = useRef(false)
 
@@ -136,9 +137,11 @@ export function SigningDialog({ application, open, onClose, onSigned }: {
         ) : (
           <div className="stack signing-dialog__code">
             <Typography.Text view="primary-medium" tag="p">
-              Код подтверждения пришёл уведомлением в кабинете. Подтверждая его, вы подписываете договор № {contract.number} на {rub(contract.amount)} простой электронной подписью.
+              Отправили код push-уведомлением в приложение Альфа-Бизнес на телефон <span className="nowrap">{phone}</span>.
+              Подтверждая его, вы подписываете договор № {contract.number} на {rub(contract.amount)} простой электронной подписью.
             </Typography.Text>
-            {code && open && <CodeNotification key={code} code={code} contractNumber={contract.number} onUse={applyCode} />}
+            <Caption>Отправка имитируется: уведомление показано на этом экране, на телефон ничего не приходит.</Caption>
+            {code && open && <CodeNotification key={code} code={code} contractNumber={contract.number} phone={phone} onUse={applyCode} />}
             <Input
               block
               size={56}

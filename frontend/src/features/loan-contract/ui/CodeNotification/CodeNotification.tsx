@@ -6,11 +6,11 @@ const ARRIVE_AFTER = 400
 const SHOW_FOR = 7000
 
 /**
- * Код подтверждения как push-уведомление приложения банка поверх экрана (в стиле iOS).
- * Ничего не отправляется наружу: это уведомление самого кабинета, сценарий не выходит за пределы продукта.
+ * Имитация push-уведомления приложения банка на телефоне клиента: баннер в стиле iOS поверх экрана.
+ * Ничего не отправляется наружу — баннер подписан как имитация, сценарий не выходит за пределы продукта.
  * Клик по уведомлению сразу подставляет код; без клика его подставит окно подписания.
  */
-export function CodeNotification({ code, contractNumber, onUse }: { code: string; contractNumber: string; onUse: () => void }) {
+export function CodeNotification({ code, contractNumber, phone, onUse }: { code: string; contractNumber: string; phone: string; onUse: () => void }) {
   const [phase, setPhase] = useState<'hidden' | 'shown' | 'leaving'>('hidden')
   useEffect(() => {
     const show = setTimeout(() => setPhase('shown'), ARRIVE_AFTER)
@@ -23,7 +23,7 @@ export function CodeNotification({ code, contractNumber, onUse }: { code: string
       type="button"
       className={`code-notification${phase === 'leaving' ? ' code-notification_leaving' : ''}`}
       role="status"
-      aria-label={`Уведомление Альфа-Бизнес: код подтверждения ${code} для подписания договора № ${contractNumber}. Нажмите, чтобы подставить код`}
+      aria-label={`Имитация push-уведомления Альфа-Бизнес на ${phone}: код подтверждения ${code} для подписания договора № ${contractNumber}. Нажмите, чтобы подставить код`}
       onClick={() => { onUse(); setPhase('leaving') }}
       onAnimationEnd={(e) => { if (e.animationName === 'code-notification-out') setPhase('hidden') }}
     >
@@ -32,6 +32,7 @@ export function CodeNotification({ code, contractNumber, onUse }: { code: string
         <span className="code-notification__head"><span>Альфа-Бизнес</span><span>сейчас</span></span>
         <b>Код подтверждения: {code}</b>
         <span>Подписание кредитного договора <span className="nowrap">№ {contractNumber}</span>. Никому не сообщайте код.</span>
+        <span className="code-notification__demo">Имитация push · <span className="nowrap">{phone}</span></span>
       </span>
     </button>,
     document.body,
