@@ -17,8 +17,6 @@ body {
   color: var(--color-light-text-primary);
   font-family: var(--font-family-system);
   font-optical-sizing: auto;
-  /* Цифры одной ширины: суммы и проценты в столбцах не прыгают. */
-  font-feature-settings: 'tnum' 1;
   @include text($text-md);
   -webkit-font-smoothing: antialiased;
 }
