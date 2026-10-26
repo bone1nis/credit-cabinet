@@ -17,6 +17,7 @@ import {
   useApplication,
   type ProductId,
 } from '@/entities/application'
+import { hintSourceLabel } from '../../model/hint-source'
 import { useDemoPreset } from '@/entities/demo'
 import { ratePercent, rubShort, useOperation } from '@/shared/lib'
 import { Card, FieldError, Hint, Note, Page, PageHead, SubTitle, useLinkProps } from '@/shared/ui'
@@ -115,6 +116,8 @@ export function ClientProductPage() {
               <Note>
                 <b>Подходит: {products[hint.productCode].name}.</b> {hint.reason}.{' '}
                 Это подсказка, не одобрение.
+                <br />
+                <span data-testid="hint-source">{hintSourceLabel(hint.source)}.</span>
               </Note>
             )}
             {hintMiss && <Hint>Не удалось определить продукт по описанию — выберите ниже вручную.</Hint>}

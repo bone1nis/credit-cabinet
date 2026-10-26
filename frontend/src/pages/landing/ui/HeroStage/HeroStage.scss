@@ -6,8 +6,8 @@ $mono: var(--cabinet-font-text);
 .hero__pin { position: relative; }
 .hero__off { opacity: 0; visibility: hidden; }
 
-// Сцена (≥900px, без reduced-motion): sticky-экран 240vh, 3D-перспектива, положение задаёт rAF в HeroStage.tsx.
-.hero_scene { height: 240vh;
+// Сцена (≥900px, без reduced-motion): sticky-экран 420vh, 3D-перспектива, положение задаёт rAF в HeroStage.tsx.
+.hero_scene { height: 420vh;
   .hero__pin { position: sticky; top: $header-height; height: calc(100vh - #{$header-height}); min-height: 660px; overflow: hidden; }
   .hero__text { position: absolute; left: 0; right: 0; top: 0; z-index: 2; padding: 5.5vh 32px 0; }
   .hero__persp { position: absolute; inset: 0; perspective: 1800px; perspective-origin: 50% 15%; }
@@ -22,7 +22,7 @@ $mono: var(--cabinet-font-text);
 .hero__stage { width: 100%; max-width: 1180px; margin: 0 auto; padding: 0 $space-md 40px; }
 .hero__screen { background: var(--cabinet-surface-alt); border: 1px solid var(--cabinet-ink); box-shadow: 0 80px 140px -60px rgba(22, 23, 27, 0.55); }
 .hero__bar { height: 38px; display: flex; align-items: center; gap: 12px; padding: 0 14px; background: var(--cabinet-ink); color: #fff; font-family: $mono; font-size: 11px; white-space: nowrap; overflow: hidden; }
-.hero__logo { width: 16px; height: 16px; flex: none; background: var(--cabinet-brand); display: grid; place-items: center; font-weight: 600; font-size: 10px; }
+.hero__logo { width: 18px; height: 18px; flex: none; background: var(--cabinet-brand); display: inline-flex; align-items: center; justify-content: center; padding: 0; line-height: 1; font-weight: 600; font-size: 11px; text-align: center; }
 .hero__barRight { margin-left: auto; color: #c9c7c2; overflow: hidden; text-overflow: ellipsis; @include below($bp-mobile) { display: none; } }
 
 .hero__body { display: grid; grid-template-columns: 64% 36%; @include below($bp-tablet) { grid-template-columns: 1fr; } }
@@ -42,10 +42,10 @@ $mono: var(--cabinet-font-text);
   &_y { left: 6px; transform: translateY(-50%); } }
 .hero__dot { position: absolute; transition: opacity 0.3s, visibility 0.3s; pointer-events: none;
   i { position: absolute; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: $radius-round; background: var(--cabinet-ink); transition: background-color 0.25s, box-shadow 0.25s; }
-  b { position: absolute; top: 18px; transform: translateX(-50%); white-space: nowrap; padding: 5px 9px; background: var(--cabinet-ink); color: #fff; font-family: $mono; font-size: 11px; font-weight: 500; font-variant-numeric: tabular-nums; }
+  b { position: absolute; top: -12px; left: 22px; white-space: nowrap; padding: 5px 9px; background: var(--cabinet-ink); color: #fff; font-family: $mono; font-size: 11px; font-weight: 500; font-variant-numeric: tabular-nums; }
   &_bad i { background: var(--cabinet-brand); box-shadow: 0 0 0 6px rgba(239, 49, 36, 0.25); }
   &_alt i { width: 16px; height: 16px; margin: -8px 0 0 -8px; background: #fff; border: 2px solid var(--cabinet-brand); }
-  &_alt b { top: -34px; background: #fff; color: var(--cabinet-ink); border: 1px solid var(--cabinet-brand); }
+  &_alt b { top: -14px; left: 20px; background: #fff; color: var(--cabinet-ink); border: 1px solid var(--cabinet-brand); }
   &_ok i { background: var(--cabinet-graphic-positive); border-color: var(--cabinet-graphic-positive); box-shadow: 0 0 0 5px rgba(30, 138, 85, 0.25); } }
 
 .hero__side { display: flex; flex-direction: column; background: var(--cabinet-page-bg); min-width: 0; }
@@ -54,8 +54,8 @@ $mono: var(--cabinet-font-text);
 
 .hero__layer_pills { padding: 12px 14px; }
 .hero__pills { @include reset-list; display: flex; flex-wrap: wrap; gap: 6px; }
-.hero__pill { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px 3px 3px; cursor: pointer; font: inherit; font-size: 12px; font-weight: 500; color: var(--cabinet-text-secondary); background: var(--cabinet-surface); border: 1px solid var(--cabinet-rule-strong); @include transition(background-color, color, border-color);
-  span { display: grid; place-items: center; width: 20px; height: 20px; border-radius: $radius-round; background: var(--cabinet-surface-muted); font-size: 11px; @include transition(background-color, color); }
+.hero__pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px 4px 4px; box-sizing: border-box; cursor: pointer; font: inherit; font-size: 12px; font-weight: 500; color: var(--cabinet-text-secondary); background: var(--cabinet-surface); border: 1px solid var(--cabinet-rule-strong); @include transition(background-color, color, border-color);
+  span { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 20px; height: 20px; line-height: 1; border-radius: $radius-round; background: var(--cabinet-surface-muted); font-size: 11px; @include transition(background-color, color); }
   &:hover { color: var(--cabinet-ink); border-color: var(--cabinet-ink); }
   &_past span { background: var(--cabinet-status-text-green); color: #fff; }
   &_on { color: var(--cabinet-ink); border-color: var(--cabinet-ink); box-shadow: inset 0 0 0 1px var(--cabinet-ink); span { background: var(--cabinet-accent-bg); color: #fff; } } }
@@ -83,3 +83,12 @@ $mono: var(--cabinet-font-text);
 
 .hero__skip { position: absolute; right: 32px; bottom: 18px; z-index: 3; cursor: pointer; border: 0; background: var(--cabinet-page-bg); padding: 6px 10px; font-family: $mono; font-size: 11px; letter-spacing: 0.06em; color: var(--cabinet-ink-soft); @include transition(color);
   &:hover { color: var(--cabinet-text-link); } }
+
+// Телефон: карта ниже и подписи ужаты, чтобы целиком помещалась на экране; подпись границы заканчивается у своей точки, а не уходит за край.
+@include below($bp-mobile) {
+  .hero__plane { min-height: 240px; }
+  .hero__curveLabel { transform: translate(-92%, 10px) rotate(8deg); font-size: 9px; }
+  .hero__zone { font-size: 9px; }
+  .hero__dot b { font-size: 10px; padding: 3px 6px; }
+  .hero__dot i { width: 16px; height: 16px; margin: -8px 0 0 -8px; }
+}

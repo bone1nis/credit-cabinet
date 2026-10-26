@@ -17,6 +17,7 @@ export function CreditPath({ onCheck }: { onCheck: (scenarioLetter: string) => v
                 <button type="button" className={`credit-path__stage${i === active ? ' credit-path__stage_on' : ''}${i > active ? ' credit-path__stage_next' : ''}`} aria-pressed={i === active} onClick={() => setActive(i)}>
                   <span className="credit-path__n" aria-hidden>0{i + 1}</span>
                   <span className="credit-path__name">{s.name}</span>
+                  <span className="credit-path__lane-tag" aria-hidden>{processLanes[s.lane]}</span>
                 </button>
               </li>
             ))}

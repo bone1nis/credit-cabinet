@@ -193,3 +193,31 @@
 }
 .cabinet-chip__count { font-family: var(--cabinet-font-mono); font-size: 11px; line-height: 14px; padding: 1px 5px; background: var(--cabinet-surface-muted); color: var(--cabinet-text-secondary); }
 .cabinet-chip[aria-pressed='true'] .cabinet-chip__count, .cabinet-chip[aria-selected='true'] .cabinet-chip__count { background: rgba(255, 255, 255, 0.18); color: #fff; }
+
+/* ============================================================================
+ * Этап 11 (остаток) · Modal на телефоне, Tabs, Table, Typography-подписи, общие empty/error-состояния
+ * ========================================================================== */
+
+/* Modal: на узких экранах окно на всю ширину без внешних отступов, рамка только сверху */
+@include below($bp-phone) {
+  [class*='base-modal__component'] { border-left: 0; border-right: 0; max-width: 100vw; }
+}
+/* Видимый фокус на кнопке закрытия окна */
+[class*='base-modal__component'] button:focus-visible { outline: 2px solid var(--cabinet-brand); outline-offset: 2px; }
+
+/* Tabs primary: подпись mono не нужна (читаемость), но наведение и фокус как в v6 */
+[role='tablist'] [role='tab']:focus-visible { outline: 2px solid var(--cabinet-brand); outline-offset: -2px; }
+[class*='primary-tablist'] [role='tab']:hover:not([aria-selected='true']) { color: var(--cabinet-ink); }
+
+/* Table: строка при наведении — тёплая подложка, как в очереди банка */
+[class*='table__component'] tbody tr { @include transition(background-color, $duration: 120ms); }
+[class*='table__component'] tbody tr:hover { background-color: var(--cabinet-surface-alt); }
+
+/* Состояния loading / empty / error: общие классы v6 (рамка 1px, mono-подпись; роли и тексты задаёт разметка) */
+.cabinet-state {
+  display: flex; flex-direction: column; gap: $space-xs; padding: $space-lg; border: 1px dashed var(--cabinet-rule-strong);
+  background: var(--cabinet-surface-alt); border-radius: 0; color: var(--cabinet-ink-soft);
+}
+.cabinet-state__label { font-family: var(--cabinet-font-mono); font-size: 11px; line-height: 16px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--cabinet-text-secondary); }
+.cabinet-state_error { border-style: solid; border-color: rgba(179, 38, 30, 0.28); border-left: 3px solid var(--cabinet-brand); background: var(--cabinet-status-bg-red); }
+.cabinet-state_error .cabinet-state__label { color: var(--cabinet-status-text-red); }

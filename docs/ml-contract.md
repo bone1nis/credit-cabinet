@@ -23,7 +23,7 @@
 `docs/ml-examples` — фикстуры сохранившихся клиентов. Их читает `backend/tests/CreditCabinet.Tests/Contracts/MlContractTests.cs`; пример выписки также читает `StatementExtractionTests.cs`. Схемы описывают прежние форматы. Это технические артефакты совместимости, а не список обязательных ML-функций.
 
 - Компания/БКИ: [company](ml-examples/company.response.json), [credit-history](ml-examples/credit-history.response.json).
-- Подбор/оценка: [recommend](ml-examples/recommend.response.json), [score](ml-examples/score.response.json).
+- Подбор/оценка: [recommend](ml-examples/recommend.response.json), [recommend-catalog](ml-examples/recommend-catalog.request.json) (запрос ИИ-подбора с каталогом, см. раздел ниже), [score](ml-examples/score.response.json).
 - Ассистент: [review](ml-examples/assistant-review.response.json), [advice](ml-examples/assistant-advice.response.json).
 - Общая ошибка: [error](ml-examples/error.json).
 
@@ -34,6 +34,17 @@
 Тексты для клиента используют только разрешённые причины/действия и проверенные варианты. Сбой необязательной модели не должен блокировать основной путь: сохраняются шаблоны и ручной ввод. Для любого реально подключённого компонента/модели/датасета фиксируются источник и лицензия в [THIRD_PARTY_NOTICES](../THIRD_PARTY_NOTICES.md); смоделированные интеграции обозначаются явно. Числа синтетического примера не доказывают банковское качество.
 
 Это сокращение документации не меняет API, код клиентов, JSON, схему БД или конфигурацию. Детальная история старого протокола сохранена локально и не назначает работу ML-команде.
+
+## Подбор продукта по свободному тексту (`POST /api/recommend`)
+
+Экран `/client/new` (блок «Не знаете, какой кредит подходит?») получает подсказку `{ productCode, confidence, reason, source }`. Подсказка не выбирает продукт и не означает одобрения. Основной путь работает без ML.
+
+- **Заглушка по умолчанию** (`Recommendation:Mode=Disabled`): `KeywordProductRecommender` ищет основы слов (машина/авто/грузовик/транспорт/станок/ремонт — «Кредит на оборудование»; сырьё/товар/пополнение/склад/поставщик — «Оборотный кредит»; срочно/налоги/аренда/зарплата — «Экспресс-кредит»), `source="stub"`. Неопознанный текст — `express` с `confidence=0.4` (ниже порога UI 0.5, показывается «выберите вручную»).
+- **ИИ-подбор** (`Recommendation:Mode=Http`): backend вызывает `POST {Recommendation:BaseUrl}/recommend` (JSON UTF-8, при `ServiceToken` — `Authorization: Bearer`, таймаут `TimeoutSeconds`, по умолчанию 8 с, ответ не больше 16 КБ, редиректы запрещены). Запрос: [пример](ml-examples/recommend-catalog.request.json), [схема](ml-schemas/recommend-catalog.request.schema.json) — `schema_version`, `purpose_text` и `products[{code,name,purposes}]` из каталога backend (без ставок и лимитов). Ответ — как [recommend.response](ml-examples/recommend.response.json): `product_code`, `confidence` 0..1, `reason`; дополнительные поля игнорируются.
+- **Ответ ИИ — недоверенный ввод.** Принимается только `product_code` из отправленного каталога, число `confidence` в 0..1 и непустая строка `reason` не длиннее 300 символов без управляющих символов. Нарушение, HTTP-ошибка, таймаут, сетевой сбой, неверный JSON — тихий откат на заглушку (`source="stub"`, причина в логе backend). Успех — `source="ai"`. Отмена запроса клиентом не маскируется.
+- **Почему не `/api/v1/chat`.** Контракт ML-чата привязан к контексту заявки/краш-теста (`context_id`, фиксированные intent, citations по путям контекста), а подбор выполняется до появления заявки. Чат не менялся. Чтобы подбор делал существующий `ml-chat`, в нём нужно реализовать маршрут `POST /recommend` по контракту выше (отдельная задача ML-разработчика; сейчас `ml/assistant` его не реализует) и указать `Recommendation__BaseUrl=http://ml-chat:8003`.
+- **Не смешивать с `Integrations:Mode=Http`:** он включает единый клиент ml-services (реестр, БКИ, подбор) без отката на заглушки. Если `Recommendation:Mode=Http`, подбор идёт через описанный выше провайдер независимо от `Integrations:Mode`.
+- **Включение:** `Recommendation__Mode=Http`, `Recommendation__BaseUrl=<адрес сервиса>`, при сетевом сервисе `Recommendation__ServiceToken` (не короче 32 символов). Выключить — `Disabled`. Неверные значения останавливают старт.
 
 ## Реализованная дополнительная интеграция: cashflow v1
 

@@ -72,7 +72,7 @@ $gutter: 32px;
 .landing__scenario { width: 100%; cursor: pointer; text-align: left; font: inherit; color: var(--cabinet-ink); border: 0; border-bottom: 1px solid var(--cabinet-rule-strong); background: transparent; display: grid; grid-template-columns: 48px 1fr 150px; gap: 16px; align-items: center; padding: 20px 24px 20px 0; transition: background-color 0.25s, padding 0.25s;
   &:hover { background: var(--cabinet-surface-alt); padding-left: 12px; }
   @include reduced-motion { transition: none; &:hover { padding-left: 0; } }
-  @include below(-mobile) { grid-template-columns: 36px 1fr; .landing__mini { grid-column: 2; width: 150px; } } }
+  @include below($bp-mobile) { grid-template-columns: 36px 1fr; .landing__mini { grid-column: 2; width: 150px; } } }
 .landing__letter { font-family: $mono; font-size: 28px; font-weight: 500; color: var(--cabinet-text-link); }
 .landing__scenarioText { display: flex; flex-direction: column; gap: 3px; min-width: 0;
   b { font-size: 18px; font-weight: 700; }
@@ -83,5 +83,19 @@ $gutter: 32px;
 .landing__final { border: 1px solid var(--cabinet-ink); background: var(--cabinet-ink); color: #fff; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); }
 .landing__finalMain { position: relative; overflow: hidden; padding: 48px 40px; display: flex; flex-direction: column; align-items: flex-start; gap: 16px; @include below($bp-mobile) { padding: 32px 20px; }
   > :not(canvas) { position: relative; }
+  h2 { color: #fff; overflow-wrap: anywhere; }
   p { margin: 0; font-size: 17px; line-height: 1.55; color: #c9c7c2; max-width: 480px; } }
 .landing__finalNote { margin: 0; border-left: 1px solid #34353a; padding: 48px 40px; font-size: 14px; line-height: 1.7; color: #c9c7c2; display: flex; align-items: flex-end; @include below($bp-mobile) { border-left: 0; border-top: 1px solid #34353a; padding: 24px 20px; } }
+
+// Телефон: сравнение складывается в карточки (тема, «обычный путь», «с Навигатором») вместо таблицы с прокруткой вправо.
+@include below($bp-mobile) {
+  .landing__scroll { overflow-x: visible; }
+  .landing__vs { min-width: 0; }
+  .landing__vsHead { display: none; }
+  .landing__vsRow { grid-template-columns: 1fr; padding: 16px 0; gap: 8px; min-height: 0;
+    &:hover .landing__vsOld { text-decoration: none; } }
+  .landing__vsMid { order: -1; height: auto; justify-content: flex-start; }
+  .landing__vsDash, .landing__vsLine { display: none; }
+  .landing__vsOld { padding-right: 0; color: var(--cabinet-text-secondary); &::before { content: 'Обычный путь · '; font-family: $mono; font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; } }
+  .landing__vsNew { padding-left: 0; &::before { content: 'С Навигатором · '; font-family: $mono; font-size: 11px; font-weight: 400; text-transform: uppercase; letter-spacing: 0.06em; color: var(--cabinet-text-link); } }
+}

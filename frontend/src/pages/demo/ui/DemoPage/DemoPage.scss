@@ -57,3 +57,6 @@ $gutter: 32px;
 .demo-page__dots { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 10px; i { width: 22px; height: 6px; background: var(--cabinet-ink); } }
 .demo-page__note { margin: 0; font-size: 13px; color: var(--cabinet-text-secondary); }
 .demo-page__empty { margin: 0; padding: 24px; border: 1px dashed var(--cabinet-field-border); color: var(--cabinet-ink-soft); font-size: 15px; line-height: 1.55; }
+
+// Запуск: кнопка по макету v6 темнеет до чёрного при наведении.
+.demo-page__launch.demo-page__launch { @include transition(background-color); &:hover:not(:disabled) { background: var(--cabinet-ink); } }

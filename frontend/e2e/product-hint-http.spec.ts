@@ -25,6 +25,7 @@ test('B17: подсказка по описанию отмечает проду�
   await page.getByRole('button', { name: 'Подобрать продукт' }).click()
   await expect(page.getByText(/Подходит: Кредит на оборудование/)).toBeVisible()
   await expect(page.getByText('Подходит под описание')).toHaveCount(1)
+  await expect(page.getByTestId('hint-source')).toHaveText('Подобрано по ключевым словам в описании.')
   await expect(page.getByRole('radio', { checked: true })).toHaveCount(0) // без подтверждения продукт не выбран
   await page.getByTestId('product-card').filter({ hasText: 'Кредит на оборудование' }).click()
   await page.getByRole('button', { name: 'Продолжить' }).click()
@@ -40,4 +41,11 @@ test('B17: недоступный сервис подсказки показыв
   await page.getByTestId('product-card').filter({ hasText: 'Экспресс-кредит' }).click()
   await page.getByRole('button', { name: 'Продолжить' }).click()
   await expect(page).toHaveURL(/product=express/)
+})
+
+test('B17: источник «ai» показывается текстом', async ({ page }) => {
+  await setup(page, () => ({ status: 200, json: { productCode: 'equipment', confidence: 0.9, reason: 'Покупка транспорта для бизнеса', source: 'ai' } }))
+  await page.getByLabel('Опишите цель').fill('машину купить')
+  await page.getByRole('button', { name: 'Подобрать продукт' }).click()
+  await expect(page.getByTestId('hint-source')).toHaveText('Подобрано ИИ-помощником по вашему описанию.')
 })

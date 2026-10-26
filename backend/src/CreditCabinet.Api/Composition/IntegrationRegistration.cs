@@ -10,6 +10,7 @@ using CreditCabinet.Api.Integrations.Registry;
 using CreditCabinet.Api.Integrations.Scoring;
 using CreditCabinet.Api.Integrations.Statements;
 using CreditCabinet.Api.Integrations.Stubs;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace CreditCabinet.Api.Composition;
 
@@ -26,6 +27,12 @@ public static class IntegrationRegistration
         {
             c.BaseAddress = new Uri(chat.BaseUrl.TrimEnd('/') + "/");
             c.Timeout = Timeout.InfiniteTimeSpan; // linked deadline also covers reading the body
+        }).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
+        var recommendation = cfg.GetSection("Recommendation").Get<RecommendationOptions>() ?? new();
+        services.AddHttpClient<AiProductRecommender>(c =>
+        {
+            c.BaseAddress = new Uri(recommendation.BaseUrl.TrimEnd('/') + "/");
+            c.Timeout = Timeout.InfiniteTimeSpan; // дедлайн — в самом клиенте
         }).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
         services.AddHttpClient<CashflowService>(c =>
         {
@@ -63,6 +70,13 @@ public static class IntegrationRegistration
             services.AddSingleton<IProductRecommender>(sp => sp.GetRequiredService<StubMlServices>());
             services.AddSingleton<IScoringClient, StubScoringClient>();
             services.AddSingleton<IAccountStatementClient, StubAccountStatementClient>();
+        }
+
+        // Свободный текст цели: при Recommendation:Mode=Http — ИИ с откатом на ключевые слова; иначе прежний провайдер Integrations.
+        if (recommendation.Mode == "Http")
+        {
+            services.RemoveAll<IProductRecommender>();
+            services.AddTransient<IProductRecommender, FallbackProductRecommender>();
         }
 
         if (integrations.Assistant.Mode.Equals("Http", StringComparison.OrdinalIgnoreCase))

@@ -25,3 +25,15 @@ $mono: var(--cabinet-font-text);
 .credit-path__see { padding: 28px 0 28px 24px; border-left: 1px solid var(--cabinet-rule-strong); display: flex; flex-direction: column; gap: 14px; b { font-size: 16px; font-weight: 600; }
   @include below($bp-mobile) { border-left: 0; padding: 0 0 24px; } }
 .credit-path__check { align-self: flex-start; cursor: pointer; border: 0; background: transparent; padding: 0; font: inherit; font-size: 15px; font-weight: 600; color: var(--cabinet-ink); border-bottom: 1px solid var(--cabinet-ink); @include transition(color); &:hover { color: var(--cabinet-text-link); } }
+
+// Телефон: схема-таблица не помещается, поэтому этапы идут списком (без горизонтального скролла).
+@include below($bp-mobile) {
+  .credit-path__scroll { overflow-x: visible; }
+  .credit-path__grid { min-width: 0; border-bottom: 0; }
+  .credit-path__stages { grid-template-columns: 1fr; li:first-child { display: none; } }
+  .credit-path__lane { display: none; }
+  .credit-path__stage { flex-direction: row; align-items: baseline; gap: 12px; border-left: 0; border-top: 1px solid var(--cabinet-rule-strong); padding: 14px 4px; }
+  .credit-path__name { flex: 1; min-width: 0; }
+}
+.credit-path__lane-tag { display: none; font-family: $mono; font-size: 11px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--cabinet-text-secondary);
+  @include below($bp-mobile) { display: inline; } }

@@ -1,7 +1,7 @@
 @use 'tokens' as *;
 
 $mono: var(--cabinet-font-text);
-$head: 56px;
+$head: 72px; // двухстрочные названия этапов («Решение сотрудника») должны помещаться
 $lane: 96px;
 
 // Схема шире узких экранов: прокручивается внутри себя, страница — нет.
@@ -24,10 +24,24 @@ $lane: 96px;
   &_off { opacity: 0.08; }
   &_on { stroke: var(--cabinet-brand); stroke-width: 4; opacity: 1; }
   @include reduced-motion { transition: none; } }
-// Дорисовка маршрута перед запуском (~0,7 с; при reduced motion запуск сразу, без анимации).
-.process-routes__draw { fill: none; stroke: var(--cabinet-brand); stroke-width: 8; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset 0.7s cubic-bezier(0.6, 0, 0.2, 1);
-  &_on { stroke-dashoffset: 0; }
+// Дорисовка маршрута перед запуском (820 мс, как LAUNCH_MS в DemoPage; при reduced motion запуск сразу, без анимации).
+.process-routes__draw { fill: none; stroke: var(--cabinet-brand); stroke-width: 8; stroke-linejoin: round; }
+.process-routes__reveal { transform-origin: 0 0; transform: scaleX(0); transition: transform 0.82s cubic-bezier(0.6, 0, 0.2, 1);
+  &_on { transform: scaleX(1); }
   @include reduced-motion { transition: none; } }
 .process-routes__node { position: absolute; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: $radius-round; background: #fff; border: 3px solid var(--cabinet-brand); box-sizing: border-box; pointer-events: none; }
 .process-routes__end { position: absolute; transform: translate(14px, -50%); padding: 3px 8px; font-family: $mono; font-size: 11px; white-space: nowrap; background: var(--cabinet-ink); color: #fff; pointer-events: none;
   &_left { transform: translate(calc(-100% - 14px), -50%); } }
+
+// Телефон: схема целиком в ширину экрана, без прокрутки вбок. Названия этапов скрыты (остаются номера 01–07):
+// тот же маршрут текстом есть в карточке выбранного сценария.
+@include below($bp-mobile) {
+  .process-routes { overflow-x: visible; }
+  .process-routes__grid { min-width: 0; grid-template-columns: 80px 1fr; }
+  .process-routes__lanes span { padding: 0 6px; font-size: 9px; line-height: 1.2; overflow-wrap: normal; }
+  .process-routes__stages li { padding: 8px 0 0 6px; }
+  .process-routes__stages b { display: none; }
+  .process-routes__stages span { font-size: 10px; }
+  .process-routes__node { width: 10px; height: 10px; margin: -5px 0 0 -5px; border-width: 2px; }
+  .process-routes__end { font-size: 10px; padding: 2px 6px; transform: translate(8px, -50%); &_left { transform: translate(calc(-100% - 8px), -50%); } }
+}

@@ -51,7 +51,7 @@
   }
   @media (min-width: 1180px) {
     grid-template-columns: 220px minmax(0, 1fr) 300px;
-    .client-form__aside { grid-column: auto; }
+    .client-form__aside { grid-column: auto; position: sticky; top: $header-height + $space-md; }
   }
 }
 .client-form__aside { min-width: 0; display: flex; flex-direction: column; gap: $space-md; }

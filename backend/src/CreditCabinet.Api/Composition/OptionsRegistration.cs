@@ -34,6 +34,13 @@ public static class OptionsRegistration
                 "Chat:BaseUrl должен быть HTTP(S)-адресом ML-помощника.")
             .Validate(o => string.IsNullOrEmpty(o.ServiceToken) || o.ServiceToken.Length >= 32, "Chat:ServiceToken должен быть не короче 32 символов.")
             .ValidateOnStart();
+        services.AddOptions<RecommendationOptions>().Bind(cfg.GetSection("Recommendation"))
+            .Validate(o => o.Mode is "Disabled" or "Http", "Recommendation:Mode должен быть Disabled или Http.")
+            .Validate(o => o.TimeoutSeconds is >= 1 and <= 60, "Recommendation:TimeoutSeconds должен быть от 1 до 60.")
+            .Validate(o => Uri.TryCreate(o.BaseUrl, UriKind.Absolute, out var uri) && uri.Scheme is "http" or "https",
+                "Recommendation:BaseUrl должен быть HTTP(S)-адресом сервиса подбора.")
+            .Validate(o => string.IsNullOrEmpty(o.ServiceToken) || o.ServiceToken.Length >= 32, "Recommendation:ServiceToken должен быть не короче 32 символов.")
+            .ValidateOnStart();
         services.AddOptions<CashflowOptions>().Bind(cfg.GetSection("Cashflow"))
             .Validate(o => o.Mode is "Disabled" or "Http", "Cashflow:Mode должен быть Disabled или Http.")
             .Validate(o => o.TimeoutSeconds is >= 1 and <= 60, "Cashflow:TimeoutSeconds должен быть от 1 до 60.")

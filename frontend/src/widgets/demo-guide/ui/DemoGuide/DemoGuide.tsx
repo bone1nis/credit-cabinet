@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { Button } from '@alfalab/core-components-button'
+import { statusLabel } from '@/entities/application'
 import { demoActions } from '@/entities/demo'
 import { generateTestApplications, launchScenario } from '@/features/demo-scenarios'
 import { useLinkProps } from '@/shared/ui'
@@ -72,6 +73,11 @@ export function DemoGuide() {
   const target = current?.goTo?.({ path: pathname, app: application, run, done: new Set(progress.done) })
   const wrongRole = current && activeRole && current.role !== activeRole
   const index = progress.finished ? progress.requiredTotal : Math.min(progress.requiredDone + 1, progress.requiredTotal)
+  // Свои данные в анкете могут привести к другому решению, чем у сценария: тогда его шаги уже не выполнить как написано.
+  const status = application?.status
+  const diverged = Boolean(status && scenario.bind === 'client-draft' && !progress.finished && !scenario.expectedStatuses.includes('manual_review')
+    && ((['manual_review', 'declined'] as const).some((x) => x === status) && !scenario.expectedStatuses.includes(status!)
+      || status === 'approved' && scenario.expectedStatuses.includes('declined')))
   const restart = () => {
     void navigate(launchScenario(scenario, run.companyInn, run.role))
   }
@@ -94,7 +100,9 @@ export function DemoGuide() {
 
   const stepsRequired = scenario.steps.filter((st) => !st.optional)
   // Главное действие одно: переключить роль, перейти на нужный экран или начать заново после прохождения.
-  const primary = wrongRole && current
+  const primary = diverged
+    ? { label: 'Начать заново с данными сценария', props: { onClick: restart }, view: 'accent' as const }
+    : wrongRole && current
     ? { label: `Переключиться: ${roleName[current.role]}`, props: link(roleHome[current.role]), view: 'accent' as const }
     : target && target !== pathname && !progress.finished
       ? { label: 'Перейти к экрану', props: link(target), view: 'secondary' as const }
@@ -129,7 +137,16 @@ export function DemoGuide() {
                 <span className={`demo-guide__role demo-guide__role_${current.role}`}>{roleName[current.role]}{wrongRole ? '' : ' · это вы'}</span>
               )}
             </b>
-            <p>{current.todo}</p>
+            {diverged && status ? (
+              <p role="note">
+                Ваши данные дали другой исход: заявка получила статус «{statusLabel(status)}», а сценарий {scenario.letter} рассчитан на «{scenario.outcome}».
+                {status === 'manual_review'
+                  ? ' Заявку теперь рассматривает сотрудник банка — переключитесь на роль «Сотрудник банка» и откройте её в очереди, либо начните сценарий заново с данными по умолчанию.'
+                  : ' Начните сценарий заново и оставьте данные компании по умолчанию, чтобы пройти его как описано.'}
+              </p>
+            ) : (
+              <p>{current.todo}</p>
+            )}
             {application?.number && scenario.bind === 'client-draft' && current.role === 'bank' && (
               <p>Ваша заявка в очереди — <b className="demo-guide__num">{application.number}</b>.</p>
             )}

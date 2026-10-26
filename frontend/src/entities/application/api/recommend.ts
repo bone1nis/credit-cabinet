@@ -5,7 +5,7 @@ export interface ProductHint {
   productCode: ProductId
   confidence: number
   reason: string
-  /** stub — ключевые слова на backend; иное значение — внешний сервис подбора. */
+  /** ai — ИИ-сервис подбора; stub — ключевые слова на backend (запасной путь); иное значение — внешний сервис подбора. */
   source: string
 }
 

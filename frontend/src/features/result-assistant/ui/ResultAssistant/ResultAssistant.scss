@@ -27,7 +27,8 @@
 
   &__body { padding: 0 $space-lg $space-lg; border-top: 1px solid var(--cabinet-rule-soft); padding-top: $space-lg; @include enter(4px); }
   &__messages { display: grid; gap: $space-md; max-height: 640px; overflow-y: auto; min-width: 0; }
-  &__messages:empty { display: none; }
+  // Пустой журнал остаётся в дереве доступности (live-регион), но не занимает места.
+  &__messages:empty { height: 0; margin-top: -$space-md; }
   &__message { display: grid; gap: $space-xs; }
   &__question, &__answer { padding: $space-sm $space-md; min-width: 0; @include text($text-sm); }
   &__question { justify-self: end; max-width: min(100%, 560px); background: var(--cabinet-page-bg); border: 1px solid var(--cabinet-rule-soft); }

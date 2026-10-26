@@ -58,7 +58,11 @@ export function ProcessRoutes({ scenarios, focusId, launchingId, isVisible }: Pr
                 )
               })}
               {launchPts.length > 1 && (
-                <polyline className={`process-routes__draw${launchingId ? ' process-routes__draw_on' : ''}`} points={asAttr(launchPts)} pathLength={1} vectorEffect="non-scaling-stroke" />
+                <>
+                  {/* Дорисовка — раскрытие слева направо маской: dasharray вместе с non-scaling-stroke считается в экранных пикселях и рисует «жирный» хвост. */}
+                  <clipPath id="process-routes-reveal"><rect className={`process-routes__reveal${launchingId ? ' process-routes__reveal_on' : ''}`} x="0" y="0" width={VIEW.w} height={VIEW.h} /></clipPath>
+                  <polyline className="process-routes__draw" clipPath="url(#process-routes-reveal)" points={asAttr(launchPts)} vectorEffect="non-scaling-stroke" />
+                </>
               )}
             </svg>
             {focusPts.map((p) => <span key={p.join()} className="process-routes__node" style={pos(p)} />)}

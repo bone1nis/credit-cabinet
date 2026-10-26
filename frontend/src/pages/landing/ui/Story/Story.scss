@@ -29,8 +29,11 @@ $mono: var(--cabinet-font-text);
   svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; } }
 .story__node { position: absolute;
   i { position: absolute; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: $radius-round; background: var(--cabinet-surface-alt); border: 2px solid #b5b3ae; transition: background-color 0.3s, border-color 0.3s; }
-  span { position: absolute; top: -9px; white-space: nowrap; font-family: $mono; font-size: 12px; color: var(--cabinet-text-secondary); transform: translateX(18px); transition: color 0.3s; }
-  &[data-right] span { transform: translateX(calc(-100% - 18px)); }
+  span { position: absolute; left: 0; top: 0; white-space: nowrap; font-family: $mono; font-size: 12px; color: var(--cabinet-text-secondary); transform: translate(10px, 14px); transition: color 0.3s; }
+  &[data-pos='bl'] span { transform: translate(calc(-100% - 6px), 14px); }
+  &[data-pos='al'] span { transform: translate(calc(-100% - 12px), -30px); }
+  &[data-pos='be'] span { transform: translate(calc(-100% + 12px), 20px); }
+  &[data-pos='b'] span { transform: translate(-8px, 26px); }
   &[data-on] i { background: var(--cabinet-ink); border-color: var(--cabinet-ink); }
   &[data-on] span { color: var(--cabinet-ink); } }
 .story__thr { position: absolute; width: 120px; height: 2px; margin-left: -60px; background: var(--cabinet-brand); transform: rotate(-24deg);
@@ -39,3 +42,11 @@ $mono: var(--cabinet-font-text);
   i { position: absolute; left: 40px; top: -34px; width: 12px; height: 12px; border-radius: $radius-round; border: 2px solid var(--cabinet-brand); background: #fff; }
   span { position: absolute; left: 62px; top: -38px; font-family: $mono; font-size: 11px; color: var(--cabinet-text-link); white-space: nowrap; } }
 .story__marker { position: absolute; left: 0; top: 0; z-index: 2; width: 24px; height: 24px; margin: -12px 0 0 -12px; border-radius: $radius-round; background: var(--cabinet-ink); box-shadow: 0 0 0 6px rgba(239, 49, 36, 0.4); pointer-events: none; }
+
+// Телефон: схема уже, поэтому подписи мельче и переносятся — длинные («Проверенные альтернативы») не выходят за край экрана.
+@include below($bp-mobile) {
+  .story__node span { font-size: 11px; white-space: normal; width: max-content; max-width: 112px; line-height: 1.25; }
+  .story__node[data-pos='be'] span { text-align: right; }
+  .story__node[data-pos='bl'] span, .story__node[data-pos='al'] span { text-align: right; }
+  .story__thr span, .story__alt span { font-size: 10px; }
+}

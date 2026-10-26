@@ -1,259 +1,406 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><title>Альфа.Навигатор</title><style>@page{size:1920px 1080px;margin:0} *{margin:0;box-sizing:border-box} body{margin:0} .slide{width:1920px;height:1080px;position:relative;overflow:hidden;break-after:page} ul,ol{padding-left:1.3em}</style></head><body><section class="slide" id="cover" style="background:#f2f3f5;color:#1f1f22;font-family:Arial, sans-serif;padding:128px 128px 160px;display:flex;flex-direction:column;justify-content:center;gap:40px">
-<div style="position:absolute;left:1376px;top:0px;width:256px;height:420px;background:#ef3124;border-radius:0px 0px 40px 40px"></div>
-<div style="position:absolute;left:1408px;top:460px;width:384px;height:240px;background:#212124;border-radius:40px 0px 0px 40px"></div>
-<div style="position:absolute;left:1408px;top:740px;width:192px;height:96px;background:#ffffff;border-radius:20px"></div>
-<div style="position:absolute;left:1632px;top:740px;width:96px;height:96px;background:#dcdde1;border-radius:20px"></div>
-<p style="font-size:28px;line-height:1.3;color:#5f5f66;width:960px">Альфа-Будущее Хакатон 2026 · кредитный трек</p>
-<h1 style="font-size:120px;font-weight:700;line-height:1.02;width:1040px">Альфа.Навигатор</h1>
-<p style="font-size:44px;line-height:1.25;width:980px">Отказ — не конец заявки. Показываем, что мешает, и даём варианты, которые банк уже перепроверил своими правилами</p>
-<p style="position:absolute;left:128px;bottom:64px;width:1000px;font-size:24px;color:#5f5f66">Демо: alfanav.ru · данные синтетические, условия демонстрационные</p>
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Альфа.Навигатор</title>
+<style>
+@page{size:1920px 1080px;margin:0}
+@font-face{font-family:"Manrope";src:url("fonts/manrope-cyrillic-wght-normal.woff2") format("woff2");font-weight:200 800;unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:"Manrope";src:url("fonts/manrope-latin-wght-normal.woff2") format("woff2");font-weight:200 800;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Golos Text";src:url("fonts/golos-text-cyrillic-wght-normal.woff2") format("woff2");font-weight:400 900;unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:"Golos Text";src:url("fonts/golos-text-latin-wght-normal.woff2") format("woff2");font-weight:400 900;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"IBM Plex Mono";src:url("fonts/ibm-plex-mono-cyrillic-400-normal.woff2") format("woff2");font-weight:400;unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:"IBM Plex Mono";src:url("fonts/ibm-plex-mono-latin-400-normal.woff2") format("woff2");font-weight:400;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"IBM Plex Mono";src:url("fonts/ibm-plex-mono-cyrillic-500-normal.woff2") format("woff2");font-weight:500;unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:"IBM Plex Mono";src:url("fonts/ibm-plex-mono-latin-500-normal.woff2") format("woff2");font-weight:500;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 
+:root{--ink:#16171B;--red:#EF3124;--red-t:#D42A1E;--bg:#F3F2EE;--paper:#FBFAF7;--line:#D9D7D0;--mute:#5F5E5A;
+  --head:"Manrope","Golos Text",Arial,sans-serif;--body:"Golos Text","Manrope",Arial,sans-serif;--mono:"IBM Plex Mono",ui-monospace,monospace}
+*{margin:0;box-sizing:border-box}
+body{margin:0;counter-reset:s;font-family:var(--body);color:var(--ink);background:var(--bg)}
+.slide{counter-increment:s;width:1920px;height:1080px;position:relative;overflow:hidden;break-after:page;background:var(--bg);color:var(--ink);padding:84px 128px 96px;display:flex;flex-direction:column;gap:26px}
+.slide::before{content:"";position:absolute;left:0;top:0;width:12px;height:100%;background:var(--ink)}
+.slide::after{content:"АЛЬФА.НАВИГАТОР · " counter(s,decimal-leading-zero);position:absolute;right:128px;bottom:48px;font:400 20px var(--mono);letter-spacing:.08em;color:var(--mute)}
+h1,h2,h3{font-family:var(--head);font-weight:800;letter-spacing:-.01em}
+h1{font-size:128px;line-height:1}
+h2{font-size:60px;line-height:1.1}
+h3{font-size:32px;line-height:1.2}
+ul,ol{padding-left:1.2em}
+li+li{margin-top:8px}
+.lbl{font:500 24px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--mute);display:flex;gap:16px;align-items:center}
+.lbl::before{content:"";width:40px;height:4px;background:var(--red)}
+.src{position:absolute;left:128px;bottom:48px;width:1400px;font:400 20px/1.35 var(--body);color:var(--mute)}
+.t{font-size:26px;line-height:1.35}
+.t-s{font-size:22px;line-height:1.35;color:var(--mute)}
+.card{background:var(--paper);border:1px solid var(--line);padding:24px 30px;display:flex;flex-direction:column;gap:10px}
+.card.dark{background:var(--ink);border-color:var(--ink);color:#fff}
+.card.red{background:var(--red);border-color:var(--red);color:#fff}
+.card.accent{border-left:6px solid var(--red)}
+.row{display:flex;gap:24px}.row>*{flex:1}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:24px}
+.big{font:800 112px/1 var(--head);color:var(--red-t)}
+.mono{font-family:var(--mono)}
+.shot{background:#fff;border:1px solid var(--ink);display:block;object-fit:contain}
+.cap{font-size:25px;line-height:1.3}
+.cap b{font-family:var(--head)}
+.tag{font:500 20px var(--mono);letter-spacing:.06em;text-transform:uppercase;padding:6px 12px;border:1px solid var(--ink);display:inline-block;width:fit-content}
+.tag.r{background:var(--red);border-color:var(--red);color:#fff}
+.tag.k{background:var(--ink);color:#fff}
+table{border-collapse:collapse;width:100%;background:var(--paper);border:1px solid var(--line)}
+th{font:500 20px var(--mono);letter-spacing:.08em;text-transform:uppercase;text-align:left;color:var(--mute);padding:14px 20px;border-bottom:2px solid var(--ink)}
+td{font-size:24px;line-height:1.25;padding:10px 20px;border-bottom:1px solid var(--line);vertical-align:top}
+.node{background:var(--paper);border:1px solid var(--ink);padding:18px 22px;font-size:24px;line-height:1.25;display:flex;flex-direction:column;gap:6px}
+.node b{font-family:var(--head);font-size:26px}
+.node.k{background:var(--ink);color:#fff}
+.node.r{background:var(--red);border-color:var(--red);color:#fff}
+.arrow{font:500 36px var(--mono);color:var(--red-t);align-self:center}
+</style>
+</head>
+<body>
+
+<!-- 01 · Обложка -->
+<section class="slide" id="cover" style="background:var(--ink);color:#fff;justify-content:center;gap:40px">
+<style>#cover::before{background:var(--red)}#cover::after{color:#8d8c88}</style>
+<div style="position:absolute;right:128px;top:0;width:256px;height:420px;background:var(--red)"></div>
+<div style="position:absolute;right:128px;top:460px;width:384px;height:240px;border:2px solid #fff"></div>
+<p class="lbl" style="color:#bdbcb7">Альфа-Будущее Хакатон 2026 · кредитный трек</p>
+<h1 style="width:1200px">Альфа.<br>Навигатор</h1>
+<p style="font:600 44px/1.25 var(--head);width:1100px">Отказ — не конец заявки. Показываем, что мешает, и даём варианты, которые банк уже перепроверил своими правилами</p>
+<p class="mono" style="position:absolute;left:128px;bottom:96px;font-size:24px;color:#bdbcb7">Демо: alfanav.ru · данные синтетические, условия демонстрационные</p>
 </section>
 
-<section class="slide" id="problem" style="background:#f2f3f5;color:#1f1f22;font-family:Arial, sans-serif;padding:128px 128px 160px;display:flex;flex-direction:column;gap:48px">
-<p style="font-size:28px;color:#5f5f66">Проблема · Россия, 2026</p>
-<h2 style="font-size:64px;font-weight:700;line-height:1.12;width:1560px">Заявок от бизнеса всё больше, одобрений — нет. Отказ сегодня — тупик без следующего шага</h2>
-<div style="display:flex;gap:24px">
-<div style="flex:1;display:flex;flex-direction:column;gap:16px;background:#ffffff;padding:40px;border-radius:16px">
-<p style="font-size:112px;font-weight:700;color:#d72505;line-height:1">×3</p>
-<p style="font-size:30px;line-height:1.35">вырос спрос МСП на кредиты в I квартале 2026 — а разрыв между заявками и одобрениями растёт</p>
+<!-- 02 · Проблема -->
+<section class="slide" id="problem">
+<p class="lbl">Проблема · Россия, 2026</p>
+<h2 style="width:1600px">Заявок от бизнеса всё больше, одобрений — нет. Отказ сегодня — тупик без следующего шага</h2>
+<div class="row">
+<div class="card"><p class="big">×3</p><p class="t">вырос спрос МСП на кредиты в I квартале 2026 — а разрыв между заявками и одобрениями растёт</p></div>
+<div class="card"><p class="big">до 70%</p><p class="t">отказов в отдельных отраслях; в целом банки отказывают половине заявок малого бизнеса</p></div>
+<div class="card"><p class="big">1 из 6</p><p class="t">заёмщиков МСП уже с просрочкой — кредит не по силам опасен и бизнесу, и банку</p></div>
 </div>
-<div style="flex:1;display:flex;flex-direction:column;gap:16px;background:#ffffff;padding:40px;border-radius:16px">
-<p style="font-size:112px;font-weight:700;color:#d72505;line-height:1">до 70%</p>
-<p style="font-size:30px;line-height:1.35">отказов в отдельных отраслях; в целом банки отказывают половине заявок малого бизнеса</p>
-</div>
-<div style="flex:1;display:flex;flex-direction:column;gap:16px;background:#ffffff;padding:40px;border-radius:16px">
-<p style="font-size:112px;font-weight:700;color:#d72505;line-height:1">1 из 6</p>
-<p style="font-size:30px;line-height:1.35">заёмщиков МСП уже с просрочкой — кредит не по силам опасен и бизнесу, и банку</p>
-</div>
-</div>
-<p style="font-size:30px;line-height:1.4;width:1560px">Причины отказа — нагрузка, срок работы, долги — клиент обычно не видит. Он подаёт заново, звонит или уходит к другому банку.</p>
-<p style="position:absolute;left:128px;bottom:64px;width:1660px;font-size:22px;color:#5f5f66">Источники: Банки.ру / RB.ru, 21.05.2026; Корпорация МСП, 2023; НКР, «Кредитование МСП», 13.07.2026. Не статистика клиентов Альфа-Банка.</p>
-
+<p class="t" style="width:1600px;font-size:30px">Причины отказа — нагрузка, срок работы, долги — клиент обычно не видит. Он подаёт заново, звонит или уходит к другому банку. Банк получает повторные заявки, звонки и неполные данные.</p>
+<p class="src" style="width:1300px">Источники: Банки.ру / RB.ru, 21.05.2026; Корпорация МСП, 2023; НКР, «Кредитование МСП», 13.07.2026. Не статистика клиентов Альфа-Банка.</p>
 </section>
 
-<section class="slide" id="statement" data-transition="fade" style="background:#ef3124;color:#ffffff;font-family:Arial, sans-serif;padding:128px;display:flex;flex-direction:column;justify-content:center;gap:48px">
-<p style="font-size:32px;color:#ffffff">Решение</p>
-<h2 style="font-size:88px;font-weight:700;line-height:1.1;width:1560px">Не «отказано», а что мешает, что поможет и что банк уже проверил</h2>
-<p style="font-size:40px;line-height:1.3;width:1400px">Клиент выбирает вариант или объясняет, почему условия не подходят, — и согласование продолжается в той же заявке</p>
-
-</section>
-
-<section class="slide" id="flow" style="background:#f2f3f5;color:#1f1f22;font-family:Arial, sans-serif;padding:96px 128px;display:flex;flex-direction:column;gap:36px">
-<p style="font-size:28px;color:#5f5f66">Весь путь работает на стенде · alfanav.ru</p>
-<h2 style="font-size:60px;font-weight:700;line-height:1.12">Одна заявка — от подбора до выдачи, без звонков</h2>
-<div style="display:grid;grid-template-columns:512px 512px 512px;gap:28px 64px">
-<div style="display:flex;flex-direction:column;gap:12px"><img src="img/sb-01-catalog.png" alt="Каталог продуктов" style="width:512px;height:320px;object-fit:cover;object-position:top;background:#ffffff;border-radius:12px"><p style="font-size:26px;line-height:1.3"><b>1. Подбор</b> продукта по цели</p></div>
-<div style="display:flex;flex-direction:column;gap:12px"><img src="img/sb-02-finance.png" alt="Шаг Финансы: график остатка пересчитывается по полям" style="width:512px;height:320px;object-fit:cover;object-position:center 30%;background:#ffffff;border-radius:12px"><p style="font-size:26px;line-height:1.3"><b>2. Финансы</b> из оборотов, график — за полями</p></div>
-<div style="display:flex;flex-direction:column;gap:12px"><img src="img/sb-03-map.png" alt="Карта решений" style="width:512px;height:320px;object-fit:cover;object-position:top;background:#ffffff;border-radius:12px"><p style="font-size:26px;line-height:1.3"><b>3. Карта решений</b> вместо отказа</p></div>
-<div style="display:flex;flex-direction:column;gap:12px"><img src="img/sb-06-bank-card.png" alt="Карточка у сотрудника" style="width:512px;height:320px;object-fit:cover;object-position:top;background:#ffffff;border-radius:12px"><p style="font-size:26px;line-height:1.3"><b>4. Банк</b> видит выбор клиента</p></div>
-<div style="display:flex;flex-direction:column;gap:12px"><img src="img/sb-07-counter-offer.png" alt="Предложение клиенту" style="width:512px;height:320px;object-fit:cover;object-position:top;background:#ffffff;border-radius:12px"><p style="font-size:26px;line-height:1.3"><b>5. Предложение</b> одной кнопкой</p></div>
-<div style="display:flex;flex-direction:column;gap:12px"><img src="img/sb-08-issued.png" alt="Кредит выдан, подписанный договор в заявке" style="width:512px;height:320px;object-fit:cover;object-position:center 45%;background:#ffffff;border-radius:12px"><p style="font-size:26px;line-height:1.3"><b>6. Договор подписан</b>, кредит выдан</p></div>
+<!-- 03 · Инсайт / исследование -->
+<section class="slide" id="insight">
+<p class="lbl">Исследование · инсайт</p>
+<h2 style="width:1600px">Работа, которую нанимают продукт: понять, дадут ли деньги на задачу и потянет ли бизнес платёж</h2>
+<div class="card dark"><p style="font:600 30px/1.4 var(--head)">«Когда моему бизнесу нужны деньги на конкретную задачу (печь, закупка, кассовый разрыв), я хочу быстро понять, дадут ли мне их и на каких условиях, чтобы решить задачу вовремя и не взять кредит, который бизнес не потянет»</p></div>
+<div class="grid3">
+<div class="card"><span class="tag">Прото-персона</span><h3>Собственник-директор</h3><p class="cap">Анна Соколова, «Пекарня Восход». Отказ или «меньшая сумма» без причины; непонятно, хватит ли денег на покупку</p></div>
+<div class="card"><span class="tag">Прото-персона</span><h3>Финансист компании</h3><p class="cap">Бухгалтер или финдиректор. Вручную вбивает цифры, которые уже есть в банке и в 1С</p></div>
+<div class="card"><span class="tag k">Вторая сторона</span><h3>Кредитный аналитик</h3><p class="cap">Данные по разным системам; ответ клиента приходит звонком или новой заявкой</p></div>
 </div>
-
+<p class="t-s" style="width:1500px">Метод: открытые исследования МСП России, США и Великобритании, публичные условия 6 банков и финтех-сервисов, постановка кейса и ответы организаторов. Интервью до дедлайна не проводились — персоны собраны из источников, не из опросов.</p>
 </section>
 
-<section class="slide" id="decision-map" style="background:#f2f3f5;color:#1f1f22;font-family:Arial, sans-serif;padding:128px;display:grid;grid-template-columns:640px 1fr;gap:64px;align-items:start">
+<!-- 04 · Аналоги -->
+<section class="slide" id="research">
+<p class="lbl">Что показало исследование · аналоги</p>
+<h2 style="width:1600px">Сравнение кредитов и калькуляторы есть у всех. Новизна — в действии внутри одной заявки</h2>
+<table>
+<tr><th style="width:560px">Вывод исследования</th><th>Решение в продукте</th></tr>
+<tr><td>Неполное финансирование и неожиданная стоимость (SBCS 2025: 42% получили всю сумму)</td><td>Покрытие покупки, переплата и общая сумма рядом с платежом</td></tr>
+<tr><td>У продуктов разные лимиты, сроки и требования (Альфа, Т-Банк, Сбер, ВТБ)</td><td>Каждый вариант заново проходит все правила продукта</td></tr>
+<tr><td>Длинный срок дешевле в месяц, но дороже в сумме</td><td>Нет ярлыка «лучший»; не больше двух вариантов</td></tr>
+<tr><td>Подбор и калькуляторы уже есть у Сбера, iwoca; повторное предложение — у Funding Circle</td><td>Ответ клиента и решение сотрудника — в одной заявке, без новой</td></tr>
+</table>
+<p class="t" style="width:1500px"><b style="font-family:var(--head)">Защищаемая связка:</b> причина → проверенное действие → ответ клиента → решение сотрудника.</p>
+<p class="src">Источники: SBCS 2025 (США), British Business Bank 2025, НКР 07.2026, публичные условия Альфа-Банка, Т-Банка, Сбера, ВТБ, iwoca, Funding Circle. Подробности — docs/research.md</p>
+</section>
+
+<!-- 05 · Решение -->
+<section class="slide" id="statement" style="background:var(--red);color:#fff;justify-content:center;gap:48px">
+<style>#statement::before{background:var(--ink)}#statement::after{color:#fff}#statement .lbl{color:#fff}#statement .lbl::before{background:#fff}</style>
+<p class="lbl">Решение · Альфа.Навигатор</p>
+<h2 style="font-size:92px;line-height:1.08;width:1560px">Не «отказано», а что мешает, что поможет и что банк уже проверил</h2>
+<p style="font:600 40px/1.3 var(--head);width:1400px">Диагностика препятствий и проверенные варианты — в той же заявке. Клиент выбирает вариант или объясняет, почему условия не подходят, — и согласование продолжается без новой анкеты</p>
+</section>
+
+<!-- 06 · Путь заявки -->
+<section class="slide" id="flow" style="padding-top:84px;gap:28px">
+<p class="lbl">Весь путь работает на стенде · alfanav.ru</p>
+<h2>Одна заявка — от подбора до выдачи, без звонков</h2>
+<div style="display:grid;grid-template-columns:repeat(3,512px);gap:24px 64px;margin-top:4px">
+<div style="display:flex;flex-direction:column;gap:10px"><img class="shot" src="img/sb-01-catalog.png" alt="Каталог продуктов" style="width:512px;height:290px;object-fit:cover;object-position:top"><p class="cap"><b>1. Подбор</b> продукта по цели</p></div>
+<div style="display:flex;flex-direction:column;gap:10px"><img class="shot" src="img/sb-02-finance.png" alt="Шаг Финансы" style="width:512px;height:290px;object-fit:cover;object-position:center 30%"><p class="cap"><b>2. Финансы</b> из оборотов, график — за полями</p></div>
+<div style="display:flex;flex-direction:column;gap:10px"><img class="shot" src="img/sb-03-map.png" alt="Карта решений" style="width:512px;height:290px;object-fit:cover;object-position:top"><p class="cap"><b>3. Карта решений</b> вместо отказа</p></div>
+<div style="display:flex;flex-direction:column;gap:10px"><img class="shot" src="img/sb-06-bank-card.png" alt="Карточка у сотрудника" style="width:512px;height:290px;object-fit:cover;object-position:top"><p class="cap"><b>4. Банк</b> видит выбор клиента</p></div>
+<div style="display:flex;flex-direction:column;gap:10px"><img class="shot" src="img/sb-07-counter-offer.png" alt="Предложение клиенту" style="width:512px;height:290px;object-fit:cover;object-position:top"><p class="cap"><b>5. Предложение</b> одной кнопкой</p></div>
+<div style="display:flex;flex-direction:column;gap:10px"><img class="shot" src="img/sb-08-issued.png" alt="Кредит выдан" style="width:512px;height:290px;object-fit:cover;object-position:center 45%"><p class="cap"><b>6. Договор подписан</b>, кредит выдан</p></div>
+</div>
+</section>
+
+<!-- 07 · Карта решений (экран) -->
+<section class="slide" id="decision-map" style="display:grid;grid-template-columns:660px 1fr;gap:64px;align-items:start">
 <div style="display:flex;flex-direction:column;gap:32px">
-<p style="font-size:28px;color:#5f5f66">Главное отличие</p>
-<h2 style="font-size:64px;font-weight:700;line-height:1.12">Карта решений</h2>
+<p class="lbl">Главное отличие</p>
+<h2>Карта решений</h2>
 <div style="display:flex;flex-direction:column;gap:20px">
-<div style="background:#ffffff;border-radius:16px;padding:28px 32px;display:flex;flex-direction:column;gap:8px"><h3 style="font-size:30px;font-weight:700">Что не проходит</h3><p style="font-size:26px;line-height:1.35;color:#5f5f66">нагрузка, лимит, нехватка данных</p></div>
-<div style="background:#ffffff;border-radius:16px;padding:28px 32px;display:flex;flex-direction:column;gap:8px"><h3 style="font-size:30px;font-weight:700">Что поможет и что нет</h3><p style="font-size:26px;line-height:1.35;color:#5f5f66">«больший срок не снимет лимит суммы»</p></div>
-<div style="background:#ffffff;border-radius:16px;padding:28px 32px;display:flex;flex-direction:column;gap:8px"><h3 style="font-size:30px;font-weight:700">До двух проверенных вариантов</h3><p style="font-size:26px;line-height:1.35;color:#5f5f66">платёж, переплата, график, покрытие</p></div>
+<div class="card accent"><h3>Что не проходит</h3><p class="t-s">нагрузка, лимит, нехватка данных</p></div>
+<div class="card accent"><h3>Что поможет и что нет</h3><p class="t-s">«больший срок не снимет лимит суммы»</p></div>
+<div class="card accent"><h3>До двух проверенных вариантов</h3><p class="t-s">платёж, переплата, график, покрытие</p></div>
 </div>
 </div>
-<img src="img/s-decision-map.png" alt="Карта решений на странице заявки клиента" style="width:960px;height:824px;object-fit:contain;background:#ffffff;border-radius:16px">
-
+<img class="shot" src="img/s-decision-map.png" alt="Карта решений на странице заявки клиента" style="width:960px;height:824px">
 </section>
 
-<section class="slide" id="variants" style="background:#f2f3f5;color:#1f1f22;font-family:Arial, sans-serif;padding:128px;display:grid;grid-template-columns:760px 1fr;gap:64px;align-items:start">
+<!-- 08 · Как работает: логика карты -->
+<section class="slide" id="mechanics">
+<p class="lbl">Как работает карта решений</p>
+<h2 style="width:1600px">Вариант появляется, только если прошёл все правила банка заново</h2>
+<div style="display:flex;align-items:stretch;gap:18px">
+<div class="node k" style="width:270px"><b>Запрос</b>не прошёл правила</div>
+<span class="arrow">→</span>
+<div class="node" style="width:300px"><b>Какое препятствие?</b>нагрузка, лимит, данные, стоп-фактор</div>
+<span class="arrow">→</span>
+<div class="node" style="width:330px"><b>Кандидаты</b>меньше сумма или дольше срок — в рамках продукта</div>
+<span class="arrow">→</span>
+<div class="node" style="width:330px"><b>Все правила заново?</b>лимиты, нагрузка, стоп-факторы, оценка</div>
+<span class="arrow">→</span>
+<div class="node r" style="width:270px"><b>До двух вариантов</b>клиент выбирает</div>
+</div>
+<div class="grid2">
+<div class="card"><h3>Пример: Пекарня Восход</h3>
+<p class="t"><b style="font:800 40px var(--head)">4,5 → 2,9 млн ₽</b> на те же 36 мес.</p>
+<p class="t"><b style="font:800 40px var(--head)">169 538 → 109 258 ₽</b> платёж в месяц</p>
+<p class="t"><b style="font:800 40px var(--head);color:var(--red-t)">48% → 34%</b> нагрузка при ориентире 35%</p>
+<p class="t-s">Переплата 1 033 277 ₽ указана рядом — не только платёж</p></div>
+<div class="card dark"><h3>Чего карта не делает</h3>
+<ul class="t"><li>Не обходит стоп-фактор сроком: «нет» — честный ответ, без искусственных предложений</li><li>Не называет вариант «лучшим» без критерия</li><li>Не одобряет кредит: выбор клиента — запрос на рассмотрение, решает банк</li></ul></div>
+</div>
+<p class="t-s">Варианты строит backend теми же правилами, что и решение; интерфейс только показывает результат. docs/decision-map.md</p>
+</section>
+
+<!-- 09 · Детали варианта -->
+<section class="slide" id="variants" style="display:grid;grid-template-columns:720px 1fr;gap:64px;align-items:start">
 <div style="display:flex;flex-direction:column;gap:32px">
-<p style="font-size:28px;color:#5f5f66">Не калькулятор</p>
-<h2 style="font-size:60px;font-weight:700;line-height:1.12">Вариант появляется, только если прошёл все правила банка заново</h2>
-<div style="background:#ffffff;border-radius:16px;padding:32px 36px;display:flex;flex-direction:column;gap:18px">
-<p style="font-size:30px;line-height:1.3"><b style="font-size:44px">4,5 → 2,9 млн ₽</b> на те же 36 мес.</p>
-<p style="font-size:30px;line-height:1.3"><b style="font-size:44px">169 538 → 109 258 ₽</b> в месяц</p>
-<p style="font-size:30px;line-height:1.3"><b style="font-size:44px;color:#d72505">48% → 34%</b> нагрузка при ориентире 35%</p>
+<p class="lbl">Не калькулятор</p>
+<h2 style="font-size:54px">Сравнение «запрошено / предложено» с графиком и покрытием</h2>
+<div class="card"><p class="t">Платёж, ставка, переплата, график платежей и покрытие покупки — до того, как клиент ответит банку</p></div>
+<div class="card dark"><p class="t">Клиент нажимает «Выбрать» или «Ни один не подходит» и указывает причину. Ответ уходит сотруднику в ту же заявку</p></div>
 </div>
-<div style="background:#212124;border-radius:16px;padding:28px 36px"><p style="font-size:27px;line-height:1.4;color:#ffffff">Стоп-фактор вариантами не обходится: если мешает он, система честно говорит «нет» и не рисует искусственных предложений</p></div>
-</div>
-<img src="img/s-variant.png" alt="Детали варианта, сравнение с запросом и кнопки выбора" style="width:840px;height:824px;object-fit:contain;background:#ffffff;border-radius:16px">
-
+<img class="shot" src="img/s-variant.png" alt="Детали варианта, сравнение с запросом и кнопки выбора" style="width:900px;height:824px">
 </section>
 
-<section class="slide" id="stress" style="background:#f2f3f5;color:#1f1f22;font-family:Arial, sans-serif;padding:128px;display:grid;grid-template-columns:680px 1fr;gap:64px;align-items:center">
-<div style="display:flex;flex-direction:column;gap:28px">
-<p style="font-size:28px;color:#5f5f66">Стресс-тест до подписания</p>
-<h2 style="font-size:56px;font-weight:700;line-height:1.12">«Потяну ли я платёж, если выручка просядет?»</h2>
-<p style="font-size:132px;font-weight:700;line-height:1;color:#d72505">−48 947 ₽</p>
-<p style="font-size:30px;line-height:1.4">кассовый разрыв с 28.02.2027 при поступлениях на 20% ниже — для запрошенных 4,5 млн. Клиент видит это до подписи, а не на первой просрочке</p>
-<p style="font-size:26px;line-height:1.4"><b>Ещё до отправки:</b> на шаге «Финансы» график остатка пересчитывается при каждой правке выручки и расходов — с выпиской и без неё</p>
-<p style="font-size:24px;line-height:1.4;color:#5f5f66">Дебиторская просрочка у МСП — 6,8%, выросла в 1,3 раза (НКР, 2026). Поэтому есть и ползунок «задержка оплаты крупнейшего клиента»</p>
+<!-- 10 · Банковская логика и этапы -->
+<section class="slide" id="stages">
+<p class="lbl">Банковская логика · этапы заявки</p>
+<h2 style="width:1600px">Очевидное решают правила, пограничное — сотрудник; каждый шаг виден и сохранён в истории</h2>
+<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:0;border:1px solid var(--ink);background:var(--paper)">
+<div style="padding:20px;border-right:1px solid var(--line)"><p class="mono" style="color:var(--red-t)">01</p><p class="cap"><b>Подача</b></p></div>
+<div style="padding:20px;border-right:1px solid var(--line)"><p class="mono" style="color:var(--red-t)">02</p><p class="cap"><b>Полнота</b> данных</p></div>
+<div style="padding:20px;border-right:1px solid var(--line)"><p class="mono" style="color:var(--red-t)">03</p><p class="cap"><b>Данные компании</b> (ЕГРЮЛ, БКИ)</p></div>
+<div style="padding:20px;border-right:1px solid var(--line)"><p class="mono" style="color:var(--red-t)">04</p><p class="cap"><b>Оценка риска</b></p></div>
+<div style="padding:20px;border-right:1px solid var(--line)"><p class="mono" style="color:var(--red-t)">05</p><p class="cap"><b>Решение</b></p></div>
+<div style="padding:20px;border-right:1px solid var(--line)"><p class="mono" style="color:var(--red-t)">06</p><p class="cap"><b>Подписание</b></p></div>
+<div style="padding:20px"><p class="mono" style="color:var(--red-t)">07</p><p class="cap"><b>Выдача</b></p></div>
 </div>
-<img src="img/s-cashflow.png" alt="Стресс-тест: кассовый разрыв при падении поступлений на 20%" style="width:920px;height:512px;object-fit:contain;background:#ffffff;border-radius:16px">
-
+<div class="grid2" style="margin-top:4px">
+<div class="card"><h3>Четыре исхода, у каждого причина</h3>
+<ul class="t"><li><b>Одобрение</b> — решили правила</li><li><b>Другие условия</b> — банк сам предлагает сумму и срок</li><li><b>Ручная проверка / дозапрос документов</b> — решает сотрудник</li><li><b>Отказ</b> — с причинами и «Что дальше»</li></ul></div>
+<div class="card"><h3>Две роли в одном интерфейсе</h3>
+<ul class="t"><li><b>Клиент:</b> «Сейчас / что дальше», шкала этапов, обновление карточки без перезагрузки</li><li><b>Сотрудник:</b> очередь с меткой «клиент ответил», проверки, оценка, черновик решения по правилам</li><li>Решение сотрудника перепроверяется теми же правилами и пишется в историю</li></ul></div>
+</div>
+<p class="t-s" style="width:1500px">14 статусов, 7 видимых этапов — docs/architecture.md. Оценка риска — прозрачная балльная формула на правилах, не обученная модель (docs/decision-rules.md). Общий веб-интерфейс с переключением роли допустим по требованиям организаторов.</p>
 </section>
 
-<section class="slide" id="finance" style="background:#f2f3f5;color:#1f1f22;font-family:Arial, sans-serif;padding:128px;display:grid;grid-template-columns:680px 1fr;gap:64px;align-items:start">
+<!-- 11 · Банк -->
+<section class="slide" id="bank" style="display:grid;grid-template-columns:1fr 620px;gap:64px;align-items:start">
+<img class="shot" src="img/sb-06-bank-card.png" alt="Карточка заявки у кредитного аналитика с выбором клиента" style="width:1000px;height:625px">
 <div style="display:flex;flex-direction:column;gap:28px">
-<p style="font-size:28px;color:#5f5f66">Финансы без ручного ввода</p>
-<h2 style="font-size:56px;font-weight:700;line-height:1.12">Одна кнопка вместо таблицы цифр</h2>
-<div style="background:#ffffff;border-radius:16px;padding:28px 32px;display:flex;flex-direction:column;gap:16px">
-<p style="font-size:28px;line-height:1.35"><b style="font-size:40px">216 документов</b><br>поступлений → выручка 18 млн ₽ за 12 мес.</p>
-<p style="font-size:28px;line-height:1.35"><b style="font-size:40px">13 операций</b><br>исключены: свои переводы, возвраты, кредиты</p>
-<p style="font-size:28px;line-height:1.35"><b style="font-size:40px">5,4 млн ₽</b><br>выплат собственнику не попали в расходы</p>
-</div>
-<p style="font-size:26px;line-height:1.4;color:#5f5f66">Обороты в Альфа-Банке, файл 1С из любого банка или вручную. В анкету — только то, что клиент отметил</p>
-</div>
-<img src="img/s-finance.png" alt="Значения из оборотов по счёту на шаге «Финансы»" style="width:920px;height:824px;object-fit:contain;background:#ffffff;border-radius:16px">
-
-</section>
-
-<section class="slide" id="bank" style="background:#f2f3f5;color:#1f1f22;font-family:Arial, sans-serif;padding:128px;display:grid;grid-template-columns:1fr 600px;gap:64px;align-items:start">
-<img src="img/sb-06-bank-card.png" alt="Карточка заявки у кредитного аналитика с выбором клиента" style="width:1000px;height:625px;object-fit:contain;background:#ffffff;border-radius:16px">
-<div style="display:flex;flex-direction:column;gap:28px">
-<p style="font-size:28px;color:#5f5f66">Сторона банка</p>
-<h2 style="font-size:56px;font-weight:700;line-height:1.12">Ответ клиента — сразу в предложение</h2>
-<ul style="font-size:28px;line-height:1.45;display:flex;flex-direction:column;gap:14px">
+<p class="lbl">Сторона банка</p>
+<h2 style="font-size:54px">Ответ клиента — сразу в предложение</h2>
+<ul class="t" style="font-size:27px">
 <li>Очередь с меткой «клиент ответил»</li>
 <li>Выбор клиента вверху карточки и кнопка «Предложить выбранные клиентом условия»</li>
 <li>Анкета, ЕГРЮЛ, история, проверки, оценка — на одном экране</li>
 <li>Шкала риска, факторы оценки и нагрузка — на графиках</li>
-<li>Черновик решения по правилам</li>
-<li>Решение сотрудника тоже перепроверяется правилами и пишется в историю</li>
+<li>Черновик решения по правилам; решение требует комментария</li>
 </ul>
 </div>
-
 </section>
 
-<section class="slide" id="signing" style="background:#f2f3f5;color:#1f1f22;font-family:Arial, sans-serif;padding:96px 128px 120px;display:flex;flex-direction:column;gap:32px">
-<p style="font-size:28px;color:#5f5f66">Подписание и выдача</p>
-<h2 style="font-size:60px;font-weight:700;line-height:1.12;width:1660px">Клиент подписывает договор, который прочитал, — а не одну кнопку</h2>
+<!-- 12 · Подписание -->
+<section class="slide" id="signing" style="padding-top:84px;gap:28px">
+<p class="lbl">Подписание и выдача</p>
+<h2 style="width:1660px;font-size:54px">Клиент подписывает договор, который прочитал, — а не одну кнопку</h2>
 <div style="display:grid;grid-template-columns:808px 808px;gap:48px">
-<div style="display:flex;flex-direction:column;gap:16px"><div style="width:808px;height:505px;overflow:hidden;border-radius:16px;background:#ffffff"><img src="img/s-contract.png" alt="Синтетический кредитный договор с графиком платежей и водяными знаками" style="display:block;width:1131px;height:707px;margin:-30px 0 0 -161px"></div><p style="font-size:26px;line-height:1.35"><b>Договор из данных заявки:</b> стороны, ставка, цель, график платежей до копеек. Водяные знаки «ОБРАЗЕЦ · ДЕМО», PDF через печать</p></div>
-<div style="display:flex;flex-direction:column;gap:16px"><div style="width:808px;height:505px;overflow:hidden;border-radius:16px;background:#ffffff"><img src="img/s-signing.png" alt="Код подтверждения: имитация push-уведомления и автоподстановка" style="display:block;width:1131px;height:707px;margin:-4px 0 0 -161px"></div><p style="font-size:26px;line-height:1.35"><b>Код подтверждения:</b> имитация push «Альфа-Бизнес» на экране, код подставляется сам. SMS и внешних каналов нет — путь внутри продукта</p></div>
+<div style="display:flex;flex-direction:column;gap:14px"><div class="shot" style="width:808px;height:480px;overflow:hidden"><img src="img/s-contract.png" alt="Синтетический кредитный договор с графиком платежей" style="display:block;width:1131px;height:707px;margin:-30px 0 0 -161px"></div><p class="cap"><b>Договор из данных заявки:</b> стороны, ставка, цель, график платежей до копеек. Водяные знаки «ОБРАЗЕЦ · ДЕМО», PDF через печать</p></div>
+<div style="display:flex;flex-direction:column;gap:14px"><div class="shot" style="width:808px;height:480px;overflow:hidden"><img src="img/s-signing.png" alt="Код подтверждения: имитация push-уведомления" style="display:block;width:1131px;height:707px;margin:-4px 0 0 -161px"></div><p class="cap"><b>Код подтверждения:</b> имитация push «Альфа-Бизнес» на экране, код подставляется сам. SMS и внешних каналов нет</p></div>
 </div>
-<p style="font-size:24px;line-height:1.4;color:#5f5f66">После подписи — «Кредит выдан», договор со штампами простой электронной подписи остаётся в заявке. Подпись и перевод денег смоделированы, как допускает кейс</p>
-
+<p class="t-s" style="width:1500px">После подписи — «Кредит выдан», договор со штампами простой электронной подписи остаётся в заявке. Подпись и перевод денег смоделированы, юридической силы нет.</p>
 </section>
 
-<section class="slide" id="assistant" style="background:#f2f3f5;color:#1f1f22;font-family:Arial, sans-serif;padding:128px;display:grid;grid-template-columns:680px 1fr;gap:64px;align-items:start">
+<!-- 13 · Финансы -->
+<section class="slide" id="finance" style="display:grid;grid-template-columns:700px 1fr;gap:64px;align-items:start">
 <div style="display:flex;flex-direction:column;gap:28px">
-<p style="font-size:28px;color:#5f5f66">ИИ-помощник</p>
-<h2 style="font-size:56px;font-weight:700;line-height:1.12">ИИ, который не может соврать про деньги</h2>
-<ol style="font-size:28px;line-height:1.45;display:flex;flex-direction:column;gap:14px">
-<li>Локальная модель только определяет тему вопроса</li>
-<li>Ответ собирается из разрешённых фактов заявки — с основаниями</li>
-<li>Не меняет статусы и условия, не одобряет</li>
-<li>Без модели — помеченный шаблон, кредитный путь не страдает</li>
+<p class="lbl">Финансы без ручного ввода</p>
+<h2 style="font-size:54px">Одна кнопка вместо таблицы цифр</h2>
+<div class="card">
+<p class="t"><b style="font:800 40px var(--head)">216 документов</b><br>поступлений → выручка 18 млн ₽ за 12 мес.</p>
+<p class="t"><b style="font:800 40px var(--head)">13 операций</b><br>исключены: свои переводы, возвраты, кредиты</p>
+<p class="t"><b style="font:800 40px var(--head)">5,4 млн ₽</b><br>выплат собственнику не попали в расходы</p>
+</div>
+<p class="t-s">Обороты в Альфа-Банке (смоделировано), файл выписки 1С из любого банка или вручную. В анкету попадает только то, что клиент проверил. PDF и фото не распознаются</p>
+</div>
+<img class="shot" src="img/s-finance.png" alt="Значения из оборотов по счёту на шаге «Финансы»" style="width:900px;height:auto">
+</section>
+
+<!-- 14 · Стресс-тест -->
+<section class="slide" id="stress" style="display:grid;grid-template-columns:700px 1fr;gap:64px;align-items:center">
+<div style="display:flex;flex-direction:column;gap:26px">
+<p class="lbl">Стресс-тест до подписания</p>
+<h2 style="font-size:52px">«Потяну ли я платёж, если выручка просядет?»</h2>
+<p class="big" style="font-size:128px">−48 947 ₽</p>
+<p class="t">кассовый разрыв с 28.02.2027 при поступлениях на 20% ниже — для запрошенных 4,5 млн. Клиент видит это до подписи, а не на первой просрочке</p>
+<p class="t-s">Ещё на шаге «Финансы» график остатка пересчитывается при каждой правке полей. Просроченная дебиторка у МСП — 6,8% (НКР, 2026), поэтому есть ползунок «задержка оплаты крупнейшего клиента». Стресс-тест — статистика и правила, не скоринг и не вероятность одобрения</p>
+</div>
+<img class="shot" src="img/s-cashflow.png" alt="Стресс-тест: кассовый разрыв при падении поступлений на 20%" style="width:900px;height:512px">
+</section>
+
+<!-- 15 · Демо-сценарии A–F -->
+<section class="slide" id="scenarios" style="padding-top:84px;gap:24px">
+<p class="lbl">Демо-сценарии · /demo</p>
+<h2 style="font-size:54px">Шесть маршрутов: каждый исход проходится от клиента до банка</h2>
+<table>
+<tr><th style="width:70px">№</th><th style="width:520px">Сценарий</th><th style="width:330px">Компания</th><th>Что показывает</th></tr>
+<tr><td class="mono"><b>A</b></td><td><b>Успешное получение кредита</b></td><td>Грин Логистик</td><td>Автоматическое одобрение по правилам, принятие, подписание, «Кредит выдан»</td></tr>
+<tr><td class="mono"><b>B</b></td><td><b>Отказ с объяснением причин</b></td><td>Старт Плюс</td><td>Подтверждённый стоп-фактор — вариантов нет, причины и «Что дальше»</td></tr>
+<tr><td class="mono"><b>C</b></td><td><b>Альтернативные условия</b></td><td>Пекарня Восход</td><td>Карта решений → выбор варианта → предложение сотрудника → подпись</td></tr>
+<tr><td class="mono"><b>D</b></td><td><b>Отказ клиента от предложения</b></td><td>Пекарня Восход</td><td>«Ни один не подходит» с причиной; сотрудник видит ответ в карточке</td></tr>
+<tr><td class="mono"><b>E</b></td><td><b>Работа сотрудника банка</b></td><td>Пекарня Восход</td><td>Очередь, заявка на ручной проверке, решение, результат глазами клиента</td></tr>
+<tr><td class="mono"><b>F</b></td><td><b>Другие условия по правилам</b></td><td>ТехСнаб</td><td>Нагрузка выше порога — правила сами предлагают проходящие сумму и срок</td></tr>
+</table>
+<p class="t-s" style="width:1600px">Помощник внизу экрана ведёт по шагам и сам отмечает выполненные; «Заполнить демо-данными» — на каждом шаге анкеты. Вход не нужен, роль переключается в шапке. Исходы закреплены в тестах DemoScenariosTests; 7 синтетических компаний — в docs/test-scenarios.md.</p>
+</section>
+
+<!-- 16 · Архитектура и надёжность -->
+<section class="slide" id="tech" style="padding-top:84px;gap:26px">
+<p class="lbl">Архитектура и надёжность</p>
+<h2 style="font-size:54px">Решение принимает сервер; основной путь не зависит от ИИ</h2>
+<div style="display:flex;align-items:stretch;gap:16px">
+<div class="node" style="flex:1"><b>Веб-кабинет</b>React, TypeScript, Alfa Core Components, FSD; клиент и сотрудник</div>
+<span class="arrow">→</span>
+<div class="node k" style="flex:1.2"><b>API · ASP.NET Core</b>статусы, правила, Навигатор, история, JWT</div>
+<span class="arrow">→</span>
+<div class="node" style="flex:1"><b>PostgreSQL</b>заявки, версии, ключи идемпотентности</div>
+<span class="arrow">⇢</span>
+<div class="node" style="flex:1.2;border-style:dashed"><b>Python-сервисы</b>краш-тест, помощник — необязательны</div>
+</div>
+<div class="grid2">
+<div class="card"><h3>Скорость на стенде (p50 / p95)</h3>
+<table style="border:none;background:transparent"><tr><td style="padding:8px 0">Карточка заявки</td><td class="mono" style="padding:8px 0">22 / 37 мс</td></tr><tr><td style="padding:8px 0">Список заявок</td><td class="mono" style="padding:8px 0">33 / 65 мс</td></tr><tr><td style="padding:8px 0">Пересчёт «а что если»</td><td class="mono" style="padding:8px 0">23 / 28 мс</td></tr><tr><td style="padding:8px 0">Стресс-тест (два прогноза)</td><td class="mono" style="padding:8px 0">57 / 135 мс</td></tr></table>
+<p class="t-s" style="font-size:21px">20 запросов на операцию, docker compose на ноутбуке разработчика, 26.10.2026. Ориентир, не нагрузочный тест</p></div>
+<div class="card"><h3>Надёжность</h3>
+<ul class="t" style="font-size:26px"><li>Команды идемпотентны и проверяют версию заявки: повтор не создаёт дубликат</li><li>При отключённом ML заявка проходит до выдачи; чат и краш-тест показывают понятную ошибку</li><li>Права на заявку и версию проверяются до и после ответа помощника</li></ul></div>
+</div>
+<p class="mono" style="font-size:32px;background:var(--ink);color:#fff;padding:20px 32px;margin-top:2px">docker compose up --build <span style="color:#8d8c88;font-size:22px">&nbsp;· frontend :8081 · API :8080 · Swagger · Postman · OpenAPI</span></p>
+</section>
+
+<!-- 17 · ИИ как дополнение -->
+<section class="slide" id="assistant" style="display:grid;grid-template-columns:760px 1fr;gap:64px;align-items:start">
+<div style="display:flex;flex-direction:column;gap:26px">
+<p class="lbl">ИИ — дополнение, не основа</p>
+<h2 style="font-size:52px">ИИ, который не может соврать про деньги</h2>
+<ol class="t" style="font-size:26px">
+<li>Основной путь — на правилах: без ИИ заявка доходит до выдачи</li>
+<li>Помощник объясняет готовый результат: тему вопроса определяет локальная модель, ответ собирается из разрешённых фактов заявки — с основаниями</li>
+<li>Ничего не меняет и не одобряет; без модели — помеченный шаблон</li>
+<li>Подбор продукта по описанию цели — необязательный ИИ-чат; при недоступности — запасной вариант, каталог можно выбрать вручную</li>
 </ol>
-<p style="font-size:24px;line-height:1.4;color:#5f5f66">Qwen2.5-1.5B, Q4_K_M, на CPU внутри контура — данные клиента не уходят во внешние API</p>
+<p class="t-s" style="font-size:22px">Qwen2.5-1.5B-Instruct Q4_K_M на CPU, локально, платных API и GPU не нужно. На наборе из 30 вручную составленных вопросов модель определила тему верно в 27 случаях, остальные три исправлены правилами — это не независимая оценка</p>
 </div>
-<img src="img/s-assistant.png" alt="Ответ помощника по заявке" style="width:920px;height:520px;object-fit:contain;background:#ffffff;border-radius:16px">
-
+<img class="shot" src="img/s-assistant.png" alt="Ответ помощника по заявке" style="width:900px;height:507px">
 </section>
 
-<section class="slide" id="research" style="background:#f2f3f5;color:#1f1f22;font-family:Arial, sans-serif;padding:128px 128px 160px;display:flex;flex-direction:column;gap:40px">
-<p style="font-size:28px;color:#5f5f66">Что показало исследование</p>
-<h2 style="font-size:64px;font-weight:700;line-height:1.12">Каждый вывод превратился в решение в продукте</h2>
-<div style="display:flex;flex-direction:column;background:#ffffff;border-radius:16px;padding:8px 40px">
-<div style="display:flex;gap:48px;padding:24px 0px;border-bottom:1px solid #e7e8ec">
-<p style="flex:1;font-size:30px;line-height:1.35;color:#5f5f66">Неполное финансирование и неожиданная стоимость</p>
-<p style="flex:1;font-size:30px;line-height:1.35">Показываем покрытие покупки, переплату и общую сумму, а не только платёж</p>
+<!-- 18 · Метрики и ценность -->
+<section class="slide" id="value" style="padding-top:84px;gap:26px">
+<p class="lbl">Метрики и ценность</p>
+<h2 style="font-size:54px;width:1650px">Главная метрика — заявки, дошедшие до согласованного решения без повторной подачи</h2>
+<div class="grid3">
+<div class="card"><h3>Предприниматель</h3><ul class="t" style="font-size:25px"><li>Причина решения и следующий шаг</li><li>Платёж, переплата, покрытие до согласия</li><li>Данные и финансы без повторного ввода</li><li>Проверка, выдержит ли бизнес платёж</li></ul></div>
+<div class="card"><h3>Банк</h3><ul class="t" style="font-size:25px"><li>Ответ клиента в той же заявке, с контекстом</li><li>Цифры из оборотов, а не только со слов</li><li>Правила решают очевидное, специалист — спорное</li><li>Решения объяснимы и хранятся в истории</li></ul></div>
+<div class="card dark"><h3>Защитные метрики</h3><ul class="t" style="font-size:25px"><li>Просрочка 30+ и 90+ по выданным через Навигатор — не выше сопоставимых</li><li>Нагрузка не сдвигается к порогу 35%</li><li>«Пустых» отказов — ноль</li></ul></div>
 </div>
-<div style="display:flex;gap:48px;padding:24px 0px;border-bottom:1px solid #e7e8ec">
-<p style="flex:1;font-size:30px;line-height:1.35;color:#5f5f66">У продуктов разные лимиты, сроки и требования</p>
-<p style="flex:1;font-size:30px;line-height:1.35">Каждый вариант заново проходит все правила продукта</p>
-</div>
-<div style="display:flex;gap:48px;padding:24px 0px;border-bottom:1px solid #e7e8ec">
-<p style="flex:1;font-size:30px;line-height:1.35;color:#5f5f66">Длинный срок дешевле в месяц, но дороже в сумме</p>
-<p style="flex:1;font-size:30px;line-height:1.35">Не называем вариант «лучшим»; рядом с платежом — переплата</p>
-</div>
-<div style="display:flex;gap:48px;padding:24px 0px">
-<p style="flex:1;font-size:30px;line-height:1.35;color:#5f5f66">Подбор и калькуляторы уже есть у Сбера, iwoca, Funding Circle</p>
-<p style="flex:1;font-size:30px;line-height:1.35">Новизна — в действии: ответ клиента и решение сотрудника в одной заявке</p>
-</div>
-</div>
-<p style="position:absolute;left:128px;bottom:64px;width:1500px;font-size:24px;color:#5f5f66">Источники: SBCS 2025 (США), British Business Bank 2025, НКР 07.2026 (выдачи МСП в 2025 −15%), публичные условия Альфа-Банка, Т-Банка, Сбера, ВТБ</p>
-
+<div class="card"><p class="t" style="font-size:25px"><b style="font-family:var(--head)">Дерево метрик:</b> вход — доля отправленных анкет и время заполнения; понимание — ответы на карту решений и верно названная переплата; согласование — циклы «банк ↔ клиент» и время до решения; банк — доля заявок без сотрудника; итог — доля принятых предложений.</p></div>
+<p class="t-s" style="width:1650px">Эффекты для банка — гипотезы: время решения, конверсия и число повторных заявок не измерялись. Проверка — тесты с 5–8 предпринимателями, интервью с 3–5 кредитными специалистами, пилот на сопоставимых заявках. docs/metrics.md</p>
 </section>
 
-<section class="slide" id="value" style="background:#f2f3f5;color:#1f1f22;font-family:Arial, sans-serif;padding:128px 128px 160px;display:flex;flex-direction:column;gap:44px">
-<p style="font-size:28px;color:#5f5f66">Ценность</p>
-<h2 style="font-size:64px;font-weight:700;line-height:1.12">Что получают клиент и банк</h2>
-<div style="display:flex;gap:24px">
-<div style="flex:1;background:#ffffff;border-radius:16px;padding:40px;display:flex;flex-direction:column;gap:20px">
-<h3 style="font-size:36px;font-weight:700">Предприниматель</h3>
-<ul style="font-size:28px;line-height:1.45;display:flex;flex-direction:column;gap:12px">
-<li>Причина решения и конкретный следующий шаг</li>
-<li>Платёж, переплата и покрытие покупки до согласия</li>
-<li>Данные компании и финансы без повторного ввода</li>
-<li>Проверка, выдержит ли бизнес платёж</li>
-</ul>
+<!-- 19 · Приоритизация -->
+<section class="slide" id="priorities" style="padding-top:84px;gap:24px">
+<p class="lbl">Приоритизация</p>
+<h2 style="font-size:54px;width:1650px">Сначала работающий путь, потом отличие, потом дополнения — как просили организаторы</h2>
+<div class="grid3">
+<div class="card accent"><span class="tag r">Must</span><p class="cap">Сквозной путь до выдачи, обработка банком с этапами и решением, 4 исхода, история, Docker, синтетические данные</p></div>
+<div class="card accent"><span class="tag k">Should</span><p class="cap">Карта решений, ответ клиента в той же заявке, автозаполнение финансов, объяснимая ставка, график до принятия</p></div>
+<div class="card accent"><span class="tag">Could</span><p class="cap">Стресс-тест и рентген, помощник на локальной LLM, договор и подписание кодом, демо-сценарии</p></div>
 </div>
-<div style="flex:1;background:#ffffff;border-radius:16px;padding:40px;display:flex;flex-direction:column;gap:20px">
-<h3 style="font-size:36px;font-weight:700">Банк</h3>
-<ul style="font-size:28px;line-height:1.45;display:flex;flex-direction:column;gap:12px">
-<li>Ответ клиента в той же заявке, с контекстом</li>
-<li>Цифры из оборотов по счёту, а не только со слов</li>
-<li>Правила решают очевидное, специалист — спорное</li>
-<li>Решения объяснимы и сохраняются в истории</li>
-</ul>
-</div>
-</div>
-<p style="font-size:28px;line-height:1.4;color:#5f5f66;width:1600px">Эффекты для банка — гипотезы: время решения, конверсия и число повторных заявок не измерялись. Проверка — пользовательские тесты и пилот на сопоставимых заявках.</p>
-
+<table>
+<tr><th>Функция (оценка команды задним числом, RICE)</th><th style="width:150px">RICE</th><th style="width:560px">Решение</th></tr>
+<tr><td>Ответ клиента сотруднику в той же заявке</td><td class="mono">18,7</td><td>сделано</td></tr>
+<tr><td>Финансы из оборотов и выписки 1С</td><td class="mono">16,0</td><td>сделано</td></tr>
+<tr><td>Карта решений с проверенными вариантами</td><td class="mono">9,0</td><td>сделано — главное отличие, взяли при высокой цене</td></tr>
+<tr><td>Распознавание PDF-выписок · живой таймлайн SSE</td><td class="mono">1,5 · 2,7</td><td>отклонено: OCR с открытыми весами; карточка и так обновляется</td></tr>
+</table>
+<p class="t-s">Won't сейчас: регистрация, посткредитное обслуживание, распознавание PDF и фото, обученный скоринг, реальные интеграции. docs/prioritization.md</p>
 </section>
 
-<section class="slide" id="tech" style="background:#f2f3f5;color:#1f1f22;font-family:Arial, sans-serif;padding:128px 128px 160px;display:flex;flex-direction:column;gap:44px">
-<p style="font-size:28px;color:#5f5f66">Проверяемость</p>
-<h2 style="font-size:64px;font-weight:700;line-height:1.12">Запуск одной командой, решение — на сервере</h2>
-<div style="display:grid;grid-template-columns:1fr 1fr;gap:24px">
-<div style="background:#ffffff;border-radius:16px;padding:32px 40px;display:flex;flex-direction:column;gap:12px"><h3 style="font-size:30px;font-weight:700">Интерфейс</h3><p style="font-size:26px;line-height:1.4;color:#5f5f66">React, TypeScript, Alfa Core Components, FSD</p></div>
-<div style="background:#ffffff;border-radius:16px;padding:32px 40px;display:flex;flex-direction:column;gap:12px"><h3 style="font-size:30px;font-weight:700">Банковская логика</h3><p style="font-size:26px;line-height:1.4;color:#5f5f66">ASP.NET Core, PostgreSQL: статусы, правила, Навигатор, история</p></div>
-<div style="background:#ffffff;border-radius:16px;padding:32px 40px;display:flex;flex-direction:column;gap:12px"><h3 style="font-size:30px;font-weight:700">Аналитика и помощник</h3><p style="font-size:26px;line-height:1.4;color:#5f5f66">Python-сервисы во внутреннем контуре; без них основной путь работает</p></div>
-<div style="background:#ffffff;border-radius:16px;padding:32px 40px;display:flex;flex-direction:column;gap:12px"><h3 style="font-size:30px;font-weight:700">Тесты</h3><p style="font-size:26px;line-height:1.4;color:#5f5f66">backend 464, frontend 101 + 179 в браузере, Python 60</p></div>
+<!-- 20 · Результаты и тесты -->
+<section class="slide" id="results" style="padding-top:84px;gap:26px">
+<p class="lbl">Результаты · проверка жюри</p>
+<h2 style="font-size:54px">Проверяется за 10 минут, без платных API и GPU</h2>
+<div class="row">
+<div class="card"><p class="big" style="font-size:96px">464</p><p class="t">теста backend: права, версии, пересчёт Навигатора, контракты</p></div>
+<div class="card"><p class="big" style="font-size:96px">104</p><p class="t">модульных теста frontend</p></div>
+<div class="card"><p class="big" style="font-size:96px">179</p><p class="t">сценариев Playwright, включая подписание и ширины 320–1440 px; axe — 0 нарушений</p></div>
+<div class="card"><p class="big" style="font-size:96px">60</p><p class="t">тестов Python: краш-тест 25, помощник 35</p></div>
 </div>
-<p style="font-size:36px;font-weight:700;background:#212124;color:#ffffff;padding:28px 40px;border-radius:16px">docker compose up --build</p>
-<p style="font-size:28px;line-height:1.4">Вход не нужен · демо-сценарии A–F с помощником по шагам · «Заполнить демо-данными» на каждом шаге · Swagger, Postman, диаграммы — в README</p>
-<p style="position:absolute;left:128px;bottom:64px;width:1500px;font-size:24px;color:#5f5f66">Результаты тестов — прогон 26.10.2026; без платных API и GPU</p>
-
+<div class="grid2">
+<div class="card"><h3>Как проверить</h3>
+<ol class="t" style="font-size:26px"><li>Открыть alfanav.ru — вход не нужен</li><li>«Попробовать демо» → сценарий A–F → «Запустить»</li><li>«Заполнить демо-данными» → отправить заявку</li><li>Роль «Сотрудник» → решение → вернуться клиентом → подписать</li></ol></div>
+<div class="card"><h3>Что передано</h3>
+<ul class="t" style="font-size:26px"><li>Запуск одной командой, README, архитектура со схемами</li><li>Swagger/OpenAPI, коллекция Postman, тестовые сценарии</li><li>Синтетические данные и учётки, THIRD_PARTY_NOTICES</li></ul></div>
+</div>
+<p class="t-s" style="font-size:21px;width:1650px">Прогон 26.10.2026; строки про LLM и адаптивность чата получены 23–24.10. После правок дизайна v6 lint, typecheck, unit и build пройдены; в полном браузерном прогоне два спека падали из-за дизайна, их исправили и перепроверили точечно.</p>
 </section>
 
-<section class="slide" id="limits" style="background:#f2f3f5;color:#1f1f22;font-family:Arial, sans-serif;padding:128px 128px 160px;display:grid;grid-template-columns:1fr 1fr;gap:48px;align-items:start">
-<div style="display:flex;flex-direction:column;gap:28px">
-<p style="font-size:28px;color:#5f5f66">Честно о границах</p>
-<h2 style="font-size:56px;font-weight:700;line-height:1.12">Что в прототипе условно</h2>
-<ul style="font-size:28px;line-height:1.45;display:flex;flex-direction:column;gap:14px">
+<!-- 21 · Границы и дорожная карта -->
+<section class="slide" id="limits" style="display:grid;grid-template-columns:1fr 1fr;gap:64px;align-items:start;padding-top:84px">
+<div style="display:flex;flex-direction:column;gap:26px">
+<p class="lbl">Честно о границах</p>
+<h2 style="font-size:50px">Что в прототипе условно</h2>
+<ul class="t" style="font-size:26px">
 <li>Компании, ставки и правила синтетические, не тарифы Альфа-Банка</li>
-<li>Оценка риска — прозрачная формула, не обученная модель</li>
-<li>ЕГРЮЛ, БКИ, обороты, подпись и выдача смоделированы; код подписи — имитация push на экране</li>
-<li>PDF и фото не распознаются</li>
+<li>Оценка риска — прозрачная формула, не обученная модель; «проверенный вариант» — по правилам прототипа, не гарантия банка</li>
+<li>ЕГРЮЛ, БКИ, обороты, подпись и выдача смоделированы</li>
+<li>PDF и фото не распознаются; обработчик документов не подключён</li>
+<li>Отдельного интерфейса сотрудника нет — общий кабинет с переключением роли</li>
 <li>Интервью и замеров эффекта не было</li>
 </ul>
 </div>
-<div style="display:flex;flex-direction:column;gap:28px">
-<p style="font-size:28px;color:#5f5f66">Что дальше</p>
-<h2 style="font-size:56px;font-weight:700;line-height:1.12">Как довести до пилота</h2>
-<ol style="font-size:28px;line-height:1.45;display:flex;flex-direction:column;gap:14px">
-<li>Тесты с предпринимателями и кредитными специалистами</li>
-<li>Калибровка порогов и обученная модель за тем же контрактом</li>
-<li>Реальные реестры, бюро, обороты и электронная подпись</li>
-<li>Пилот: время решения, число уточнений, принятые предложения</li>
-</ol>
+<div style="display:flex;flex-direction:column;gap:26px">
+<p class="lbl">Дорожная карта</p>
+<h2 style="font-size:50px">Как довести до пилота</h2>
+<div class="card accent"><span class="tag r">Сейчас · до финала 17–27.11</span><p class="cap">Тесты с 5–8 предпринимателями на понимание карты решений и договора; доработка текстов</p></div>
+<div class="card accent"><span class="tag k">Дальше · пилот</span><p class="cap">Реальные реестры, бюро и обороты за тем же контрактом; события интерфейса; переписка со специалистом; главная и защитные метрики</p></div>
+<div class="card accent"><span class="tag">Потом</span><p class="cap">Калиброванная модель риска вместо правил; распознавание PDF моделью с открытыми весами; настоящая подпись и выдача; второй ключ риск-менеджера</p></div>
 </div>
-
 </section>
 
-<section class="slide" id="final" style="background:#212124;color:#ffffff;font-family:Arial, sans-serif;padding:128px;display:flex;flex-direction:column;justify-content:center;gap:40px">
-<div style="position:absolute;left:1504px;top:0px;width:288px;height:300px;background:#ef3124;border-radius:0px 0px 40px 40px"></div>
-<h2 style="font-size:96px;font-weight:700;line-height:1.05;width:1300px;color:#ffffff">Альфа.Навигатор</h2>
-<p style="font-size:44px;line-height:1.3;width:1300px;color:#ffffff">Клиент понимает решение и знает, что делать дальше. Банк продолжает ту же заявку, а не начинает заново.</p>
+<!-- 22 · Финал -->
+<section class="slide" id="final" style="background:var(--ink);color:#fff;justify-content:center;gap:40px">
+<style>#final::before{background:var(--red)}#final::after{color:#8d8c88}</style>
+<div style="position:absolute;right:128px;top:0;width:288px;height:300px;background:var(--red)"></div>
+<h2 style="font-size:104px;line-height:1.05;width:1300px">Альфа.Навигатор</h2>
+<p style="font:600 44px/1.3 var(--head);width:1300px">Клиент понимает решение и знает, что делать дальше. Банк продолжает ту же заявку, а не начинает заново.</p>
 <div style="display:flex;flex-direction:column;gap:12px">
-<p style="font-size:32px;color:#dcdde1">Демо: https://alfanav.ru</p>
-<p style="font-size:32px;color:#dcdde1">О продукте: docs/product.md · Запуск: README.md</p>
+<p class="mono" style="font-size:30px;color:#dcdbd6">Демо: https://alfanav.ru</p>
+<p class="mono" style="font-size:26px;color:#bdbcb7">О продукте: docs/product.md · Запуск: README.md</p>
 </div>
-
 </section>
-</body></html>
+
+</body>
+</html>

@@ -28,6 +28,8 @@ const verdicts = [
 
 const STEP_MS = 2400
 const HEADER = 60
+/** Доля прокрутки секции, за которую экран поднимается; дальше листаются этапы примера. */
+const INTRO_SHARE = 0.4
 const NAV_VIEW = { x: 1000, y: 600 }
 const TERM_MIN = 6
 const TERM_MAX = 60
@@ -45,7 +47,7 @@ function useBoundary() {
     }
     const line = pts.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)},${y.toFixed(1)}`).join(' ')
     const out = `${line} L${NAV_VIEW.x},0 L0,0 Z`
-    const mid = pts[Math.round(pts.length * 0.62)]
+    const mid = pts[Math.round(pts.length * 0.84)]
     return { line, out, label: { left: `${(mid[0] / NAV_VIEW.x) * 100}%`, top: `${(mid[1] / NAV_VIEW.y) * 100}%` } }
   }, [])
 }
@@ -65,12 +67,14 @@ export function HeroStage({ children }: { children: ReactNode }) {
   const sideRef = useRef<HTMLDivElement>(null)
   const skipRef = useRef<HTMLButtonElement>(null)
   const skipped = useRef(false)
+  const shownPhase = useRef(0)
 
   useEffect(() => {
-    if (reduced || manual) return
+    // В сцене этапы листаются прокруткой (ниже), по таймеру — только на узких экранах.
+    if (reduced || manual || scene) return
     const timer = window.setTimeout(() => setIndex((i) => (i + 1) % phases.length), STEP_MS)
     return () => window.clearTimeout(timer)
-  }, [phase, reduced, manual])
+  }, [phase, reduced, manual, scene])
 
   // Сцена: один rAF-подписчик; отписывается при размонтировании или выходе из режима сцены.
   useEffect(() => {
@@ -87,10 +91,14 @@ export function HeroStage({ children }: { children: ReactNode }) {
       const intro = skipped.current ? 1 : easeInOut(clamp01((now - t0) / 2600))
       const rect = section.getBoundingClientRect()
       const range = Math.max(1, rect.height - (vh - HEADER))
-      const q = clamp01((HEADER - rect.top) / (range * 0.8))
+      const raw = clamp01((HEADER - rect.top) / range)
+      // Первые 40% прокрутки экран поднимается, остальное — пять этапов примера, по одному на долю прокрутки.
+      const q = clamp01(raw / INTRO_SHARE)
+      const phaseNow = Math.min(phases.length - 1, Math.floor(clamp01((raw - INTRO_SHARE) / (1 - INTRO_SHARE)) * phases.length))
+      if (phaseNow !== shownPhase.current) { shownPhase.current = phaseNow; setIndex(phaseNow) }
       const c = Math.min(1, 0.6 * intro + 0.4 * q)
       const top = text.offsetHeight + 28
-      const key = `${c.toFixed(4)}|${top}`
+      const key = `${c.toFixed(4)}|${top}|${phaseNow}`
       if (key === lastKey) return
       lastKey = key
       stage.style.top = `${top}px`
@@ -137,7 +145,7 @@ export function HeroStage({ children }: { children: ReactNode }) {
     if (!section) return
     const rect = section.getBoundingClientRect()
     const range = rect.height - (window.innerHeight - HEADER)
-    window.scrollTo({ top: window.scrollY + rect.top - HEADER + range * 0.8, behavior: 'smooth' })
+    window.scrollTo({ top: window.scrollY + rect.top - HEADER + range * INTRO_SHARE, behavior: 'smooth' })
   }
 
   const amount = useCountUp(index >= 1 ? example.request / 1_000_000 : 0, reduced)
@@ -156,7 +164,7 @@ export function HeroStage({ children }: { children: ReactNode }) {
             <div className="hero__screen" role="group" aria-label="Пример карты решений">
               <div className="hero__bar" aria-hidden>
                 <span className="hero__logo">А</span>
-                <span>alfanav.ru · карта решений</span>
+                <span>Карта решений</span>
                 <span className="hero__barRight">{example.company} · {example.product} · ставка {Math.round(example.rate * 100)}%</span>
               </div>
               <div className="hero__body">
@@ -176,8 +184,8 @@ export function HeroStage({ children }: { children: ReactNode }) {
                   <span className="hero__zone hero__zone_out">ЗА ПРЕДЕЛАМИ ПРАВИЛ</span>
                   <span className="hero__zone hero__zone_in">ПРОХОДИТ ПО ПРАВИЛАМ</span>
                   <span className="hero__curveLabel" style={boundary.label}>граница нагрузки {Math.round(example.threshold * 100)}%</span>
-                  {[6, 12, 24, 36, 48, 60].map((n) => <span key={n} className="hero__tick hero__tick_x" style={{ left: `${xOf(n)}%` }}>{n}</span>)}
-                  {[0, 2, 4, 6].map((n) => <span key={n} className="hero__tick hero__tick_y" style={{ top: `${yOf(n * 1_000_000)}%` }}>{n} млн</span>)}
+                  {[12, 24, 36, 48].map((n) => <span key={n} className="hero__tick hero__tick_x" style={{ left: `${xOf(n)}%` }}>{n}</span>)}
+                  {[2, 4, 6].map((n) => <span key={n} className="hero__tick hero__tick_y" style={n === 6 ? { top: '6px', transform: 'none' } : { top: `${yOf(n * 1_000_000)}%` }}>{n} млн</span>)}
                   <span className={`hero__dot${failing ? ' hero__dot_bad' : ''}${index >= 1 ? '' : ' hero__off'}`} style={{ left: `${xOf(example.term)}%`, top: `${yOf(example.request)}%` }}>
                     <i /><b>{requestLabel}</b>
                   </span>

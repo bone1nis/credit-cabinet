@@ -113,7 +113,7 @@
   }
   .bank-queue__facts {
     display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px $space-sm; margin: 0;
-    > div:first-child { grid-column: 1 / -1; }
+    > div:nth-child(-n+3) { grid-column: 1 / -1; }
     dt { font-size: 12px; line-height: 16px; color: var(--cabinet-text-secondary); }
     dd { margin: 0; font-size: 13px; line-height: 18px; font-variant-numeric: tabular-nums; }
   }

@@ -16,6 +16,9 @@ const steps = [
   { title: 'Итог', text: 'Ответ клиента и решение сотрудника остаются в той же заявке: не нужны звонки, повторные анкеты и поиск, что было согласовано.' },
 ]
 
+/** Куда ставить подпись узла, чтобы она не лежала на линии: br — под узлом справа, bl — под слева, al — над слева, be — под, прижата к узлу справа, b — под узлом. */
+const labelPos = ['br', 'bl', 'al', 'be', 'al', 'b'] as const
+
 const requestPay = paymentOf(example.request)
 const variantPay = paymentOf(example.variant)
 const requestLoad = loadOf(example.request)
@@ -81,7 +84,8 @@ export function Story() {
       const vh = window.innerHeight
       const rect = section.getBoundingClientRect()
       const range = Math.max(1, rect.height - (vh - HEADER))
-      const p = clamp01((HEADER - rect.top) / range)
+      // Последний этап достигается на 88% прокрутки, чтобы итог успевал показаться до конца закреплённой секции.
+      const p = clamp01((HEADER - rect.top) / (range * 0.88))
       const key = p.toFixed(4)
       if (key === lastKey) return
       lastKey = key
@@ -150,7 +154,7 @@ export function Story() {
             <div className="story__thr" style={{ left: `${(nodeAt(2).x / 6)}%`, top: `${(nodeAt(2).y / 7)}%` }}><span>порог {Math.round(example.threshold * 100)}%</span></div>
           )}
           {nodes.map((n, i) => (
-            <div key={steps[i].title} className="story__node" style={{ left: `${n.x / 6}%`, top: `${n.y / 7}%` }} data-on={step >= i ? '' : undefined} data-right={n.x > 300 ? '' : undefined}>
+            <div key={steps[i].title} className="story__node" style={{ left: `${n.x / 6}%`, top: `${n.y / 7}%` }} data-on={step >= i ? '' : undefined} data-pos={labelPos[i]}>
               <i /><span>0{i + 1} {steps[i].title}</span>
             </div>
           ))}

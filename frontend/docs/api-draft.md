@@ -56,7 +56,7 @@
 | `POST /client/application-identity` | клиент | Новый серверный ID будущего черновика: `{ "id": "UUID" }` |
 | `GET /products` | вошедший | Каталог продуктов из конфигурации backend |
 | `GET /companies/{inn}` | клиент | Поиск компании (ЕГРЮЛ, мок): `CompanyInfo` / `404` |
-| `POST /recommend` `{ purposeText }` | клиент | Подбор продукта по цели: `{ productCode, confidence, reason, source }` |
+| `POST /recommend` `{ purposeText }` | клиент | Подбор продукта по цели: `{ productCode, confidence, reason, source }`. `productCode` всегда из каталога; `source`: `ai` — подобрано ИИ-сервисом (`Recommendation:Mode=Http`), `stub` — по ключевым словам (по умолчанию и при сбое/невалидном ответе ИИ), иное — внешний ml-services. Ошибка ИИ клиенту не возвращается (откат на `stub`); `confidence` < 0,5 UI считает «не определено». Экран показывает источник текстом |
 | `GET /client/applications` | клиент | Свои заявки |
 | `GET /bank/applications` | банк | Очередь: все заявки, кроме черновиков |
 | `GET /applications/{id}` | владелец / банк | Карточка |

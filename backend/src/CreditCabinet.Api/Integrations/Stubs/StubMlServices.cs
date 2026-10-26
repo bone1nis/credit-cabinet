@@ -36,17 +36,6 @@ public sealed class StubMlServices(TimeProvider clock) : IRegistryClient, ICredi
             });
     }
 
-    public Task<ProductRecommendation> RecommendAsync(string purposeText, CancellationToken ct)
-    {
-        var text = purposeText.ToLowerInvariant();
-        static bool Has(string text, params string[] words) => words.Any(text.Contains);
-        ProductRecommendation result;
-        if (Has(text, "оборудован", "печь", "станок", "техник", "линия", "автомобил"))
-            result = new("equipment", 0.86, "Цель — покупка оборудования", "stub");
-        else if (Has(text, "сырь", "товар", "разрыв", "поставщик", "оборот", "закупк"))
-            result = new("working", 0.8, "Цель — закупка и текущая работа с поставщиками", "stub");
-        else
-            result = new("express", 0.4, "Цель не определена — предлагаем универсальный экспресс-кредит", "stub");
-        return Task.FromResult(result);
-    }
+    public Task<ProductRecommendation> RecommendAsync(string purposeText, CancellationToken ct) =>
+        Task.FromResult(KeywordProductRecommender.Recommend(purposeText));
 }
