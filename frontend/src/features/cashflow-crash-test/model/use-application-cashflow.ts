@@ -1,14 +1,15 @@
 import { useEffect, useState } from 'react'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { analyzeApplicationCashflow } from '../api/analyze'
-import type { CashflowScenario } from './types'
+import type { CashflowInputs, CashflowScenario } from './types'
 
 /**
- * Расчёт с паузой 400 мс после последнего изменения сценария. Пока идёт пересчёт, прежние цифры остаются на месте
+ * Расчёт с паузой 400 мс после последнего изменения сценария или полей анкеты (inputs). Пока идёт пересчёт, прежние цифры остаются на месте
  * (placeholderData), чтобы блок не прыгал. Ошибка не мешает анкете: показывается текст и повтор.
  */
-export function useApplicationCashflow(id: string, scenario: CashflowScenario, statementFileId: string | null = null, enabled = true) {
-  const signature = enabled ? JSON.stringify([id, scenario, statementFileId]) : null
+export function useApplicationCashflow(id: string, scenario: CashflowScenario, statementFileId: string | null = null,
+  inputs: CashflowInputs | null = null, enabled = true) {
+  const signature = enabled ? JSON.stringify([id, scenario, statementFileId, inputs]) : null
   const [settled, setSettled] = useState<string | null>(null)
   useEffect(() => {
     if (!signature) return
@@ -17,7 +18,7 @@ export function useApplicationCashflow(id: string, scenario: CashflowScenario, s
   }, [signature])
   const query = useQuery({
     queryKey: ['application-cashflow', settled],
-    queryFn: ({ signal }) => analyzeApplicationCashflow(id, scenario, statementFileId, signal),
+    queryFn: ({ signal }) => analyzeApplicationCashflow(id, scenario, statementFileId, inputs, signal),
     enabled: settled !== null && settled === signature,
     placeholderData: keepPreviousData,
     retry: false,

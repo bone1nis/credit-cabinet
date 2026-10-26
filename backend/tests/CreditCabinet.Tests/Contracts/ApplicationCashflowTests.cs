@@ -80,6 +80,30 @@ public class ApplicationCashflowTests
     }
 
     [Fact]
+    public async Task Field_values_from_the_screen_override_saved_form_and_rescale_statement_operations()
+    {
+        var ml = new Ml();
+        using var app = new TestApp(settings: new() { ["Cashflow:Mode"] = "Http" }, cashflowHandler: ml);
+        using var client = await app.ClientAsync();
+        var id = await DraftAsync(client, realStatement: true);
+
+        static decimal Sum(JsonNode input, string direction) => input["transactions"]!.AsArray()
+            .Where(t => (string)t!["direction"]! == direction).Sum(t => (decimal)t!["amount"]!);
+        await client.PostAsJsonAsync($"/api/applications/{id}/cashflow", new { revenue = 18_000_000, expenses = 12_600_000 });
+        await client.PostAsJsonAsync($"/api/applications/{id}/cashflow", new { revenue = 36_000_000, expenses = 12_600_000, payments = 90_000 });
+        var (before, after) = (ml.Requests[0], ml.Requests[2]);
+        Assert.Equal(2m, Math.Round(Sum(after, "income") / Sum(before, "income"), 3));
+        Assert.Equal(Sum(before, "expense"), Sum(after, "expense"));
+        Assert.Equal(90_000m, (decimal)after["existing_monthly_payment"]!);
+
+        // Без выписки — годовые значения с экрана, даже если черновик ещё хранит другие.
+        var draft = await DraftAsync(client, realStatement: false);
+        await client.PostAsJsonAsync($"/api/applications/{draft}/cashflow", new { revenue = 24_000_000, expenses = 12_000_000 });
+        Assert.Equal(2_000_000m, (decimal)ml.Requests[4]["monthly_aggregates"]!["income"]!);
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync($"/api/applications/{draft}/cashflow", new { revenue = -1 })).StatusCode);
+    }
+
+    [Fact]
     public async Task Without_statement_it_is_an_annual_figures_estimate_and_ml_failure_is_503()
     {
         using var down = new TestApp(settings: new() { ["Cashflow:Mode"] = "Http" }, cashflowHandler: new Ml(HttpStatusCode.ServiceUnavailable));

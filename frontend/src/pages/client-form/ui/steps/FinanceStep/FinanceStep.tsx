@@ -233,10 +233,6 @@ export function FinanceStep({ applicationId, form, errors, update, setDocument, 
           {`Из выписки подставлено значений: ${fromCount || 0}. Проверьте их — поля можно исправить.`}
         </Plate>
       )}
-      {/* Короткий итог стресс-теста по операциям той же выписки; сценарии — в карточке заявки после отправки. */}
-      {phase === 'applied' && fromCount > 0 && documents.statement && applicationId && (
-        <CashflowSummary applicationId={applicationId} statementFileId={documents.statement.id} />
-      )}
 
       {phase === 'dismissed' && (
         <div className="client-form__autofill u-enter">
@@ -273,6 +269,15 @@ export function FinanceStep({ applicationId, form, errors, update, setDocument, 
           {...field('payments')}
         />
       </div>
+
+      {/* Итог стресс-теста следует за полями: с выпиской — по её операциям, без неё — по годовым цифрам. Сценарии — в карточке заявки. */}
+      {applicationId && form.revenue !== null && form.revenue > 0 && form.expenses !== null && (
+        <CashflowSummary
+          applicationId={applicationId}
+          statementFileId={documents.statement?.id ?? null}
+          inputs={{ revenue: form.revenue, expenses: form.expenses, payments: form.payments, amount: form.amount, term: form.term }}
+        />
+      )}
 
       <Note variant="calc">
         <span aria-live="polite" data-testid="net-flow" title="Среднее за месяц до платежей по кредитам: (выручка − расходы) / 12">
