@@ -6,6 +6,10 @@ import { Typography } from '@alfalab/core-components-typography'
 import { ChevronLeftMIcon } from '@alfalab/icons-glyph/ChevronLeftMIcon'
 import {
   applicationCommands,
+  demoDocumentFile,
+  demoStatementFile,
+  fetchDemoFile,
+  fileRepository,
   formCompleteness,
   formSteps,
   products,
@@ -32,7 +36,7 @@ import { ReviewStep } from '../steps/ReviewStep'
 import { FormTools } from '../FormTools'
 import { PrecheckBlock } from '../PrecheckBlock'
 import { SummaryAside } from '../SummaryAside'
-import { demoFill, pickDemoCompany } from '../../model/demo-fill'
+import { demoFill, emptyDocumentSlots, pickDemoCompany } from '../../model/demo-fill'
 import { resolveFormStep } from '../../model/form-step'
 import { useShownQuote } from '../../model/shown-quote'
 import { useWhatIf, type WhatIfState } from '../../model/use-what-if'
@@ -276,16 +280,28 @@ export function DraftEditor({ initial }: { initial: Application }) {
     setAttempted(false)
   }
 
-  // Демо: синтетика компании только в поля текущего шага; на шаге «Компания» данные реестра подтягиваются как по кнопке «Найти».
+  // Демо: синтетика компании в поля текущего шага. «Компания» — реестр как по кнопке «Найти»; «Документы» — демо-файлы
+  // обычной загрузкой во все пустые слоты; «Проверка» — согласие, сохраняется так же, как отметка вручную.
   const fillDemo = async () => {
     const patch = demoFill(step, demoCompany)
-    if (!patch) return
-    update(patch, ...Object.keys(patch))
-    if (step !== 2 || !patch.inn) return
+    if (step === 5) return void saveConsent.run(true)
+    if (patch) update(patch, ...Object.keys(patch))
+    if (step !== 2 && step !== 4) return
     setDemoPending(true)
     try {
-      const company = await lookupCompany(patch.inn).catch(() => null)
-      if (company) update({ company }, 'company')
+      if (step === 2 && patch?.inn) {
+        const company = await lookupCompany(patch.inn).catch(() => null)
+        if (company) update({ company }, 'company')
+      }
+      if (step === 4) {
+        // Выписка — в формате 1С той же компании, чтобы по ней строился стресс-тест; иначе PDF-образец.
+        const statement = demoStatementFile(draft.form.inn || demoCompany.inn)
+        await Promise.all(emptyDocumentSlots(product, draft.documents).map(async (key) => {
+          const file = (key === 'statement' && statement) || demoDocumentFile(key)
+          const saved = await fetchDemoFile(file).then((f) => fileRepository.upload(f)).catch(() => null)
+          if (saved) setDocument(key, saved)
+        }))
+      }
     } finally {
       setDemoPending(false)
     }
@@ -344,7 +360,7 @@ export function DraftEditor({ initial }: { initial: Application }) {
         total={completeness.total}
         canJump={!!completeness.first && completeness.first.step <= draft.maxStep}
         onJump={jumpToEmpty}
-        demo={step <= 3 ? { company: demoCompany.name, pending: demoPending, onFill: () => void fillDemo() } : null}
+        demo={{ company: demoCompany.name, pending: demoPending || saveConsent.pending, onFill: () => void fillDemo() }}
       />
       <nav aria-label="Шаги заявки" className="client-form__steps" ref={stepsRef}>
         <p className="client-form__stepCaption" aria-live="polite">
