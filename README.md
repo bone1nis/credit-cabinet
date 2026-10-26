@@ -24,7 +24,7 @@
 | Тестовые сценарии и данные | [docs/test-scenarios.md](docs/test-scenarios.md), [demo-documents](demo-documents/README.md); учётки API: `client@demo.local` / `client-demo`, `analyst@demo.local` / `analyst-demo` |
 | Модель решения и скоринга | [docs/decision-rules.md](docs/decision-rules.md) — балльная модель на правилах, стоп-факторы, зоны, ставка |
 | Сторонние компоненты и смоделированные интеграции | [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) |
-| Исследование и обоснование MVP | [docs/research.md](docs/research.md), [docs/mvp-rationale.md](docs/mvp-rationale.md), [презентация](docs/presentation/alfa-navigator.pdf) |
+| Исследование, приоритизация, метрики | [research.md](docs/research.md), [prioritization.md](docs/prioritization.md), [metrics.md](docs/metrics.md), [requirements.md](docs/requirements.md), [презентация](docs/presentation/alfa-navigator.pdf) |
 
 ## О продукте за 2 минуты
 
@@ -305,15 +305,11 @@ python3 deploy/package_release.py --output release/credit-cabinet-source.zip
 
 ## Документация
 
-- **[О продукте](docs/product.md)**: проблема, исследование, функции, преимущества, скриншоты; [презентация](docs/presentation/alfa-navigator.pdf).
-- [Исследование](docs/research.md): JTBD, гипотезы и как они изменили продукт, что взяли и что отклонили после анализа конкурентов.
-- [Тестовые сценарии](docs/test-scenarios.md): данные для ввода, ожидаемые исходы, правила решения, автоматические проверки.
-- [Архитектура](docs/architecture.md) и [путь пользователя](docs/user-journey.md).
-- [Карта решений](docs/decision-map.md): что это, как работает и зачем.
-- [Правила решения и ценообразования](docs/decision-rules.md) (продукты, зоны оценки, стоп-факторы, ставка, факторы) и [обоснование состава MVP](docs/mvp-rationale.md).
-- [Frontend](frontend/README.md), [backend](backend/README.md), [API-контракт](frontend/docs/api-draft.md).
-- [Подготовленные технические точки расширения ML](docs/ml-contract.md) — описание существующих возможностей, не обязательная архитектура ML.
-- [Развёртывание и обновление VPS](deploy/README.md).
+Навигатор по всем документам и карта «критерий кейса → чем подтверждаем» — **[docs/README.md](docs/README.md)**.
+
+- **Продукт:** [о продукте](docs/product.md), [исследование](docs/research.md) (метод, JTBD, персоны, CJM, аналоги, гипотезы), [требования кейса и ответы организаторов](docs/requirements.md), [приоритизация](docs/prioritization.md) (карта историй, MoSCoW, RICE, дорожная карта), [метрики успеха](docs/metrics.md), [обоснование MVP](docs/mvp-rationale.md), [презентация](docs/presentation/alfa-navigator.pdf).
+- **Банковская логика:** [карта решений](docs/decision-map.md), [правила решения и ценообразования](docs/decision-rules.md), [путь пользователя](docs/user-journey.md), [тестовые сценарии](docs/test-scenarios.md).
+- **Техника:** [архитектура](docs/architecture.md), [API-контракт](frontend/docs/api-draft.md), [точки подключения ML](docs/ml-contract.md), [frontend](frontend/README.md), [backend](backend/README.md), [развёртывание](deploy/README.md).
 
 ## Структура и документация
 
