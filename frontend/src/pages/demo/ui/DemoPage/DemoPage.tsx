@@ -41,16 +41,7 @@ function CompanyCard({ company, selected, onSelect }: { company: DemoCompany; se
   )
 }
 
-function ScenarioCard({ scenario, company, role, active, onStart, onRecommended }: {
-  scenario: Scenario
-  company: DemoCompany
-  role: DemoRole
-  active: boolean
-  onStart: () => void
-  onRecommended: () => void
-}) {
-  const recommended = findDemoCompany(scenario.companyInn)
-  const matches = scenario.companyInn === company.inn
+function ScenarioCard({ scenario, role, active, onStart }: { scenario: Scenario; role: DemoRole; active: boolean; onStart: () => void }) {
   const startsWith = scenario.steps[0].role
   return (
     <li className={`demo-page__scenario${active ? ' demo-page__scenario_active' : ''}`} id={`scenario-${scenario.id}`}>
@@ -72,13 +63,12 @@ function ScenarioCard({ scenario, company, role, active, onStart, onRecommended 
       <dl className="demo-page__meta">
         <div><dt>Роли</dt><dd>{scenario.roles.map((r) => roleName[r]).join(' и ')}</dd></div>
         <div><dt>Начинает</dt><dd>{roleName[startsWith]}{startsWith !== role ? ' — переключитесь по подсказке' : ''}</dd></div>
-        <div><dt>Рекомендуем</dt><dd>{recommended?.name}</dd></div>
         <div><dt>Результат</dt><dd>{scenario.result}</dd></div>
       </dl>
-      {!matches && <p className="demo-page__warn">Для «{company.name}» исход может отличаться от описания.</p>}
       <div className="demo-page__actions">
-        <Button view="accent" size={40} onClick={onStart} aria-label={`${active ? 'Начать заново' : 'Запустить'} сценарий ${scenario.letter}: ${scenario.title}`}>{active ? 'Начать заново' : `Запустить с «${company.name.replace(/^ООО «|»$/g, '')}»`}</Button>
-        {!matches && <Button view="secondary" size={40} onClick={onRecommended} aria-label={`Сценарий ${scenario.letter} с рекомендуемой компанией`}>С рекомендуемой компанией</Button>}
+        <Button view="accent" size={40} onClick={onStart} aria-label={`${active ? 'Начать заново' : 'Запустить'} сценарий ${scenario.letter}: ${scenario.title}`}>
+          {active ? 'Начать заново' : 'Запустить'}
+        </Button>
       </div>
     </li>
   )
@@ -89,9 +79,11 @@ export function DemoPage() {
   const link = useLinkProps()
   const run = useDemoRun()
   const { companyInn, role } = useDemoSelection()
-  const company = findDemoCompany(companyInn) ?? demoCompanies[0]
-  // Сценарии, которые начинаются за выбранную роль, показываем первыми.
-  const sorted = [...scenarios].sort((a, b) => Number(b.steps[0].role === role) - Number(a.steps[0].role === role))
+  const company = findDemoCompany(companyInn)
+  // Только сценарии, которые воспроизводятся на выбранной компании; начинающиеся за выбранную роль — первыми.
+  const mine = scenarios
+    .filter((s) => s.companyInn === company?.inn)
+    .sort((a, b) => Number(b.steps[0].role === role) - Number(a.steps[0].role === role))
   const start = (s: Scenario, inn: string) => void navigate(launchScenario(s, inn, role))
 
   return (
@@ -114,10 +106,14 @@ export function DemoPage() {
           <h2 id="demo-company"><span>1</span> Компания</h2>
           <ul className="demo-page__companies">
             {demoCompanies.map((c) => (
-              <CompanyCard key={c.inn} company={c} selected={c.inn === company.inn} onSelect={() => demoActions.select({ companyInn: c.inn })} />
+              <CompanyCard key={c.inn} company={c} selected={c.inn === company?.inn} onSelect={() => demoActions.select({ companyInn: c.inn })} />
             ))}
           </ul>
-          <p className="demo-page__note">Запрос выбранной компании: {company.what.toLowerCase()}. Результат зависит от сценария — выберите его ниже.</p>
+          <p className="demo-page__note">
+            {company
+              ? `Запрос выбранной компании: ${company.what.toLowerCase()}.`
+              : 'Выберите компанию: от неё зависят доступные сценарии.'}
+          </p>
         </section>
 
         <section aria-labelledby="demo-role">
@@ -135,19 +131,18 @@ export function DemoPage() {
 
         <section aria-labelledby="demo-scenarios">
           <h2 id="demo-scenarios"><span>3</span> Сценарий</h2>
-          <ul className="demo-page__scenarios">
-            {sorted.map((s) => (
-              <ScenarioCard
-                key={s.id}
-                scenario={s}
-                company={company}
-                role={role}
-                active={run?.scenarioId === s.id}
-                onStart={() => start(s, company.inn)}
-                onRecommended={() => { demoActions.select({ companyInn: s.companyInn }); start(s, s.companyInn) }}
-              />
-            ))}
-          </ul>
+          {!company ? (
+            <p className="demo-page__empty">Сначала выберите компанию — покажем сценарии, которые на ней воспроизводятся.</p>
+          ) : (
+            <>
+              <p className="demo-page__note demo-page__note_top">Сценарии для {company.name}: {mine.length}.</p>
+              <ul className="demo-page__scenarios">
+                {mine.map((s) => (
+                  <ScenarioCard key={s.id} scenario={s} role={role} active={run?.scenarioId === s.id} onStart={() => start(s, company.inn)} />
+                ))}
+              </ul>
+            </>
+          )}
         </section>
 
         <section className="demo-page__free" aria-labelledby="demo-free">

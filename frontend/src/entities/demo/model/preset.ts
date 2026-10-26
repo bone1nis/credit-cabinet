@@ -25,3 +25,9 @@ export function presetForm(c: DemoCompany): Partial<ApplicationForm> {
     phone: c.contact.phone,
   }
 }
+
+/** Компания запущенного сценария (для шапки кабинета и подписей), даже если сценарий начался у сотрудника. */
+export function useDemoCompany(): DemoCompany | null {
+  const run = useDemoRun()
+  return findDemoCompany(run?.companyInn) ?? null
+}

@@ -17,7 +17,12 @@
   svg { width: 16px; height: 16px; }
 }
 .now-next__stage_done .now-next__dot { background: var(--color-light-status-muted-positive, #d1f1d7); box-shadow: none; color: var(--cabinet-status-text-green); }
-.now-next__stage_current .now-next__dot { background: var(--color-light-accent-secondary); box-shadow: 0 0 0 4px var(--color-light-bg-info-muted); }
+.now-next__stage_current .now-next__dot {
+  position: relative; background: var(--color-light-base-bg-primary); box-shadow: inset 0 0 0 2px var(--cabinet-accent-bg), 0 0 0 4px rgba(215, 37, 5, 0.14);
+  // Текущий этап — красное кольцо с живой точкой внутри, а не чёрный круг.
+  &::after { content: ''; width: 10px; height: 10px; border-radius: $radius-round; background: var(--cabinet-accent-bg); animation: now-next-pulse 1.8s ease-in-out infinite; @include reduced-motion { animation: none; } }
+}
+@keyframes now-next-pulse { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(0.7); opacity: 0.75; } }
 .now-next__stage_stopped .now-next__dot { background: var(--color-light-status-muted-negative, #fbd9d9); box-shadow: none; color: var(--cabinet-status-text-red); }
 .now-next__title { @include text($text-sm); color: var(--cabinet-text-secondary); overflow-wrap: anywhere; }
 .now-next__stage_current .now-next__title, .now-next__stage_stopped .now-next__title { color: var(--color-light-text-primary); font-weight: 700; }

@@ -1,0 +1,12 @@
+# HTTPS для публичного демо. Caddy сам выпускает и продлевает сертификат Let's Encrypt для домена
+# и перенаправляет http -> https. Требуется: A-запись alfanav.ru (и www) -> IP сервера, открытые порты 80 и 443.
+alfanav.ru, www.alfanav.ru {
+	encode zstd gzip
+	reverse_proxy frontend:80
+}
+
+# Проверки здоровья изнутри сервера (deploy/apply_release.sh, reset_demo_data.sh) идут по http://127.0.0.1/health
+# без домена и без сертификата.
+http://127.0.0.1, http://localhost {
+	reverse_proxy frontend:80
+}

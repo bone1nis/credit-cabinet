@@ -1,18 +1,24 @@
 import { useNavigate } from 'react-router'
 import { Button } from '@alfalab/core-components-button'
-import { demoCompanies } from '@/entities/demo'
+import { demoActions, demoCompanies, type DemoRole } from '@/entities/demo'
 import { launchScenario, scenarios } from '@/features/demo-scenarios'
-import { useLinkProps } from '@/shared/ui'
+import { DotField, useLinkProps } from '@/shared/ui'
 import { SiteHeader } from '@/widgets/site-header'
 import { CreditPath } from '../CreditPath'
-import { HeroPreview } from '../HeroPreview'
+import { HeroStage } from '../HeroStage'
+import { Reveal } from '../Reveal'
 import './LandingPage.scss'
 
+const entries: { role: DemoRole; icon: string; title: string; text: string }[] = [
+  { role: 'client', icon: 'К', title: 'Я предприниматель', text: 'Подам заявку и подпишу договор' },
+  { role: 'bank', icon: 'С', title: 'Я сотрудник банка', text: 'Разберу очередь и приму решение' },
+]
+
 const advantages = [
-  { n: '01', title: 'Понятная причина вместо «отказано»', text: 'Карта решений называет, что именно не проходит — сумма, нагрузка, возраст бизнеса — и что можно сделать, а что не поможет.' },
-  { n: '02', title: 'Только проверенные варианты', text: 'До двух вариантов суммы и срока, прошедших все правила продукта. Не «увеличьте срок» наугад, а условия, которые банк уже проверил.' },
-  { n: '03', title: 'Один путь в одной заявке', text: 'Ответ клиента и решение сотрудника остаются в той же заявке: не нужны звонки, повторные анкеты и поиск, что было согласовано.' },
-  { n: '04', title: 'Решение объяснимо и воспроизводимо', text: 'Кредитное решение принимают детерминированные правила, ИИ не нужен для основного пути. Сотрудник видит те же причины, что и клиент.' },
+  { n: '01', title: 'Понятная причина', text: 'Что именно не проходит и что поможет.' },
+  { n: '02', title: 'Проверенные варианты', text: 'До двух вариантов суммы и срока, прошедших все правила.' },
+  { n: '03', title: 'Один путь в заявке', text: 'Ответ клиента и решение сотрудника — в одном месте.' },
+  { n: '04', title: 'Объяснимое решение', text: 'Решают правила банка, а не «чёрный ящик».' },
 ]
 
 const compare = [
@@ -38,6 +44,10 @@ const fmt = (n: number) => String(n).replace('.', ',')
 export function LandingPage() {
   const link = useLinkProps()
   const navigate = useNavigate()
+  const enter = (role: DemoRole) => {
+    demoActions.select({ role })
+    void navigate('/demo')
+  }
   const showScenarios = () => {
     const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
     document.getElementById('scenarios')?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' })
@@ -46,67 +56,90 @@ export function LandingPage() {
     <div className="landing">
       <SiteHeader />
       <main>
-        <section className="landing__hero">
-          <div className="landing__heroIn">
+        <section className="landing__hero" aria-label="О продукте">
+          <div className="landing__heroCard">
+            <DotField />
             <div className="landing__heroText">
               <span className="landing__eyebrow">Кредитный кабинет предпринимателя</span>
               <h1>Не просто «отказ» — понятный путь к кредиту</h1>
               <p className="landing__lead">
-                Альфа.Навигатор показывает, что именно мешает одобрению, и предлагает проверенные варианты в той же заявке. Клиент понимает, что делать дальше, а сотрудник видит объяснение решения.
+                Навигатор показывает, что мешает одобрению, и предлагает проверенные варианты в той же заявке.
               </p>
               <div className="landing__ctas">
                 <Button view="accent" size={56} {...link('/demo')}>Попробовать демо</Button>
                 <Button view="secondary" size={56} href="#scenarios" onClick={(e: { preventDefault: () => void }) => { e.preventDefault(); showScenarios() }}>Посмотреть сценарии</Button>
               </div>
-              <p className="landing__hint">Регистрация не нужна: выберите компанию и роль — пройдёте путь от заявки до выдачи. Данные синтетические.</p>
             </div>
-            <HeroPreview />
+            <HeroStage />
           </div>
-        </section>
-
-        <section className="landing__section" aria-labelledby="how">
-          <h2 id="how">Как проходит заявка</h2>
-          <p className="landing__sub">Семь этапов реального процесса. Нажмите на этап — увидите, кто действует и что видно на экране.</p>
-          <CreditPath />
-        </section>
-
-        <section className="landing__section landing__section_alt" aria-labelledby="why">
-          <h2 id="why">Что меняется для клиента и банка</h2>
-          <ul className="landing__cards">
-            {advantages.map((a) => (
-              <li key={a.n} className="landing__card">
-                <span className="landing__num">{a.n}</span>
-                <h3>{a.title}</h3>
-                <p>{a.text}</p>
+          <ul className="landing__entry">
+            {entries.map((e) => (
+              <li key={e.role}>
+                <button type="button" className="landing__entryCard" onClick={() => enter(e.role)}>
+                  <span className="landing__entryIcon" aria-hidden>{e.icon}</span>
+                  <span className="landing__entryText"><b>{e.title}</b><span>{e.text}</span></span>
+                  <span className="landing__entryArrow" aria-hidden>→</span>
+                </button>
               </li>
             ))}
           </ul>
         </section>
 
-        <section className="landing__section" aria-labelledby="compare">
-          <h2 id="compare">Обычный кредитный путь и Навигатор</h2>
-          <div className="landing__compare" role="table" aria-label="Сравнение подходов">
-            <div className="landing__row landing__row_head" role="row">
-              <span role="columnheader">&nbsp;</span>
-              <span role="columnheader">Обычный путь</span>
-              <span role="columnheader">С Навигатором</span>
-            </div>
-            {compare.map(([topic, before, after]) => (
-              <div key={topic} className="landing__row" role="row">
-                <b role="rowheader">{topic}</b>
-                <span className="landing__before" role="cell">{before}</span>
-                <span className="landing__after" role="cell">{after}</span>
-              </div>
+        <section className="landing__section" aria-labelledby="how">
+          <Reveal><h2 id="how">Как проходит заявка</h2>
+          <p className="landing__sub">Нажмите на этап — увидите, кто действует.</p>
+          <CreditPath /></Reveal>
+        </section>
+
+        <section className="landing__section landing__section_alt" aria-labelledby="why">
+          <h2 id="why">Что меняется для клиента и банка</h2>
+          <ul className="landing__cards">
+            {advantages.map((a, i) => (
+              <li key={a.n}><Reveal delay={i * 90} className="landing__card">
+                <span className="landing__num">{a.n}</span>
+                <h3>{a.title}</h3>
+                <p>{a.text}</p>
+              </Reveal></li>
             ))}
+          </ul>
+        </section>
+
+        <section className="landing__section" aria-labelledby="compare">
+          <Reveal>
+            <h2 id="compare">Обычный кредитный путь и Навигатор</h2>
+            <p className="landing__sub">Одна и та же ситуация — два разных ответа клиенту.</p>
+          </Reveal>
+          <div className="landing__vs">
+            <div className="landing__vsHead" aria-hidden>
+              <span className="landing__vsHeadOld">Обычный путь</span>
+              <span />
+              <span className="landing__vsHeadNew">С Навигатором</span>
+            </div>
+            <ul className="landing__vsList">
+              {compare.map(([topic, before, after], i) => (
+                <li key={topic}>
+                  <Reveal delay={i * 110} className="landing__vsRow">
+                    <div className="landing__vsOld">
+                      <span className="landing__vsMark landing__vsMark_no" aria-hidden>✕</span>
+                      <span><span className="sr-only">Обычный путь: </span>{before}</span>
+                    </div>
+                    <span className="landing__vsTopic">{topic}</span>
+                    <div className="landing__vsNew">
+                      <span className="landing__vsMark landing__vsMark_yes" aria-hidden>✓</span>
+                      <span><span className="sr-only">С Навигатором: </span>{after}</span>
+                    </div>
+                  </Reveal>
+                </li>
+              ))}
+            </ul>
           </div>
         </section>
 
         <section className="landing__section landing__section_alt" aria-labelledby="products">
           <h2 id="products">Кредитные продукты</h2>
-          <p className="landing__sub">Три продукта с демонстрационными условиями: итоговые условия определяет банк после проверки.</p>
           <ul className="landing__products">
             {products.map((p) => (
-              <li key={p.name} className="landing__product">
+              <li key={p.name}><Reveal className="landing__product">
                 <h3>{p.name}</h3>
                 <p>{p.text}</p>
                 <div className="landing__range">
@@ -118,40 +151,40 @@ export function LandingPage() {
                   <div className="landing__rangeTrack" aria-hidden><i style={rangeStyle(p.term, TERM_MAX)} /></div>
                 </div>
                 <small>Ставка для расчёта {p.rate}% годовых</small>
-              </li>
+              </Reveal></li>
             ))}
           </ul>
         </section>
 
         <section className="landing__section" id="scenarios" aria-labelledby="sc">
           <h2 id="sc">Демо-сценарии</h2>
-          <p className="landing__sub">Пять сценариев на реальной логике приложения. Каждый ведёт плавающий помощник и отмечает шаги по вашим действиям.</p>
+          <p className="landing__sub">Помощник ведёт по шагам и сам отмечает выполненные.</p>
           <ul className="landing__scenarios">
-            {scenarios.map((s) => {
+            {scenarios.map((s, i) => {
               const company = demoCompanies.find((c) => c.inn === s.companyInn)
               return (
-                <li key={s.id} className="landing__scenario">
+                <li key={s.id}><Reveal delay={i * 70} className="landing__scenario">
                   <span className="landing__letter" aria-hidden>{s.letter}</span>
                   <h3>{s.title}</h3>
-                  <p>{s.summary}</p>
-                  <small>Компания: {company?.name} · шагов: {s.steps.filter((x) => !x.optional).length}</small>
+                  <p>{s.result}</p>
+                  <small>{company?.name} · {s.steps.filter((x) => !x.optional).length} шагов</small>
                   <Button view="secondary" size={40} onClick={() => void navigate(launchScenario(s, s.companyInn, s.steps[0].role))}>
                     Запустить сценарий {s.letter}
                   </Button>
-                </li>
+                </Reveal></li>
               )
             })}
           </ul>
         </section>
 
         <section className="landing__final">
+          <DotField color="rgba(255, 255, 255, 0.2)" />
           <h2>Пройдите кредитный путь сами</h2>
-          <p>Выберите демо-компанию и роль — предприниматель или сотрудник банка — и запустите сценарий.</p>
           <Button view="accent" size={56} {...link('/demo')}>Попробовать демо</Button>
         </section>
       </main>
       <footer className="landing__foot">
-        Демонстрационная версия: компании, заявки и выписки синтетические, условия продуктов демонстрационные. Кредитное решение принимают правила банка, ИИ в основном пути не участвует.
+        Компании, заявки и выписки синтетические, условия продуктов демонстрационные.
       </footer>
     </div>
   )

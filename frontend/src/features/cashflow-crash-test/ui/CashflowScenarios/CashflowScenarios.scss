@@ -4,7 +4,11 @@
   display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: $space-md $space-xl;
   @include below($bp-mobile) { grid-template-columns: minmax(0, 1fr); }
 }
-.cashflow-scenarios__control { display: flex; flex-direction: column; gap: $space-xs; min-width: 0; }
+.cashflow-scenarios__control {
+  display: flex; flex-direction: column; justify-content: flex-end; gap: $space-xs; min-width: 0;
+  // Длинная подпись переносится внутри своей колонки, а значение остаётся справа в той же строке — ползунки лежат на одной линии.
+  > .row-between { flex-wrap: nowrap; align-items: flex-start; gap: $space-sm; > :first-child { min-width: 0; } > :last-child { flex: none; white-space: nowrap; } }
+}
 .cashflow-scenarios__result { display: flex; flex-direction: column; gap: $space-md; @include transition(opacity); @include enter; }
 .cashflow-scenarios__result_pending { opacity: 0.5; }
 .cashflow-scenarios__compare, .cashflow-scenarios__months table {

@@ -1,49 +1,57 @@
 @use 'tokens' as *;
 
-$guide-width: 372px;
-
+// Полоса внизу экрана: виден только текущий шаг, боковые элементы страницы (кнопки в строках списка) остаются доступными.
 .demo-guide {
-  position: fixed; right: $space-md; bottom: $space-md; z-index: 900;
-  width: min($guide-width, calc(100vw - #{$space-md * 2}));
-  max-height: min(78vh, 640px); overflow: auto;
-  display: flex; flex-direction: column; gap: $space-sm;
-  padding: $space-md; border-radius: $radius-md;
-  background: var(--color-light-base-bg-primary);
-  border: 1px solid var(--color-light-border-primary);
-  box-shadow: 0 12px 32px rgba(3, 3, 6, 0.16);
-  @include enter(8px);
+  position: fixed; left: $space-md; right: $space-md; bottom: $space-sm; z-index: 900;
+  max-width: 1120px; margin: 0 auto;
+  display: grid; grid-template-columns: 170px minmax(0, 1fr) auto; grid-template-areas: 'progress now actions' 'steps steps steps';
+  align-items: center; gap: 4px $space-lg; padding: $space-sm $space-lg; border-radius: $radius-md;
+  background: var(--color-light-base-bg-primary); border: 1px solid var(--color-light-border-primary);
+  box-shadow: 0 12px 32px rgba(3, 3, 6, 0.16); @include enter(8px);
+  > .demo-guide__progress { grid-area: progress; }
+  > .demo-guide__now { grid-area: now; }
+  > .demo-guide__actions { grid-area: actions; justify-self: end; }
+  > .demo-guide__steps { grid-area: steps; }
+  @include below($bp-tablet) {
+    grid-template-columns: 1fr; grid-template-areas: 'progress' 'now' 'actions' 'steps'; gap: 6px $space-sm;
+  }
   @include below($bp-mobile) {
-    right: 0; bottom: 0; left: 0; width: auto; max-height: 46vh;
-    border-radius: $radius-md $radius-md 0 0; border-bottom: 0;
+    left: 0; right: 0; bottom: 0; max-width: none; border-radius: $radius-md $radius-md 0 0; border-bottom: 0;
   }
 }
 
-.demo-guide_collapsed { padding: 0; overflow: hidden; width: min(340px, calc(100vw - #{$space-md * 2})); @include below($bp-mobile) { width: auto; border-radius: $radius-md $radius-md 0 0; } }
-
+// Свёрнутый вид: компактная таблетка справа внизу (сетка полосы здесь не нужна).
+.demo-guide_collapsed {
+  display: block; left: auto; right: $space-md; bottom: $space-md; width: auto; max-width: min(360px, calc(100vw - #{$space-md * 2})); margin: 0; padding: 0; overflow: hidden;
+  border-radius: 999px;
+  @include below($bp-mobile) { right: $space-sm; bottom: $space-sm; left: $space-sm; max-width: none; border-radius: $radius-md; }
+}
 .demo-guide__pill {
-  display: flex; align-items: center; gap: $space-sm; width: 100%; padding: $space-sm $space-md;
-  border: 0; background: none; cursor: pointer; text-align: left; font: inherit; color: inherit;
+  display: flex; align-items: center; gap: $space-sm; width: 100%; padding: $space-xs $space-md $space-xs $space-xs; border: 0; background: none; cursor: pointer; text-align: left; font: inherit; color: inherit;
   @include transition(background-color);
   &:hover { background: var(--color-light-base-bg-secondary); }
+  &:focus-visible { outline: 2px solid var(--color-light-accent-secondary); outline-offset: -2px; border-radius: inherit; }
 }
+// Кольцо прогресса: заливка идёт по кругу, в центре — номер текущего шага.
 .demo-guide__ring {
-  flex: none; width: 36px; height: 36px; border-radius: $radius-round;
+  flex: none; position: relative; display: grid; place-items: center; width: 40px; height: 40px; border-radius: $radius-round;
   background: conic-gradient(var(--cabinet-graphic-positive) var(--p), var(--color-light-border-primary) 0);
-  mask: radial-gradient(circle, transparent 12px, #000 13px); -webkit-mask: radial-gradient(circle, transparent 12px, #000 13px);
+  &::before { content: ''; position: absolute; inset: 5px; border-radius: inherit; background: var(--color-light-base-bg-primary); }
+  b { position: relative; font-size: 13px; line-height: 1; font-weight: 800; }
 }
-.demo-guide__pillText { flex: 1; min-width: 0; display: flex; flex-direction: column; @include text($text-sm);
-  > span { color: var(--color-light-text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } }
-.demo-guide__pillAction { flex: none; @include text($text-sm); color: var(--cabinet-text-link); }
+.demo-guide__pillText { flex: 1; min-width: 0; display: flex; flex-direction: column; @include text($text-sm); white-space: nowrap;
+  b { font-weight: 700; } > span { color: var(--color-light-text-secondary); overflow: hidden; text-overflow: ellipsis; } }
+.demo-guide__pillAction { flex: none; padding: 4px $space-sm; border-radius: 999px; background: var(--color-light-base-bg-secondary); @include text($text-sm); font-weight: 600; }
 
 .demo-guide__head { display: flex; align-items: flex-start; justify-content: space-between; gap: $space-sm; }
-.demo-guide__titles { min-width: 0; }
-.demo-guide__eyebrow { display: block; @include text($text-sm); color: var(--color-light-text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.demo-guide__title { font-size: 17px; line-height: 24px; font-weight: 700; margin-top: 2px; }
-.demo-guide__tools { display: flex; flex-direction: column; align-items: flex-end; flex: none; }
+.demo-guide__eyebrow { display: block; min-width: 0; @include text($text-sm); color: var(--color-light-text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+// Кнопки-таблетки вместо голых ссылок.
 .demo-guide__tool {
-  border: 0; background: none; padding: 2px 0; cursor: pointer; font: inherit; @include text($text-sm);
-  color: var(--cabinet-text-link); @include transition(color);
-  &:hover { color: var(--cabinet-text-link-hover); text-decoration: underline; }
+  display: inline-flex; align-items: center; border: 0; border-radius: 999px; padding: 4px $space-sm; cursor: pointer; font: inherit; font-weight: 500; @include text($text-sm);
+  background: var(--color-light-base-bg-secondary); color: var(--color-light-text-primary); text-decoration: none; white-space: nowrap; flex: none;
+  @include transition(background-color, color);
+  &:hover { background: var(--color-light-border-primary); }
+  &:focus-visible { outline: 2px solid var(--color-light-accent-secondary); outline-offset: 2px; }
 }
 
 .demo-guide__roleRow { display: flex; align-items: center; justify-content: space-between; gap: $space-sm; flex-wrap: wrap; }
@@ -55,13 +63,11 @@ $guide-width: 372px;
 }
 .demo-guide__count { @include text($text-sm); color: var(--color-light-text-secondary); }
 
-.demo-guide__bar {
-  height: 6px; border-radius: 999px; background: var(--color-light-border-primary); overflow: hidden;
-  > span { display: block; height: 100%; background: var(--cabinet-graphic-positive); border-radius: inherit; @include transition(width, $duration: $motion-slow); }
-}
+.demo-guide__bar { display: flex; gap: 4px; }
+.demo-guide__seg { flex: 1; height: 6px; border-radius: 999px; background: var(--color-light-border-primary); @include transition(background-color);
+  &_done { background: var(--cabinet-graphic-positive); } &_now { background: var(--cabinet-accent-bg); } }
 
-.demo-guide__body { display: flex; flex-direction: column; gap: $space-sm; }
-.demo-guide__steps { @include reset-list; display: flex; flex-direction: column; gap: 2px; }
+.demo-guide__steps { @include reset-list; display: flex; flex-direction: column; gap: 2px; max-height: 40vh; overflow: auto; }
 .demo-guide__step {
   display: flex; align-items: center; gap: $space-sm; padding: 6px $space-xs; border-radius: $radius-xs; @include text($text-sm);
   color: var(--color-light-text-secondary);
@@ -80,17 +86,38 @@ $guide-width: 372px;
 .demo-guide__sr { @include visually-hidden; }
 
 .demo-guide__now {
-  padding: $space-sm $space-md; border-radius: $radius-sm; background: var(--color-light-base-bg-secondary); @include text($text-sm);
-  b { display: block; font-size: 15px; line-height: 22px; margin-bottom: 2px; }
+  padding: $space-xs $space-md; border-radius: $radius-sm; background: var(--color-light-base-bg-secondary); @include text($text-sm); @include enter(4px, 220ms);
+  b { display: block; font-size: 14px; line-height: 20px; margin-bottom: 2px; }
   p + p, p + a { margin-top: $space-xs; }
 }
 .demo-guide__now .demo-guide__num { display: inline; margin: 0; font-size: inherit; line-height: inherit; }
 .demo-guide__file { display: inline-block; margin-top: $space-xs; color: var(--cabinet-text-link); }
 .demo-guide__note { color: var(--cabinet-graphic-attention); }
 .demo-guide__actions { display: flex; flex-wrap: wrap; gap: $space-xs; }
+.demo-guide__foot { display: flex; flex-wrap: wrap; gap: $space-xs; }
+.demo-guide__op { display: flex; flex-wrap: wrap; align-items: center; gap: $space-xs $space-sm; margin-top: $space-xs; span { color: var(--color-light-text-secondary); } }
 
 @keyframes demo-guide-pop { from { transform: scale(0.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 
 // Панель не должна закрывать последние элементы страницы.
-html[data-demo-guide='open'] .layout__page { padding-bottom: 340px; @include below($bp-mobile) { padding-bottom: 46vh; } }
+html[data-demo-guide='open'] .layout__page { padding-bottom: 150px; @include below($bp-tablet) { padding-bottom: 300px; } @include below($bp-mobile) { padding-bottom: 52vh; } }
 html[data-demo-guide='collapsed'] .layout__page { padding-bottom: 96px; }
+
+// Пока открыто модальное окно (подтверждения, решение сотрудника), полоса гида не должна закрывать его кнопки.
+body:has([role='dialog']) .demo-guide { visibility: hidden; }
+
+.demo-guide__progress { display: flex; flex-direction: column; gap: 6px; .demo-guide__count { @include text($text-sm); color: var(--color-light-text-secondary); b { color: var(--color-light-text-primary); } } }
+.demo-guide__now b { display: flex; flex-wrap: wrap; align-items: center; gap: $space-xs; }
+.demo-guide__now .demo-guide__role { font-size: 12px; line-height: 18px; padding: 0 $space-xs; font-weight: 600; }
+.demo-guide__actions { align-items: center; flex-wrap: nowrap; @include below($bp-tablet) { justify-self: stretch; flex-wrap: wrap; } }
+.demo-guide__menu { position: relative; }
+.demo-guide__more {
+  width: 40px; height: 40px; border: 0; border-radius: $radius-round; cursor: pointer; font: inherit; font-size: 20px; line-height: 1; background: var(--color-light-base-bg-secondary); color: var(--color-light-text-primary);
+  @include transition(background-color); &:hover { background: var(--color-light-border-primary); } &:focus-visible { outline: 2px solid var(--color-light-accent-secondary); outline-offset: 2px; }
+}
+.demo-guide__popover {
+  position: absolute; right: 0; bottom: calc(100% + 8px); min-width: 180px; display: flex; flex-direction: column; padding: $space-2xs; border-radius: $radius-sm;
+  background: var(--color-light-base-bg-primary); border: 1px solid var(--color-light-border-primary); box-shadow: 0 12px 28px rgba(3, 3, 6, 0.18); @include enter(4px, 160ms);
+  > * { display: block; padding: $space-xs $space-sm; border: 0; border-radius: $radius-xs; background: none; text-align: left; font: inherit; @include text($text-sm); color: var(--color-light-text-primary); text-decoration: none; cursor: pointer; }
+  > *:hover { background: var(--color-light-base-bg-secondary); }
+}

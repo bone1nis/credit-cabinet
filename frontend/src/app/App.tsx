@@ -7,15 +7,19 @@ import { ClientFormPage } from '@/pages/client-form'
 import { ClientProductPage } from '@/pages/client-product'
 import { DemoPage } from '@/pages/demo'
 import { LandingPage } from '@/pages/landing'
+import { DemoDrawer } from '@/widgets/demo-drawer'
 import { DemoGuide } from '@/widgets/demo-guide'
+import { ScrollToTop } from '@/shared/ui'
 import { AppShell } from '@/widgets/app-shell'
+import { RouteTransition } from '@/shared/ui'
 
 export function App() {
   return (
     <>
+    <ScrollToTop />
     <Routes>
-      <Route index element={<LandingPage />} />
-      <Route path="demo" element={<DemoPage />} />
+      <Route index element={<RouteTransition><LandingPage /></RouteTransition>} />
+      <Route path="demo" element={<RouteTransition><DemoPage /></RouteTransition>} />
       <Route path="client" element={<AppShell role="client" />}>
         <Route index element={<ClientApplicationsPage />} />
         <Route path="new" element={<ClientProductPage />} />
@@ -30,6 +34,7 @@ export function App() {
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
     <DemoGuide />
+    <DemoDrawer />
     </>
   )
 }

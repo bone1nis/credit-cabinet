@@ -1,0 +1,52 @@
+@use 'tokens' as *;
+
+.hero-stage { display: flex; flex-direction: column; gap: $space-md; min-width: 0; }
+.hero-stage__pills { @include reset-list; display: flex; flex-wrap: wrap; gap: $space-xs; }
+.hero-stage__pill {
+  display: inline-flex; align-items: center; gap: $space-xs; padding: 5px $space-md 5px 5px; border-radius: 999px; cursor: pointer; font: inherit; @include text($text-sm); font-weight: 600;
+  color: var(--color-light-text-secondary); background: var(--color-light-base-bg-primary); border: 1px solid var(--color-light-border-primary);
+  @include transition(background-color, color, border-color);
+  span { display: grid; place-items: center; width: 24px; height: 24px; border-radius: $radius-round; background: var(--color-light-base-bg-secondary); font-size: 12px; @include transition(background-color, color); }
+  &:hover { color: var(--color-light-text-primary); border-color: var(--color-light-text-secondary); }
+  &_past span { background: var(--cabinet-graphic-positive); color: #fff; }
+  &_on { color: var(--color-light-text-primary); border-color: var(--cabinet-accent-bg); box-shadow: inset 0 0 0 1px var(--cabinet-accent-bg); span { background: var(--cabinet-accent-bg); color: #fff; } }
+}
+
+.hero-stage__map { background: var(--color-light-base-bg-primary); border: 1px solid var(--color-light-border-primary); border-radius: $radius-md; padding: $space-lg; display: flex; flex-direction: column; gap: $space-md; box-shadow: 0 24px 50px rgba(3, 3, 6, 0.1); }
+.hero-stage__mapHead { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px $space-md; b { font-size: 18px; line-height: 24px; } span { @include text($text-sm); color: var(--color-light-text-secondary); } }
+
+// Рельса и точки — как на странице заявки; точка и текст загораются по мере этапов.
+.hero-stage__rail { @include reset-list; position: relative; display: flex; flex-direction: column; gap: $space-lg; padding-left: 28px;
+  &::before { content: ''; position: absolute; left: 7px; top: 8px; bottom: 8px; width: 2px; background: var(--color-light-border-primary); } }
+.hero-stage__node { position: relative; display: flex; flex-direction: column; gap: 6px;
+  // Тускнеет только содержимое: сама точка сплошная, серая линия сквозь неё не просвечивает.
+  > * { opacity: 0.28; transform: translateY(6px); @include transition(opacity, transform, $duration: $motion-slow); }
+  &::before { content: ''; position: absolute; left: -28px; top: 3px; width: 16px; height: 16px; border-radius: $radius-round; background: var(--color-light-base-bg-primary); border: 2px solid var(--color-light-border-primary); z-index: 1; @include transition(border-color, background-color, box-shadow); }
+  // Красный отрезок дорисовывается от этой точки к следующей, когда следующий этап начался.
+  &::after { content: ''; position: absolute; left: -21px; top: 19px; bottom: -22px; width: 2px; background: var(--cabinet-accent-bg); transform: scaleY(0); transform-origin: top; @include transition(transform, $duration: $motion-slow); }
+  &_link::after { transform: scaleY(1); }
+  &_on > * { opacity: 1; transform: none; }
+  &_on::before { background: var(--cabinet-accent-bg); border-color: var(--cabinet-accent-bg); box-shadow: 0 0 0 4px rgba(215, 37, 5, 0.16); } }
+.hero-stage__cap { @include text($text-sm); color: var(--color-light-text-secondary); }
+.hero-stage__amount { display: flex; align-items: baseline; flex-wrap: wrap; gap: $space-xs; b { font-size: 34px; line-height: 40px; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; } span { color: var(--color-light-text-secondary); } }
+.hero-stage__flag { @include text($text-sm); color: var(--color-light-text-secondary); @include transition(color); &_bad { color: var(--cabinet-text-negative); font-weight: 600; } }
+.hero-stage__issue { font-size: 16px; line-height: 22px; }
+.hero-stage__gaugeHead { display: flex; justify-content: space-between; @include text($text-sm); color: var(--color-light-text-secondary); b { color: var(--color-light-text-primary); font-variant-numeric: tabular-nums; } }
+.hero-stage__track { position: relative; height: 10px; margin-top: 16px; border-radius: 999px; background: var(--color-light-base-bg-secondary); }
+.hero-stage__fill { position: absolute; inset: 0 auto 0 0; border-radius: inherit; &_bad { background: var(--cabinet-accent-bg); } }
+.hero-stage__limit { position: absolute; top: -5px; bottom: -5px; width: 2px; background: var(--color-light-text-primary);
+  i { position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); white-space: nowrap; font-style: normal; font-size: 12px; line-height: 16px; padding-bottom: 3px; } }
+
+.hero-stage__variant { display: flex; align-items: center; gap: $space-sm; padding: $space-sm $space-md; border-radius: $radius-sm; border: 1px solid var(--color-light-border-primary); @include transition(border-color, background-color, box-shadow);
+  &_chosen { border-color: var(--cabinet-graphic-positive); background: #f1faf4; box-shadow: inset 0 0 0 1px var(--cabinet-graphic-positive); .hero-stage__radio { border-color: var(--cabinet-graphic-positive); &::after { transform: scale(1); } } } }
+.hero-stage__radio { flex: none; position: relative; width: 20px; height: 20px; border-radius: $radius-round; border: 2px solid var(--color-light-border-secondary, #9a9aa2); @include transition(border-color);
+  &::after { content: ''; position: absolute; inset: 3px; border-radius: inherit; background: var(--cabinet-graphic-positive); transform: scale(0); @include transition(transform); } }
+.hero-stage__variantText { flex: 1; min-width: 0; display: flex; flex-direction: column; b { @include text($text-sm); font-weight: 700; } small { color: var(--color-light-text-secondary); font-size: 12px; line-height: 16px; } }
+.hero-stage__pay { flex: none; text-align: right; display: flex; flex-direction: column; b { font-variant-numeric: tabular-nums; @include text($text-sm); } small { color: var(--color-light-text-secondary); font-size: 12px; line-height: 16px; } }
+
+.hero-stage__verdict { display: flex; align-items: center; gap: $space-sm; padding: $space-sm $space-md; border-radius: $radius-sm; background: var(--color-light-base-bg-secondary); @include transition(background-color, color);
+  b { display: block; font-size: 15px; line-height: 22px; } small { display: block; color: var(--color-light-text-secondary); @include text($text-sm); }
+  &_bad { background: #fdecea; b { color: var(--cabinet-status-text-red); } }
+  &_pick { background: #e8f0ff; b { color: #1f4aa8; } }
+  &_good { background: #e6f6ec; b { color: var(--cabinet-status-text-green); } } }
+.hero-stage__icon { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: $radius-round; background: var(--color-light-base-bg-primary); font-weight: 800; }

@@ -116,7 +116,7 @@ test('«Параметры заявки»: подпись «Цель» не пе
 test('навигация: «Кредитный кабинет» ведёт на главную роли, смена роли — на очередь/список, а не на ту же заявку', async ({ page }) => {
   const a = app('manual_review')
   await open(page, a, `/client/applications/${a.id}`)
-  await page.getByRole('link', { name: /Кредитный кабинет/ }).click()
+  await page.getByRole('link', { name: /Альфа.Навигатор/ }).click()
   await expect(page).toHaveURL(/\/client$/)
   await page.goto(`/client/applications/${a.id}`)
   await page.getByRole('tab', { name: 'Сотрудник банка' }).click()
@@ -131,9 +131,9 @@ test('переход на другую страницу открывает её 
   await open(page, a, `/client/applications/${a.id}`)
   await page.evaluate(() => window.scrollTo(0, 400))
   expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(100)
-  await page.getByRole('link', { name: /Кредитный кабинет/ }).click()
+  await page.getByRole('link', { name: /Альфа.Навигатор/ }).click()
   await expect(page).toHaveURL(/\/client$/)
-  expect(await page.evaluate(() => window.scrollY)).toBe(0)
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0)
 })
 
 test('сотрудник: в карточке заявки нет «заглушка/модель stub/демо» — источник данных не вынесен в текст блоков', async ({ page }) => {
@@ -173,8 +173,7 @@ test('сотрудник: при отказе этап решения красн
 test('в демо-панели обеих ролей есть пометка о тестовых данных', async ({ page }) => {
   const a = app('manual_review')
   await open(page, a, `/client/applications/${a.id}`)
-  const bar = page.getByRole('region', { name: 'Демонстрационная панель' })
-  await expect(bar).toContainText('Тестовые данные')
+  await expect(page.getByText('Тестовые данные: компании и заявки синтетические')).toBeVisible()
 })
 
 for (const [name, path] of [['клиент', (id: string) => `/client/applications/${id}`], ['сотрудник', (id: string) => `/bank/applications/${id}`]] as const) {

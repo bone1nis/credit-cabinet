@@ -1,12 +1,12 @@
-import { useEffect } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { loadCatalog } from '@/entities/application'
 import { Outlet, useLocation } from 'react-router'
 import { Button } from '@alfalab/core-components-button'
 import { Plate } from '@alfalab/core-components-plate'
 import { Typography } from '@alfalab/core-components-typography'
+import { demoActions, useDemoCompany } from '@/entities/demo'
 import { useDemoSession } from '@/entities/session'
-import { LoadingSkeleton, MainNav, Page, useLinkProps } from '@/shared/ui'
+import { LoadingSkeleton, MainNav, Page, RouteTransition, useLinkProps } from '@/shared/ui'
 import { DemoBar } from '../DemoBar'
 import './AppShell.scss'
 
@@ -21,9 +21,11 @@ const identity = {
 export function AppShell({ role }: { role: Role }) {
   const { pathname } = useLocation()
   const link = useLinkProps()
-  // SPA не сбрасывает прокрутку при смене страницы: новая страница открывается сверху.
-  useEffect(() => { window.scrollTo(0, 0) }, [pathname])
-  const who = identity[role]
+  const company = useDemoCompany()
+  // Клиент подаёт заявку за компанию запущенного сценария — её и показываем в шапке.
+  const who = role === 'client' && company
+    ? { ...identity.client, name: company.name, sub: `${company.contact.name}, ${company.contact.position.toLowerCase()}` }
+    : identity[role]
   const session = useDemoSession(role)
   // Справочник условий грузится после входа и привязан к роли; без него формы не открываются.
   const catalog = useQuery({
@@ -45,16 +47,21 @@ export function AppShell({ role }: { role: Role }) {
 
   return (
     <div className="app-shell__shell">
-      <DemoBar role={role} />
+      <p className="app-shell__note">Тестовые данные: компании и заявки синтетические</p>
       <header className="app-shell__top">
         <div className="app-shell__topIn">
           <a className="app-shell__brand" {...link(who.home)}>
+            <span className="app-shell__logo" aria-hidden>А</span>
             <Typography.Text view="primary-large" weight="bold">
-              {who.brand}
+              Альфа.Навигатор
             </Typography.Text>
           </a>
           <MainNav />
           <span className="app-shell__spacer" />
+          <DemoBar role={role} />
+          <Button className="app-shell__how" view="secondary" size={40} onClick={demoActions.openDrawer} aria-label="Как проверить">
+            <span className="app-shell__long">Как проверить</span><span className="app-shell__short" aria-hidden>?</span>
+          </Button>
           <div className="app-shell__who">
             <Typography.Text view="primary-small" weight="medium">
               {who.name}
@@ -65,7 +72,7 @@ export function AppShell({ role }: { role: Role }) {
           </div>
         </div>
       </header>
-      {ready && <Outlet />}
+      {ready && <RouteTransition><Outlet /></RouteTransition>}
       {!ready && !error && (
         <Page>
           <LoadingSkeleton

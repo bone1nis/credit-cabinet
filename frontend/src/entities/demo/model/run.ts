@@ -24,6 +24,9 @@ interface DemoState {
   companyInn: string | null
   role: DemoRole
   run: DemoRun | null
+  /** Панель «Как проверить»; в хранилище не сохраняется. */
+  drawerOpen: boolean
+  setDrawer: (open: boolean) => void
   select: (patch: { companyInn?: string | null; role?: DemoRole }) => void
   start: (scenarioId: string, companyInn: string, role: DemoRole, prefill: boolean) => void
   stop: () => void
@@ -62,6 +65,8 @@ export const demoStore = createStore<DemoState>()(
       companyInn: null,
       role: 'client',
       run: null,
+      drawerOpen: false,
+      setDrawer: (drawerOpen) => set({ drawerOpen }),
       select: (patch) => set((s) => ({ companyInn: patch.companyInn === undefined ? s.companyInn : patch.companyInn, role: patch.role ?? s.role })),
       start: (scenarioId, companyInn, role, prefill) =>
         set({
@@ -84,6 +89,7 @@ export const demoStore = createStore<DemoState>()(
 )
 
 export const useDemoRun = () => useStore(demoStore, (s) => s.run)
+export const useDemoDrawer = () => useStore(demoStore, (s) => s.drawerOpen)
 export const useDemoSelection = () => useStore(demoStore, useShallow((s) => ({ companyInn: s.companyInn, role: s.role })))
 
 export const demoActions = {
@@ -93,4 +99,6 @@ export const demoActions = {
   bind: (applicationId: string) => demoStore.getState().bind(applicationId),
   markDone: (stepIds: string[]) => demoStore.getState().markDone(stepIds),
   setCollapsed: (collapsed: boolean) => demoStore.getState().setCollapsed(collapsed),
+  openDrawer: () => demoStore.getState().setDrawer(true),
+  closeDrawer: () => demoStore.getState().setDrawer(false),
 }

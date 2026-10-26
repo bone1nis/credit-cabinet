@@ -23,6 +23,8 @@ export interface ScenarioStep {
   goTo?: (c: StepContext) => string | null
   /** Необязательный шаг: не входит в прогресс. */
   optional?: boolean
+  /** Кнопка рядом с инструкцией: реальная операция backend, которая готовит данные для шага. */
+  action?: 'generate-applications'
   /** Подсказка со ссылкой на тестовый файл. */
   file?: { href: string; label: string }
 }

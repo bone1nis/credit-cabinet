@@ -1,8 +1,8 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { Button } from '@alfalab/core-components-button'
 import { demoActions } from '@/entities/demo'
-import { launchScenario } from '@/features/demo-scenarios'
+import { generateTestApplications, launchScenario } from '@/features/demo-scenarios'
 import { useLinkProps } from '@/shared/ui'
 import { useDemoGuide } from '../../model/use-demo-guide'
 import './DemoGuide.scss'
@@ -15,10 +15,22 @@ const roleHome = { client: '/client', bank: '/bank' } as const
  * (маршрут, статус и история заявки), поэтому «пропустить» шаг кнопкой нельзя.
  */
 export function DemoGuide() {
-  const { run, scenario, progress, application, pathname, activeRole, company } = useDemoGuide()
+  const { run, scenario, progress, application, pathname, activeRole } = useDemoGuide()
   const navigate = useNavigate()
   const link = useLinkProps()
   const collapsed = run?.collapsed ?? false
+  const [showSteps, setShowSteps] = useState(false)
+  const [menuOpen, setMenuOpen] = useState(false)
+  const [busy, setBusy] = useState<'idle' | 'working' | 'done' | 'error'>('idle')
+  const generate = async () => {
+    setBusy('working')
+    try {
+      await generateTestApplications()
+      setBusy('done')
+    } catch {
+      setBusy('error')
+    }
+  }
   const visible = Boolean(run && scenario && progress) && pathname !== '/'
 
   // Отступ внизу страницы, чтобы панель не перекрывала последние элементы (стиль — в DemoGuide.scss).
@@ -42,10 +54,12 @@ export function DemoGuide() {
     return (
       <section className="demo-guide demo-guide_collapsed" aria-label="Помощник сценария">
         <button type="button" className="demo-guide__pill" onClick={() => demoActions.setCollapsed(false)} aria-expanded={false}>
-          <span className="demo-guide__ring" style={{ ['--p' as string]: `${progress.percent}%` }} aria-hidden />
+          <span className="demo-guide__ring" style={{ ['--p' as string]: `${progress.percent}%` }} aria-hidden>
+            <b>{progress.finished ? '✓' : index}</b>
+          </span>
           <span className="demo-guide__pillText">
-            <b>Сценарий {scenario.letter}</b>
-            <span>{progress.finished ? 'Пройден' : `Шаг ${index} из ${progress.requiredTotal} · ${current?.title ?? ''}`}</span>
+            <b>Сценарий {scenario.letter}{progress.finished ? ' пройден' : ` · шаг ${index} из ${progress.requiredTotal}`}</b>
+            <span>{progress.finished ? scenario.title : current?.title ?? ''}</span>
           </span>
           <span className="demo-guide__pillAction">Развернуть</span>
         </button>
@@ -53,30 +67,76 @@ export function DemoGuide() {
     )
   }
 
+  const stepsRequired = scenario.steps.filter((st) => !st.optional)
+  // Главное действие одно: переключить роль, перейти на нужный экран или начать заново после прохождения.
+  const primary = wrongRole && current
+    ? { label: `Переключиться: ${roleName[current.role]}`, props: link(roleHome[current.role]), view: 'accent' as const }
+    : target && target !== pathname && !progress.finished
+      ? { label: 'Перейти к экрану', props: link(target), view: 'secondary' as const }
+      : null
+
   return (
     <section className="demo-guide" aria-label="Помощник сценария">
-      <header className="demo-guide__head">
-        <div className="demo-guide__titles">
-          <span className="demo-guide__eyebrow">Сценарий {scenario.letter} · {company?.name ?? 'компания'}</span>
-          <h2 className="demo-guide__title">{scenario.title}</h2>
-        </div>
-        <div className="demo-guide__tools">
-          <button type="button" className="demo-guide__tool" onClick={restart}>Начать заново</button>
-          <button type="button" className="demo-guide__tool" onClick={() => demoActions.setCollapsed(true)} aria-expanded>Свернуть</button>
-        </div>
-      </header>
-
-      <div className="demo-guide__roleRow">
-        <span className={`demo-guide__role demo-guide__role_${activeRole ?? 'none'}`}>
-          Вы сейчас: {activeRole ? roleName[activeRole] : 'вне кабинета'}
+      <div className="demo-guide__progress">
+        <span className="demo-guide__count">
+          <b>{scenario.letter}</b> · {progress.finished ? 'пройден' : `шаг ${index} из ${progress.requiredTotal}`}
         </span>
-        <span className="demo-guide__count">{progress.finished ? 'Все шаги пройдены' : `Шаг ${index} из ${progress.requiredTotal}`}</span>
-      </div>
-      <div className="demo-guide__bar" role="progressbar" aria-label="Прогресс сценария" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress.percent}>
-        <span style={{ width: `${progress.percent}%` }} />
+        <div className="demo-guide__bar" role="progressbar" aria-label="Прогресс сценария" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress.percent}>
+          {stepsRequired.map((st) => (
+            <span key={st.id} className={progress.done.includes(st.id) ? 'demo-guide__seg demo-guide__seg_done' : current?.id === st.id ? 'demo-guide__seg demo-guide__seg_now' : 'demo-guide__seg'} />
+          ))}
+        </div>
       </div>
 
-      <div className="demo-guide__body">
+      <div className="demo-guide__now" key={current?.id ?? 'done'} aria-live="polite">
+        {progress.finished && !current ? (
+          <>
+            <b>Сценарий пройден</b>
+            <p>Все обязательные шаги выполнены по реальным данным заявки.</p>
+          </>
+        ) : current ? (
+          <>
+            <b>
+              {current.title}
+              {activeRole && (
+                <span className={`demo-guide__role demo-guide__role_${current.role}`}>{roleName[current.role]}{wrongRole ? '' : ' · это вы'}</span>
+              )}
+            </b>
+            <p>{current.todo}</p>
+            {application?.number && scenario.bind === 'client-draft' && current.role === 'bank' && (
+              <p>Ваша заявка в очереди — <b className="demo-guide__num">{application.number}</b>.</p>
+            )}
+            {current.action === 'generate-applications' && (
+              <div className="demo-guide__op">
+                <Button view="secondary" size={32} loading={busy === 'working'} onClick={() => void generate()}>Создать тестовые заявки</Button>
+                {busy === 'done' && <span role="status">Готово: заявки в очереди.</span>}
+                {busy === 'error' && <span role="alert">Не удалось создать заявки — нужна роль сотрудника.</span>}
+              </div>
+            )}
+          </>
+        ) : null}
+        {run.companyInn !== scenario.companyInn && (
+          <p className="demo-guide__note">Выбрана не рекомендуемая компания: решение может отличаться от описания.</p>
+        )}
+      </div>
+
+      <div className="demo-guide__actions">
+        {primary && <Button view={primary.view} size={40} {...primary.props}>{primary.label}</Button>}
+        {progress.finished && <Button view="accent" size={40} onClick={restart}>Начать заново</Button>}
+        <div className="demo-guide__menu">
+          <button type="button" className="demo-guide__more" aria-haspopup="menu" aria-expanded={menuOpen} aria-label="Ещё" onClick={() => setMenuOpen((v) => !v)}>⋯</button>
+          {menuOpen && (
+            <div className="demo-guide__popover" role="menu">
+              <button type="button" role="menuitem" onClick={() => { setShowSteps((v) => !v); setMenuOpen(false) }}>{showSteps ? 'Скрыть шаги' : 'Все шаги'}</button>
+              {!progress.finished && <button type="button" role="menuitem" onClick={() => { setMenuOpen(false); restart() }}>Начать заново</button>}
+              <a role="menuitem" {...link('/demo')} onClick={(e) => { setMenuOpen(false); link('/demo').onClick(e) }}>Все сценарии</a>
+              <button type="button" role="menuitem" onClick={() => { setMenuOpen(false); demoActions.setCollapsed(true) }}>Свернуть</button>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {showSteps && (
         <ol className="demo-guide__steps">
           {scenario.steps.map((step) => {
             const done = progress.done.includes(step.id)
@@ -94,49 +154,7 @@ export function DemoGuide() {
             )
           })}
         </ol>
-
-        <div className="demo-guide__now" aria-live="polite">
-          {progress.finished && !current ? (
-            <>
-              <b>Сценарий пройден.</b>
-              <p>Все обязательные шаги выполнены по реальным данным заявки. Можно начать заново или выбрать другой сценарий.</p>
-            </>
-          ) : current ? (
-            <>
-              {progress.finished && <p><b>Сценарий пройден.</b> Остался необязательный шаг:</p>}
-              <b>{current.title}</b>
-              <p>{current.todo}</p>
-              {application?.number && scenario.bind === 'client-draft' && current.role === 'bank' && (
-                <p>Ваша заявка в очереди — <b className="demo-guide__num">{application.number}</b>. Кнопка ниже откроет её сразу.</p>
-              )}
-              {current.file && <a className="demo-guide__file" href={current.file.href} download>{current.file.label}</a>}
-            </>
-          ) : null}
-          {run.companyInn !== scenario.companyInn && (
-            <p className="demo-guide__note">Выбрана не рекомендуемая компания: решение банка может отличаться от описания сценария.</p>
-          )}
-        </div>
-      </div>
-
-      <footer className="demo-guide__actions">
-        {wrongRole && current && (
-          <Button view="accent" size={40} {...link(roleHome[current.role])}>
-            Переключиться: {roleName[current.role]}
-          </Button>
-        )}
-        {!wrongRole && target && target !== pathname && (
-          <Button view="secondary" size={40} {...link(target)}>Перейти к нужному экрану</Button>
-        )}
-        {progress.finished && (
-          <>
-            <Button view="accent" size={40} onClick={restart}>Начать заново</Button>
-            <Button view="secondary" size={40} {...link('/demo')}>Другие сценарии</Button>
-          </>
-        )}
-        {!progress.finished && (
-          <Button view="text" size={40} {...link('/demo')}>Все сценарии</Button>
-        )}
-      </footer>
+      )}
     </section>
   )
 }

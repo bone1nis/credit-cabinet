@@ -48,3 +48,8 @@
 .demo-page__warn { color: var(--cabinet-graphic-attention) !important; @include text($text-sm); }
 .demo-page__actions { display: flex; flex-wrap: wrap; gap: $space-xs; margin-top: auto; }
 .demo-page__free { padding: $space-xl; border-radius: $radius-md; background: var(--color-light-base-bg-primary); p { color: var(--color-light-text-secondary); margin-bottom: $space-md; } h2 { margin-bottom: $space-xs; } }
+
+.demo-page__with { @include text($text-sm); color: var(--color-light-text-secondary); b { color: var(--color-light-text-primary); } }
+
+.demo-page__empty { padding: $space-xl; border-radius: $radius-md; border: 1px dashed var(--color-light-border-primary); color: var(--color-light-text-secondary); text-align: center; }
+.demo-page__note_top { margin: 0 0 $space-md; }

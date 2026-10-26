@@ -1,0 +1,5 @@
+@use 'tokens' as *;
+
+.reveal { opacity: 0; transform: translateY(18px); transition: opacity 520ms $ease-out, transform 520ms $ease-out;
+  &_on { opacity: 1; transform: none; }
+  @include reduced-motion { opacity: 1; transform: none; transition: none; } }

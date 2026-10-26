@@ -13,6 +13,7 @@ export interface ScheduleRow {
 
 const W = 600
 const H = 160
+const PLOT_PAD = 56 // px, совпадает с padding-left у .payment-schedule__plot
 
 /** График платежей: столбцы по месяцам (основной долг + проценты стеком) или таблица. Подсказка — при наведении. */
 export function PaymentScheduleChart({ rows }: { rows: ScheduleRow[] }) {
@@ -24,8 +25,9 @@ export function PaymentScheduleChart({ rows }: { rows: ScheduleRow[] }) {
   const bar = Math.max(1, slot * 0.7)
   const h = (v: number) => (v / max) * H
   const pick = (e: PointerEvent<HTMLDivElement>) => {
+    // Область столбцов начинается после левого поля под ось (PLOT_PAD): считаем от неё, иначе выбирается столбец правее.
     const box = e.currentTarget.getBoundingClientRect()
-    const index = Math.floor(((e.clientX - box.left) / box.width) * rows.length)
+    const index = Math.floor(((e.clientX - box.left - PLOT_PAD) / (box.width - PLOT_PAD)) * rows.length)
     setActive(Math.min(rows.length - 1, Math.max(0, index)))
   }
   const current = active !== null ? rows[active] : null
@@ -40,6 +42,19 @@ export function PaymentScheduleChart({ rows }: { rows: ScheduleRow[] }) {
       {view === 'chart' ? (
         <figure className="payment-schedule__figure"
           aria-label={`Платежи по месяцам: ${rows.length} платежей, первый ${rub(rows[0].payment)}, основной долг и проценты. Подробно — во вкладке «Таблица».`}>
+          {/* Детали выбранного месяца — строкой над графиком, не поверх столбцов. */}
+          <div className="payment-schedule__info" aria-hidden>
+            {current ? (
+              <>
+                <b>{current.number}-й платёж: {rub(current.payment)}</b>
+                <span>основной долг {rub(current.principal)}</span>
+                <span>проценты {rub(current.interest)}</span>
+                <span>остаток {rub(current.balance)}</span>
+              </>
+            ) : (
+              <span className="payment-schedule__hint">Наведите на столбец — увидите платёж за месяц</span>
+            )}
+          </div>
           <div className="payment-schedule__plot" onPointerMove={pick} onPointerLeave={() => setActive(null)}>
             <span className="payment-schedule__y" aria-hidden>{compactRub(max)}</span>
             <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="payment-schedule__svg" aria-hidden="true" focusable="false">
@@ -55,15 +70,6 @@ export function PaymentScheduleChart({ rows }: { rows: ScheduleRow[] }) {
                 )
               })}
             </svg>
-            {current && active !== null && (
-              <div className={`payment-schedule__tip${active > rows.length / 2 ? ' payment-schedule__tip_left' : ''}`}
-                style={{ left: `calc(56px + (100% - 56px) * ${(active + 0.5) / rows.length})` }} aria-hidden>
-                <b>{current.number}-й платёж: {rub(current.payment)}</b>
-                <span>Основной долг {rub(current.principal)}</span>
-                <span>Проценты {rub(current.interest)}</span>
-                <span>Остаток долга {rub(current.balance)}</span>
-              </div>
-            )}
           </div>
           <div className="payment-schedule__x" aria-hidden><span>1</span><span>{rows.length} мес.</span></div>
           <figcaption className="payment-schedule__legend">

@@ -9,6 +9,7 @@ import { ChevronLeftMIcon } from '@alfalab/icons-glyph/ChevronLeftMIcon'
 import {
   applicationCommands,
   allocateApplicationId,
+  documentCatalog,
   HINT_MIN_CONFIDENCE,
   recommendProduct,
   type ProductHint,
@@ -18,7 +19,7 @@ import {
   type ProductId,
 } from '@/entities/application'
 import { useDemoPreset } from '@/entities/demo'
-import { ratePercent, useOperation } from '@/shared/lib'
+import { ratePercent, rubShort, useOperation } from '@/shared/lib'
 import { Card, FieldError, Hint, Note, Page, PageHead, SubTitle, useLinkProps } from '@/shared/ui'
 import './ClientProductPage.scss'
 
@@ -36,7 +37,7 @@ export function ClientProductPage() {
   const [hintMiss, setHintMiss] = useState(false)
   const demoCompany = useDemoPreset()
   const demoProduct = draft ? null : demoCompany?.product ?? null
-  const selected = picked ?? draft?.product ?? demoProduct
+  const selected = picked ?? draft?.product ?? null
 
   const suggest = useOperation(async () => {
     const text = what.trim()
@@ -152,7 +153,7 @@ export function ClientProductPage() {
                   }
                 />
                 {demoProduct === id && (
-                  <Status view="muted-alt" color="blue" uppercase={false}>
+                  <Status view="muted-alt" color="blue" uppercase={false} className="client-product__scenarioTag">
                     Для сценария
                   </Status>
                 )}
@@ -165,19 +166,23 @@ export function ClientProductPage() {
               <Typography.Text view="primary-medium" color="secondary" className="client-product__for">
                 {p.forText}
               </Typography.Text>
-              <dl className="client-product__dl">
-                {[
-                  ['Сумма', p.amountText],
-                  ['Срок', p.termText],
-                  ['Ставка для расчёта', `${ratePercent(p.rate)} годовых`],
-                  ['Документы', p.docsText],
-                ].map(([k, v]) => (
-                  <div key={k}>
-                    <dt>{k}</dt>
-                    <dd>{v}</dd>
-                  </div>
-                ))}
-              </dl>
+              {/* Главное — максимальная сумма крупно; срок, ставка и документы — чипами, а не строками таблицы. */}
+              <div className="client-product__headline">
+                <span className="client-product__upTo">до</span>
+                <b>{rubShort(p.max)}</b>
+                <span className="sr-only">Сумма {p.amountText}. Срок {p.termText}. Ставка для расчёта {ratePercent(p.rate)} годовых. Документы: {p.docsText}.</span>
+              </div>
+              <Typography.Text view="primary-small" color="secondary" aria-hidden>от {rubShort(p.min)}</Typography.Text>
+              <ul className="client-product__chips" aria-hidden>
+                <li className="client-product__chip client-product__chip_term">{p.termText}</li>
+                <li className="client-product__chip client-product__chip_rate">{ratePercent(p.rate)} годовых</li>
+              </ul>
+              <div className="client-product__docs" aria-hidden>
+                <span>Нужно:</span>
+                <ul className="client-product__chips">
+                  {p.requiredDocuments.map((key) => <li key={key} className="client-product__chip">{documentCatalog[key].short}</li>)}
+                </ul>
+              </div>
             </div>
           )
         })}

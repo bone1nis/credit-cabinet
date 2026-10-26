@@ -7,7 +7,9 @@ import { Typography } from '@alfalab/core-components-typography'
 import {
   ACCEPTED_EXTENSIONS,
   STATEMENT_EXTENSIONS,
+  demoDocumentFile,
   documentCatalog,
+  fetchDemoFile,
   fileRepository,
   type Attachment,
   type DocumentKey,
@@ -75,6 +77,14 @@ export function DocumentSlot({ documentKey, attachment, error, disabled, require
   }
 
   const pickFile = () => inputRef.current?.click()
+  // Тестовый файл проходит тот же путь загрузки, что и выбранный вручную.
+  async function uploadDemo() {
+    try {
+      await upload(await fetchDemoFile(demoDocumentFile(documentKey)))
+    } catch (e) {
+      setPhase({ kind: 'failed', name: demoDocumentFile(documentKey).name, message: e instanceof Error ? e.message : 'Не удалось загрузить демо-файл' })
+    }
+  }
   const subtitle = attachment
     ? `Загружено · ${fileSize(attachment.size)}${attachment.origin === 'statement_autofill' ? ' · взято из шага «Финансы»' : ''}`
     : undefined
@@ -158,6 +168,9 @@ export function DocumentSlot({ documentKey, attachment, error, disabled, require
             </Typography.Text>
             <Button view="secondary" size={40} onClick={pickFile} disabled={disabled} aria-describedby={error ? errorId : undefined}>
               Выбрать файл<span className="sr-only">: {info.short}</span>
+            </Button>
+            <Button view="text" size={40} onClick={() => void uploadDemo()} disabled={disabled}>
+              Загрузить демо-файл<span className="sr-only">: {info.short}</span>
             </Button>
           </div>
         </Dropzone>

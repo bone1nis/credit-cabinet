@@ -17,27 +17,22 @@ const accepted = (a: Application | undefined) => a?.status === 'signing' || a?.s
 const clientApp = (c: StepContext) => (c.app ? `/client/applications/${c.app.id}` : '/client')
 const bankApp = (c: StepContext) => (c.app ? `/bank/applications/${c.app.id}` : '/bank')
 
-const PRODUCT_FILE = { href: '/demo-files/invoice-equipment.pdf', label: 'Скачать тестовый счёт на оборудование' }
-
-const chooseProduct = (productName: string): ScenarioStep => ({
+const chooseProduct = (): ScenarioStep => ({
   id: 'product',
   role: 'client',
   title: 'Выберите кредит',
-  todo: `В кабинете клиента нажмите «Подать заявку» и выберите «${productName}» — он уже отмечен для этого сценария.`,
+  todo: 'Выберите кредит с плашкой «Для сценария» и нажмите «Продолжить».',
   isDone: (c) => c.path.endsWith('/edit') || Boolean(c.app),
   goTo: () => '/client/new',
 })
 
-const submit = (equipment: boolean): ScenarioStep => ({
+const submit = (): ScenarioStep => ({
   id: 'submit',
   role: 'client',
   title: 'Заполните и отправьте заявку',
-  todo: equipment
-    ? 'Параметры и данные компании подставлены. На шаге «Компания» нажмите «Найти», на «Финансах» — «Взять обороты по счёту», на «Документах» приложите счёт на оборудование, на «Проверке» дайте согласие и отправьте.'
-    : 'Параметры и данные компании подставлены. На шаге «Компания» нажмите «Найти», на «Финансах» — «Взять обороты по счёту», на «Проверке» дайте согласие и отправьте.',
+  todo: 'Введите данные сами или нажимайте «Заполнить демо-данными» на шагах формы. Выписку и документы загрузите свои или нажмите «Загрузить демо-файл». На «Проверке» дайте согласие и отправьте.',
   isDone: (c) => afterDraft(c.app),
   goTo: (c) => (c.app ? `/client/applications/${c.app.id}/edit` : '/client/new'),
-  file: equipment ? PRODUCT_FILE : undefined,
 })
 
 const decision = (todo: string): ScenarioStep => ({
@@ -62,8 +57,8 @@ export const scenarios: Scenario[] = [
     expectedStatuses: ['approved'],
     bind: 'client-draft',
     steps: [
-      chooseProduct('Оборотный кредит'),
-      submit(false),
+      chooseProduct(),
+      submit(),
       decision('Система проверяет заявку сама — это несколько секунд. Статус «Одобрено» появится на странице заявки.'),
       {
         id: 'accept',
@@ -104,8 +99,8 @@ export const scenarios: Scenario[] = [
     expectedStatuses: ['declined'],
     bind: 'client-draft',
     steps: [
-      chooseProduct('Экспресс-кредит'),
-      submit(false),
+      chooseProduct(),
+      submit(),
       decision('Система проверяет заявку сама — это несколько секунд.'),
       {
         id: 'reasons',
@@ -138,8 +133,8 @@ export const scenarios: Scenario[] = [
     expectedStatuses: ['manual_review'],
     bind: 'client-draft',
     steps: [
-      chooseProduct('Кредит на оборудование'),
-      submit(true),
+      chooseProduct(),
+      submit(),
       decision('Правила передают заявку специалисту: оценка в пограничной зоне. Подождите несколько секунд — появятся «Проверенные варианты».'),
       {
         id: 'pick',
@@ -195,8 +190,8 @@ export const scenarios: Scenario[] = [
     expectedStatuses: ['manual_review'],
     bind: 'client-draft',
     steps: [
-      chooseProduct('Кредит на оборудование'),
-      submit(true),
+      chooseProduct(),
+      submit(),
       decision('Правила передают заявку специалисту. Подождите несколько секунд — появятся «Проверенные варианты».'),
       {
         id: 'not-suitable',
@@ -232,7 +227,8 @@ export const scenarios: Scenario[] = [
         id: 'queue',
         role: 'bank',
         title: 'Откройте очередь заявок',
-        todo: 'Вы в роли сотрудника банка. В очереди ищите заявку со статусом «Ручная проверка». Если её нет — пройдите сценарий C до выбора варианта.',
+        todo: 'Вы в роли сотрудника банка. В очереди ищите заявку со статусом «Ручная проверка». Если её нет — создайте тестовые заявки кнопкой ниже или пройдите сценарий C.',
+        action: 'generate-applications',
         isDone: (c) => c.path === '/bank' || c.path.startsWith('/bank/applications/'),
         goTo: () => '/bank',
       },
@@ -259,6 +255,48 @@ export const scenarios: Scenario[] = [
         todo: 'Переключитесь на «Клиент»: новый статус и ваш комментарий видны в заявке.',
         isDone: onClientApp,
         goTo: clientApp,
+        optional: true,
+      },
+    ],
+  },
+  {
+    id: 'counter-offer',
+    result: 'Банк предлагает другие условия сразу, кредит выдан после принятия',
+    letter: 'F',
+    title: 'Другие условия по правилам',
+    summary: 'Оценка хорошая, но по запрошенным условиям долговая нагрузка выше порога. Правила банка сами предлагают сумму и срок, которые проходят, — клиент сравнивает и принимает.',
+    shows: ['Сравнение «запрошено и предложено»', 'Решение по правилам без сотрудника', 'Принятие предложения', 'Подписание'],
+    companyInn: '6658123450',
+    roles: ['client', 'bank'],
+    expectedStatuses: ['counter_offer'],
+    bind: 'client-draft',
+    steps: [
+      chooseProduct(),
+      submit(),
+      decision('Правила банка считают допустимые условия сами — это несколько секунд. Появится блок «Банк предлагает другие условия».'),
+      {
+        id: 'accept',
+        role: 'client',
+        title: 'Сравните и примите предложение',
+        todo: 'Сравните «Вы запросили» и «Предложение банка», затем нажмите «Принять предложение» → «Принять».',
+        isDone: (c) => accepted(c.app),
+        goTo: clientApp,
+      },
+      {
+        id: 'issued',
+        role: 'client',
+        title: 'Подпишите договор',
+        todo: 'Нажмите «Подписать договор» → «Подписать и получить кредит».',
+        isDone: (c) => c.app?.status === 'issued',
+        goTo: clientApp,
+      },
+      {
+        id: 'bank-view',
+        role: 'bank',
+        title: 'Посмотрите заявку глазами банка',
+        todo: 'Переключитесь на «Сотрудник банка»: видны оценка, расчёт предложения и история.',
+        isDone: onBankApp,
+        goTo: bankApp,
         optional: true,
       },
     ],

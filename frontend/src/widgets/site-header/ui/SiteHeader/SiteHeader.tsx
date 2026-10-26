@@ -1,4 +1,5 @@
 import { Button } from '@alfalab/core-components-button'
+import { demoActions } from '@/entities/demo'
 import { MainNav, useLinkProps } from '@/shared/ui'
 import './SiteHeader.scss'
 
@@ -12,9 +13,13 @@ export function SiteHeader() {
           <span className="site-header__logo" aria-hidden>А</span>
           <span>Альфа.Навигатор</span>
         </a>
+        <span className="site-header__break" aria-hidden />
         <MainNav />
+        <Button className="site-header__how" view="secondary" size={40} onClick={demoActions.openDrawer} aria-label="Как проверить">
+          <span className="site-header__long">Как проверить</span><span className="site-header__short" aria-hidden>?</span>
+        </Button>
         <Button className="site-header__cta" view="accent" size={40} {...link('/demo')}>
-          Попробовать демо
+          <span className="site-header__long">Попробовать демо</span><span className="site-header__short" aria-hidden>Демо</span>
         </Button>
       </div>
     </header>

@@ -10,6 +10,8 @@ import {
   STATEMENT_EXTENSIONS,
   checkFile,
   extractStatement,
+  demoStatementFile,
+  fetchDemoFile,
   requestAccountTurnover,
   saveStatementText,
   statementPatch,
@@ -43,6 +45,7 @@ export function FinanceStep({ applicationId, form, errors, update, setDocument, 
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; controller.current?.abort() } }, [])
   const inputRef = useRef<HTMLInputElement>(null)
   const net = monthlyNetFlow(form)
+  const demoStatement = demoStatementFile(form.inn)
   const fromCount = documents.statement ? Object.keys(form.fromStatement).length : 0
 
   // Файл выписки или вставленный текст в формате 1С: дальше общий путь — сохранить, разобрать, показать на проверку.
@@ -139,6 +142,11 @@ export function FinanceStep({ applicationId, form, errors, update, setDocument, 
           <Button view="secondary" size={40} onClick={() => inputRef.current?.click()}>
             Загрузить файл
           </Button>
+          {demoStatement && (
+            <Button view="text" size={40} onClick={() => void fetchDemoFile(demoStatement).then((file) => start({ file })).catch((e) => setFileError(e instanceof Error ? e.message : 'Не удалось получить демо-файл'))}>
+              Демо-выписка 1С
+            </Button>
+          )}
           <Button view="text" size={40} aria-expanded={pasting} onClick={() => setPasting((v) => !v)}>
             Вставить текст
           </Button>

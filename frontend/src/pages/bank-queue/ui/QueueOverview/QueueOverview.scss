@@ -1,8 +1,17 @@
 @use 'tokens' as *;
 
-.queue-overview { margin-bottom: $space-md; display: flex; flex-direction: column; gap: $space-sm; padding: $space-md $space-lg; border-radius: $radius-md; background: var(--color-light-base-bg-primary); }
-.queue-overview__bar { display: flex; gap: 2px; height: 10px; border-radius: 999px; overflow: hidden; background: var(--color-light-base-bg-secondary); }
+.queue-overview { margin-bottom: $space-md; display: flex; flex-direction: column; gap: $space-sm; }
+.queue-overview__tiles { @include reset-list; display: grid; grid-template-columns: repeat(4, 1fr); gap: $space-sm; @include below($bp-tablet) { grid-template-columns: repeat(2, 1fr); } }
+.queue-overview__tile {
+  position: relative; display: flex; flex-direction: column; gap: 2px; padding: $space-md $space-lg; border-radius: $radius-md; background: var(--color-light-base-bg-primary); overflow: hidden;
+  @include enter(8px, 360ms); animation-fill-mode: both; @include transition(transform, box-shadow);
+  &::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--tile-color); }
+  &:hover { transform: translateY(-2px); box-shadow: 0 10px 24px rgba(3, 3, 6, 0.08); }
+  &_blue { --tile-color: #2c64d4; } &_orange { --tile-color: #e08a1e; } &_grey { --tile-color: #9a9aa2; } &_green { --tile-color: var(--cabinet-graphic-positive); }
+}
+.queue-overview__num { font-size: 40px; line-height: 44px; font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.queue-overview__label { font-weight: 600; @include text($text-sm); }
+.queue-overview__hint { color: var(--color-light-text-secondary); font-size: 12px; line-height: 16px; }
+.queue-overview__bar { display: flex; gap: 2px; height: 8px; border-radius: 999px; overflow: hidden; background: var(--color-light-base-bg-secondary); }
 .queue-overview__seg { flex-basis: 0; min-width: 8px; @include transition(flex-grow, $duration: $motion-slow);
   &_blue { background: #2c64d4; } &_orange { background: #e08a1e; } &_grey { background: #9a9aa2; } &_green { background: var(--cabinet-graphic-positive); } }
-.queue-overview__legend { @include reset-list; display: flex; flex-wrap: wrap; gap: $space-xs $space-xl; @include text($text-sm); }
-.queue-overview__dot { display: inline-block; width: 10px; height: 10px; border-radius: $radius-round; margin-right: 6px; min-width: 0; flex: none; }

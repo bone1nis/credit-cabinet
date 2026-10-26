@@ -51,7 +51,7 @@ services:
       Simulator__Enabled: ${SIMULATOR_ENABLED:-false}
       Simulator__DelaySeconds: ${SIMULATOR_DELAY_SECONDS:-20}
       Demo__SeedDemoData: ${SEED_DEMO_DATA:-true}
-      Demo__AllowReset: ${ALLOW_DEMO_RESET:-false}
+      Demo__AllowReset: ${ALLOW_DEMO_RESET:-true}
     extra_hosts:
       - "host.docker.internal:host-gateway"
     volumes:

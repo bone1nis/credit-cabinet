@@ -12,22 +12,19 @@ export function DemoBar({ role }: { role: Role }) {
   const navigate = useNavigate()
   return (
     <div className="app-shell__demobar" role="region" aria-label="Демонстрационная панель">
-      <div className="app-shell__demobarIn">
-        <Tabs
-          view="secondary"
-          size="s"
-          selectedId={role}
-          onChange={(_, { selectedId }) => {
-            const nextRole: Role = selectedId === 'bank' ? 'bank' : 'client'
-            void navigate(roleHome(nextRole))
-          }}
-          aria-label="Роль в демонстрации"
-        >
-          <Tab id="client" title="Клиент" />
-          <Tab id="bank" title="Сотрудник банка" />
-        </Tabs>
-        <span className="app-shell__demoNote">Тестовые данные: компании и заявки синтетические</span>
-      </div>
+      <Tabs
+        view="secondary"
+        size="s"
+        selectedId={role}
+        onChange={(_, { selectedId }) => {
+          const nextRole: Role = selectedId === 'bank' ? 'bank' : 'client'
+          void navigate(roleHome(nextRole))
+        }}
+        aria-label="Роль в демонстрации"
+      >
+        <Tab id="client" title="Клиент" />
+        <Tab id="bank" title="Сотрудник банка" />
+      </Tabs>
     </div>
   )
 }

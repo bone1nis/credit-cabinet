@@ -16,6 +16,7 @@ import {
   useApplications,
   type Application,
 } from '@/entities/application'
+import { useDemoCompany } from '@/entities/demo'
 import { dateShort, dateTime, months, rub, time } from '@/shared/lib'
 import { Card, Page, PageHead, SectionTitle, Hint, useLinkProps } from '@/shared/ui'
 import './ClientApplicationsPage.scss'
@@ -80,6 +81,7 @@ function dateLine(a: Application) {
 export function ClientApplicationsPage() {
   const { items, status, error, reload } = useApplications('client', { pollMs: LIST_POLL_MS })
   const link = useLinkProps()
+  const company = useDemoCompany()
 
   const current = items.filter((a) => isDraft(a) || isInProgress(a))
   const done = items.filter((a) => finishedStatuses.includes(a.status) && !isInProgress(a))
@@ -95,7 +97,7 @@ export function ClientApplicationsPage() {
     <Page>
       <PageHead
         title="Заявки на кредит"
-        subtitle="ООО «Пекарня Восход» · ИНН 7701234567"
+        subtitle={company ? `${company.name} · ИНН ${company.inn}` : 'ООО «Пекарня Восход» · ИНН 7701234567'}
         actions={items.length > 0 ? newButton : undefined}
       />
 

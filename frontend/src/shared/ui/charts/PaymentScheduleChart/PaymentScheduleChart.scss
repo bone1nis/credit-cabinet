@@ -12,13 +12,11 @@
   position: absolute; left: 0; top: -8px; width: 50px; text-align: right; font-size: 12px; line-height: 16px;
   color: var(--cabinet-text-secondary); white-space: nowrap;
 }
-.payment-schedule__tip {
-  position: absolute; top: 0; transform: translateX(8px); z-index: 1; pointer-events: none;
-  display: flex; flex-direction: column; gap: 2px; padding: $space-xs $space-sm; border-radius: $radius-xs;
-  background: var(--color-light-bg-primary-inverted); color: var(--color-light-text-primary-inverted);
-  font-size: 12px; line-height: 16px; white-space: nowrap;
+.payment-schedule__info {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 2px $space-md; min-height: 32px; padding: 6px $space-sm; border-radius: $radius-xs; background: var(--color-light-base-bg-secondary);
+  @include text($text-sm); span { color: var(--cabinet-text-secondary); font-variant-numeric: tabular-nums; } b { font-variant-numeric: tabular-nums; }
 }
-.payment-schedule__tip_left { transform: translateX(calc(-100% - 8px)); }
+.payment-schedule__hint { color: var(--cabinet-text-secondary); }
 .payment-schedule__x {
   display: flex; justify-content: space-between; padding-left: 56px; font-size: 12px; line-height: 16px; color: var(--cabinet-text-secondary);
 }

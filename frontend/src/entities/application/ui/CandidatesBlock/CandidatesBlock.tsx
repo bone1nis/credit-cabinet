@@ -4,9 +4,10 @@ import { Radio } from '@alfalab/core-components-radio'
 import { RadioGroup } from '@alfalab/core-components-radio-group'
 import { Textarea } from '@alfalab/core-components-textarea'
 import { Typography } from '@alfalab/core-components-typography'
-import { Card, DefList, FieldError, Money, SectionTitle } from '@/shared/ui'
+import { Card, DefList, FieldError, LoadBar, Money, SectionTitle } from '@/shared/ui'
 import { months, rub, useOperation } from '@/shared/lib'
-import { annuityPayment, applicationRate } from '../../model/calc'
+import { annuityPayment, applicationRate, debtLoad } from '../../model/calc'
+import { debtLoadLimit } from '../../model/catalog'
 import { applicationCommands } from '../../model/store'
 import { coverageText, kindTitle, kopecks, notSuitableReasons, percent } from '../../model/candidate-format'
 import type { Application, NavigatorCandidate, NavigatorResponse, NotSuitableReason } from '../../model/types'
@@ -136,6 +137,7 @@ export function CandidatesBlock({ application, audience = 'client' }: { applicat
             { label: 'Срок', value: months(form.term ?? 0) },
             { label: 'Платёж в месяц', value: <Money>≈ {rub(Math.round(requestedPayment))}</Money> },
           ]} />
+          <LoadBar label="Нагрузка" value={debtLoad(requestedPayment, form)} limit={debtLoadLimit} />
         </div>
         {candidates.map((c) => (
           <div className="candidates-block__card" key={c.candidateId} data-candidate={c.kind}>
@@ -149,6 +151,7 @@ export function CandidatesBlock({ application, audience = 'client' }: { applicat
               { label: 'Переплата', value: <Money>{kopecks(c.interestTotal)}</Money> },
               { label: 'Ставка', value: `${percent(c.annualRate)} годовых` },
             ]} />
+            <LoadBar label="Нагрузка" value={debtLoad(c.regularPayment, form)} limit={debtLoadLimit} />
             <div className="candidates-block__coverage">{coverageText(c.coverage)}</div>
             <Schedule candidate={c} />
           </div>
