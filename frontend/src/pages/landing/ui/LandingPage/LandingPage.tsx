@@ -41,6 +41,16 @@ const TERM_MAX = 60
 const rangeStyle = ([from, to]: number[], max: number) => ({ left: `${(from / max) * 100}%`, width: `${((to - from) / max) * 100}%` })
 const fmt = (n: number) => String(n).replace('.', ',')
 
+/** Диапазон продукта на общей шкале всех продуктов: ручки на границах, как у ползунка в анкете, и подписи краёв шкалы. */
+function RangeBar({ range, max, unit }: { range: number[]; max: number; unit: string }) {
+  return (
+    <div className="landing__rangeBar" aria-hidden>
+      <div className="landing__rangeTrack"><i style={rangeStyle(range, max)} /></div>
+      <div className="landing__rangeScale"><span>0</span><span>{max} {unit}</span></div>
+    </div>
+  )
+}
+
 export function LandingPage() {
   const link = useLinkProps()
   const navigate = useNavigate()
@@ -144,11 +154,11 @@ export function LandingPage() {
                 <p>{p.text}</p>
                 <div className="landing__range">
                   <span>Сумма: {fmt(p.amount[0])}–{fmt(p.amount[1])} млн ₽</span>
-                  <div className="landing__rangeTrack" aria-hidden><i style={rangeStyle(p.amount, AMOUNT_MAX)} /></div>
+                  <RangeBar range={p.amount} max={AMOUNT_MAX} unit="млн ₽" />
                 </div>
                 <div className="landing__range">
                   <span>Срок: {p.term[0]}–{p.term[1]} мес.</span>
-                  <div className="landing__rangeTrack" aria-hidden><i style={rangeStyle(p.term, TERM_MAX)} /></div>
+                  <RangeBar range={p.term} max={TERM_MAX} unit="мес." />
                 </div>
                 <small>Ставка для расчёта {p.rate}% годовых</small>
               </Reveal></li>
