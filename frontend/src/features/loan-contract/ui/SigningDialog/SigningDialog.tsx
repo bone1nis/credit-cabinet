@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Button } from '@alfalab/core-components-button'
 import { Checkbox } from '@alfalab/core-components-checkbox'
 import { Input } from '@alfalab/core-components-input'
@@ -7,19 +7,26 @@ import { Typography } from '@alfalab/core-components-typography'
 import { applicationCommands, type Application } from '@/entities/application'
 import { digits, rub, months, useOperation } from '@/shared/lib'
 import { Caption, FieldError } from '@/shared/ui'
-import { buildContract, maskPhone } from '../../model/contract'
+import { buildContract } from '../../model/contract'
 import { printContract } from '../../lib/print-contract'
+import { CodeNotification } from '../CodeNotification'
 import { ContractDocument } from '../ContractDocument'
 import './SigningDialog.scss'
 
 const ATTEMPTS = 3
 const RESEND_AFTER = 30
 
+/** Уведомление выезжает через 0,4 с, ещё через секунду код «набирается» в поле по цифре. */
+const AUTOFILL_AFTER = 1400
+const AUTOFILL_STEP = 120
+
 const newCode = () => String(Math.floor(1000 + Math.random() * 9000))
+const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
 
 /**
- * Подписание договора простой электронной подписью: клиент читает договор с графиком, запрашивает код и вводит его.
- * Код создаётся в браузере и показывается входящим SMS в окне — отправки SMS в прототипе нет.
+ * Подписание договора простой электронной подписью: клиент читает договор с графиком, запрашивает код и подтверждает.
+ * Код создаётся в браузере и приходит push-уведомлением самого кабинета — весь путь остаётся внутри продукта,
+ * без внешних каналов связи. Код подставляется в поле автоматически, как автозаполнение одноразового кода в iOS.
  * Верный код вызывает обычную команду sign: статус «Выдано» и запись в истории ставит backend.
  */
 export function SigningDialog({ application, open, onClose, onSigned }: {
@@ -37,7 +44,28 @@ export function SigningDialog({ application, open, onClose, onSigned }: {
   const [codeError, setCodeError] = useState<string | null>(null)
   const [wait, setWait] = useState(0)
   const [printError, setPrintError] = useState<string | null>(null)
-  const phone = maskPhone(application.form.phone)
+  const [autofilled, setAutofilled] = useState(false)
+  // Клиент начал вводить сам — автоподстановка его не перебивает.
+  const typed = useRef(false)
+
+  useEffect(() => {
+    if (!code) return
+    const step = reducedMotion() ? 0 : AUTOFILL_STEP
+    const timers = [...code].map((_, i) => setTimeout(() => {
+      if (typed.current) return
+      setEntered(code.slice(0, i + 1))
+      if (i === code.length - 1) setAutofilled(true)
+    }, AUTOFILL_AFTER + i * step))
+    return () => timers.forEach(clearTimeout)
+  }, [code])
+
+  const applyCode = () => {
+    if (!code || typed.current) return
+    typed.current = true
+    setEntered(code)
+    setCodeError(null)
+    setAutofilled(true)
+  }
 
   useEffect(() => {
     if (wait <= 0) return
@@ -51,6 +79,8 @@ export function SigningDialog({ application, open, onClose, onSigned }: {
   })
 
   const sendCode = () => {
+    typed.current = false
+    setAutofilled(false)
     setCode(newCode())
     setEntered('')
     setAttempts(ATTEMPTS)
@@ -106,26 +136,22 @@ export function SigningDialog({ application, open, onClose, onSigned }: {
         ) : (
           <div className="stack signing-dialog__code">
             <Typography.Text view="primary-medium" tag="p">
-              Код отправлен на {phone}. Вводя его, вы подписываете договор № {contract.number} простой электронной подписью.
+              Код подтверждения пришёл уведомлением в кабинете. Подтверждая его, вы подписываете договор № {contract.number} на {rub(contract.amount)} простой электронной подписью.
             </Typography.Text>
-            {code && (
-              // Входящее SMS в прототипе — карточка в окне: так код виден на демонстрации без телефона.
-              <div className="signing-dialog__sms" role="status">
-                <span className="signing-dialog__smsHead"><b>SMS · Альфа-Банк</b><span>сейчас</span></span>
-                <span>Код {code} для подписания кредитного договора № {contract.number} на {rub(contract.amount)}. Никому его не сообщайте.</span>
-              </div>
-            )}
+            {code && open && <CodeNotification key={code} code={code} contractNumber={contract.number} onUse={applyCode} />}
             <Input
               block
               size={56}
-              label="Код из SMS"
+              label="Код подтверждения"
               inputMode="numeric"
               autoComplete="one-time-code"
               value={entered}
               disabled={!code || sign.pending}
               error={codeError ?? undefined}
+              hint={!codeError && autofilled ? 'Код подставлен из уведомления' : undefined}
               aria-invalid={codeError ? true : undefined}
-              onChange={(e) => { setEntered(digits(e.target.value).slice(0, 4)); setCodeError(null) }}
+              className={autofilled ? 'signing-dialog__codeFilled' : undefined}
+              onChange={(e) => { typed.current = true; setAutofilled(false); setEntered(digits(e.target.value).slice(0, 4)); setCodeError(null) }}
               onKeyDown={(e) => { if (e.key === 'Enter' && entered.length === 4) confirm() }}
             />
             <div className="row-wrap">

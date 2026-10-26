@@ -212,14 +212,18 @@ test('HTTP: решение появляется без перезагрузки;
   const dialog = page.getByRole('dialog')
   await dialog.getByRole('checkbox', { name: /согласен с условиями/ }).check({ force: true })
   await dialog.getByRole('button', { name: 'Получить код для подписи', exact: true }).click()
+  // Код приходит уведомлением кабинета и сам подставляется в поле.
+  await expect(page.getByRole('status', { name: /Уведомление Альфа-Бизнес/ })).toBeVisible()
+  const field = dialog.getByLabel('Код подтверждения', { exact: true })
+  await expect(field).toHaveValue(/^\d{4}$/)
+  const code = await field.inputValue()
   // Неверный код (настоящий — от 1000) не вызывает подписание.
-  await dialog.getByLabel('Код из SMS', { exact: true }).fill('0000')
+  await field.fill('0000')
   const confirm = dialog.getByRole('button', { name: 'Подписать и получить кредит' })
-  const code = (await dialog.getByRole('status').filter({ hasText: 'SMS' }).textContent())!.match(/Код (\d{4})/)![1]
   await confirm.click()
   await expect(dialog).toContainText('Неверный код')
   expect(signCalls).toBe(0)
-  await dialog.getByLabel('Код из SMS', { exact: true }).fill(code)
+  await field.fill(code)
   await confirm.click()
   await expect(page.getByText('Не удалось завершить выдачу. Повторите подписание.', { exact: true })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Кредит выдан', exact: true })).toHaveCount(0)

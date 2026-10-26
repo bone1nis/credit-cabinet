@@ -134,8 +134,8 @@ test('Docker HTTP: what-if, реальные файлы, проверенные 
   await expect(signing.getByRole('region', { name: 'Текст договора' })).toContainText('Приложение 1. График платежей')
   await signing.getByRole('checkbox', { name: /согласен с условиями/ }).check({ force: true })
   await signing.getByRole('button', { name: 'Получить код для подписи', exact: true }).click()
-  const code = (await signing.getByRole('status').filter({ hasText: 'SMS' }).textContent())!.match(/Код (\d{4})/)![1]
-  await signing.getByLabel('Код из SMS', { exact: true }).fill(code)
+  // Код из уведомления кабинета подставляется в поле сам.
+  await expect(signing.getByLabel('Код подтверждения', { exact: true })).toHaveValue(/^\d{4}$/)
   await signing.getByRole('button', { name: 'Подписать и получить кредит', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Кредит выдан', exact: true })).toBeVisible()
   await expect(page.getByText(/Подписан простой электронной подписью/)).toBeVisible()

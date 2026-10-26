@@ -7,9 +7,9 @@
   @include below($bp-mobile) { padding: $space-2xs; }
 }
 
-.signing-dialog__sms {
-  display: flex; flex-direction: column; gap: $space-2xs; padding: $space-sm $space-md; border-radius: $radius-md;
-  background: var(--color-light-base-bg-secondary); box-shadow: 0 4px 16px rgba(11, 31, 53, 0.12);
-  @include text($text-sm); @include enter;
+// Подставленный из уведомления код коротко подсвечивается, как автозаполнение одноразового кода.
+.signing-dialog__codeFilled input { animation: signing-dialog-filled 1.2s ease-out; }
+@keyframes signing-dialog-filled {
+  from { background-color: rgba(31, 184, 96, 0.18); }
+  to { background-color: transparent; }
 }
-.signing-dialog__smsHead { display: flex; justify-content: space-between; color: var(--cabinet-text-secondary); b { color: var(--color-light-text-primary); } }

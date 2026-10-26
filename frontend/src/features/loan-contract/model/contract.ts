@@ -38,8 +38,6 @@ export interface ContractSignature {
   signer: string
   /** Идентификатор ключа простой электронной подписи: стабилен для заявки и момента подписания. */
   keyId: string
-  /** Номер телефона, на который ушёл код, с маской. */
-  phone: string
 }
 
 /** Короткий стабильный хеш (FNV-1a) — для номеров и идентификаторов подписи без случайности между рендерами. */
@@ -51,11 +49,6 @@ export function shortHash(value: string, length = 16) {
     out += (h >>> 0).toString(16).padStart(8, '0')
   }
   return out.slice(0, length).toUpperCase()
-}
-
-export const maskPhone = (phone: string) => {
-  const d = phone.replace(/\D/g, '')
-  return d.length < 4 ? phone : `+7 ••• •••-${d.slice(-4, -2)}-${d.slice(-2)}`
 }
 
 const addMonths = (iso: string, n: number) => {
@@ -106,7 +99,7 @@ export function buildContract(application: Application, now = new Date().toISOSt
       account: `40702 810 •••• •••• ${shortHash(inn, 4).replace(/\D/g, '7').padEnd(4, '0')}`,
     },
     signature: at
-      ? { at, signer: form.contactName || form.company?.director || 'Заёмщик', keyId: shortHash(`${application.id}:${at}`), phone: maskPhone(form.phone) }
+      ? { at, signer: form.contactName || form.company?.director || 'Заёмщик', keyId: shortHash(`${application.id}:${at}`) }
       : null,
   }
 }

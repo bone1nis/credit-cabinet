@@ -254,7 +254,7 @@ export function SigningBlock({ application }: { application: Application }) {
     <>
       <Block eyebrow="Нужно ваше действие" title="Подписание договора">
         <Typography.Text view="primary-medium" tag="p">
-          {offer ? `Вы приняли предложение на ${rub(offer.amount)} на ${months(offer.term)}. ` : ''}Прочитайте договор с графиком платежей и подпишите его кодом из SMS.
+          {offer ? `Вы приняли предложение на ${rub(offer.amount)} на ${months(offer.term)}. ` : ''}Прочитайте договор с графиком платежей и подпишите его кодом подтверждения из уведомления.
         </Typography.Text>
         <div><Button view="accent" size={56} onClick={() => setOpen(true)}>Подписать договор</Button></div>
       </Block>
