@@ -4,18 +4,22 @@
 .stage-timeline__item {
   display: flex; gap: 14px; position: relative; padding-bottom: $space-lg;
   &:last-child { padding-bottom: 0; }
-  &:not(:last-child)::before { content: ''; position: absolute; left: 13px; top: 32px; bottom: $space-2xs; width: 2px; background: var(--color-light-border-primary); }
+  &:not(:last-child)::before { content: ''; position: absolute; left: 13px; top: 32px; bottom: $space-2xs; width: 2px; background: var(--cabinet-rule-strong); }
 }
 .stage-timeline__dot {
-  width: 28px; height: 28px; border-radius: $radius-round; display: flex; align-items: center; justify-content: center; flex-shrink: 0;
-  background: var(--color-light-base-bg-primary); box-shadow: inset 0 0 0 2px var(--color-light-border-secondary);
+  width: 28px; height: 28px; border-radius: 0; display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  background: var(--cabinet-surface); box-shadow: inset 0 0 0 2px var(--cabinet-rule-strong);
   svg { width: 16px; height: 16px; }
 }
-.stage-timeline__done .stage-timeline__dot { background: var(--color-light-status-muted-positive, #d1f1d7); box-shadow: none; color: var(--cabinet-status-text-green); }
-.stage-timeline__current .stage-timeline__dot { background: var(--color-light-accent-secondary); box-shadow: none; color: #fff; }
-.stage-timeline__failed .stage-timeline__dot { background: var(--color-light-status-muted-negative, #fbd9d9); box-shadow: none; color: var(--cabinet-status-text-red); }
+.stage-timeline__done .stage-timeline__dot { background: var(--cabinet-status-bg-green); box-shadow: none; color: var(--cabinet-status-text-green); }
+.stage-timeline__current .stage-timeline__dot { background: var(--cabinet-brand); box-shadow: none; color: #fff; }
+.stage-timeline__failed .stage-timeline__dot { background: var(--cabinet-status-bg-red); box-shadow: none; color: var(--cabinet-status-text-red); }
 .stage-timeline__failed .stage-timeline__title { color: var(--cabinet-status-text-red); }
-.stage-timeline__attention .stage-timeline__dot { background: var(--color-light-status-muted-attention, #fde6c8); box-shadow: none; color: var(--cabinet-graphic-attention); }
+.stage-timeline__attention .stage-timeline__dot { background: var(--cabinet-status-bg-orange); box-shadow: none; color: var(--cabinet-status-text-orange); }
+.stage-timeline__item { animation: stage-in 340ms $ease-out both; @include reduced-motion { animation: none; } }
+.stage-timeline__item:nth-child(2) { animation-delay: 60ms; } .stage-timeline__item:nth-child(3) { animation-delay: 120ms; }
+.stage-timeline__item:nth-child(4) { animation-delay: 180ms; } .stage-timeline__item:nth-child(n+5) { animation-delay: 240ms; }
+@keyframes stage-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 
 // Горизонтальная шкала для карточки сотрудника: экономит высоту страницы.
 .stage-timeline__scope { container-type: inline-size; }

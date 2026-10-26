@@ -5,7 +5,7 @@
   width: 100%; max-width: 280px;
 }
 .risk-gauge__svg { width: 100%; height: auto; display: block; overflow: visible; }
-.risk-gauge__zone { fill: none; stroke-width: 16; stroke-linecap: round; }
+.risk-gauge__zone { fill: none; stroke-width: 16; stroke-linecap: butt; transition: stroke-dashoffset 0.55s $ease-draw; @include reduced-motion { transition: none; } }
 .risk-gauge__zone_inner { stroke-linecap: butt; }
 .risk-gauge__zone_negative { stroke: var(--color-light-graphic-negative); }
 .risk-gauge__zone_attention { stroke: var(--color-light-status-attention); }
@@ -14,14 +14,14 @@
 .risk-gauge__needle {
   fill: var(--color-light-text-primary);
   transform-box: view-box; transform-origin: 100px 96px;
-  transition: transform 700ms $ease-out;
+  transition: transform 1.1s $ease-overshoot;
   @include reduced-motion { transition: none; }
 }
 .risk-gauge__hub { fill: var(--color-light-text-primary); }
 .risk-gauge__caption { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 2px; }
 .risk-gauge__label { font-size: 20px; line-height: 24px; font-weight: 700; }
 .risk-gauge_negative .risk-gauge__label { color: var(--cabinet-status-text-red); }
-.risk-gauge_attention .risk-gauge__label { color: var(--cabinet-graphic-attention); }
+.risk-gauge_attention .risk-gauge__label { color: var(--cabinet-status-text-orange); }
 .risk-gauge_positive .risk-gauge__label { color: var(--cabinet-status-text-green); }
-.risk-gauge__score { @include text($text-md); b { font-size: 24px; } }
+.risk-gauge__score { @include text($text-md); b { font-size: 24px; font-variant-numeric: tabular-nums; display: inline-block; min-width: 30px; text-align: right; } }
 .risk-gauge__note { @include text($text-sm); color: var(--cabinet-text-secondary); }

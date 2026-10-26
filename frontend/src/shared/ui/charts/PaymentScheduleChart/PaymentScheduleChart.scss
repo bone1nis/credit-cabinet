@@ -4,9 +4,13 @@
 .payment-schedule__figure { margin: 0; display: flex; flex-direction: column; gap: $space-xs; @include enter; }
 .payment-schedule__plot { position: relative; height: 160px; padding-left: 56px; }
 .payment-schedule__svg { display: block; width: 100%; height: 100%; }
-.payment-schedule__principal { fill: var(--color-light-graphic-primary); }
-.payment-schedule__interest { fill: var(--cabinet-accent-bg); }
-.payment-schedule__bar { @include transition(opacity); }
+.payment-schedule__principal { fill: var(--cabinet-graphic-principal); }
+.payment-schedule__interest { fill: var(--cabinet-graphic-interest); }
+.payment-schedule__bar {
+  transform-box: fill-box; transform-origin: 50% 100%;
+  transition-property: transform, opacity; transition-timing-function: $ease-out;
+  @include reduced-motion { transition: none; }
+}
 .payment-schedule__plot:hover .payment-schedule__bar:not(.payment-schedule__bar_active) { opacity: 0.45; }
 .payment-schedule__y {
   position: absolute; left: 0; top: -8px; width: 50px; text-align: right; font-size: 12px; line-height: 16px;
@@ -21,9 +25,9 @@
   display: flex; justify-content: space-between; padding-left: 56px; font-size: 12px; line-height: 16px; color: var(--cabinet-text-secondary);
 }
 .payment-schedule__legend { display: flex; flex-wrap: wrap; gap: $space-2xs $space-md; @include text($text-sm); span { display: inline-flex; align-items: center; gap: 6px; } }
-.payment-schedule__swatch { display: inline-block; width: 12px; height: 12px; border-radius: 3px; }
-.payment-schedule__swatch_principal { background: var(--color-light-graphic-primary); }
-.payment-schedule__swatch_interest { background: var(--cabinet-accent-bg); }
+.payment-schedule__swatch { display: inline-block; width: 12px; height: 12px; border-radius: 0; }
+.payment-schedule__swatch_principal { background: var(--cabinet-graphic-principal); }
+.payment-schedule__swatch_interest { background: var(--cabinet-graphic-interest); }
 .payment-schedule__tableWrap { max-height: 320px; overflow: auto; }
 .payment-schedule__table {
   width: 100%; border-collapse: collapse; @include text($text-sm);

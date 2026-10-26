@@ -3,7 +3,7 @@
 .client-form__tools { display: flex; flex-wrap: wrap; align-items: center; gap: $space-xs $space-md; }
 // Индикатор шагов
 .client-form__steps {
-  margin-bottom: $space-xl; padding: $space-md $space-lg; border-radius: $radius-md; background: var(--color-light-base-bg-primary);
+  margin-bottom: $space-xl; padding: $space-md $space-lg; border-radius: $radius-md; background: var(--cabinet-surface); border: 1px solid var(--cabinet-rule);
 }
 .client-form__stepCaption { display: none; }
 @include below($bp-steps) {

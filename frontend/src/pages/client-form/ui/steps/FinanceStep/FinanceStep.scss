@@ -11,7 +11,7 @@
 }
 .client-form__autofillBody { flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; gap: $space-2xs; }
 .client-form__autofillIcon {
-  width: 40px; height: 40px; border-radius: $radius-round; background: var(--color-light-base-bg-primary);
+  width: 40px; height: 40px; border-radius: $radius-round; background: var(--cabinet-surface); border: 1px solid var(--cabinet-rule);
   display: flex; align-items: center; justify-content: center; flex-shrink: 0;
 }
 .client-form__autofillTable {

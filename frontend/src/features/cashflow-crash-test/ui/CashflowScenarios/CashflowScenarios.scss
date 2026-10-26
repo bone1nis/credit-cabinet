@@ -13,9 +13,18 @@
 .cashflow-scenarios__result_pending { opacity: 0.5; }
 .cashflow-scenarios__compare, .cashflow-scenarios__months table {
   width: 100%; border-collapse: collapse; @include text($text-sm);
-  th, td { padding: $space-xs; text-align: right; border-top: 1px solid var(--color-light-border-primary); }
+  font-variant-numeric: tabular-nums;
+  th, td { padding: 10px; text-align: right; border-top: 1px solid var(--cabinet-rule-soft); }
   th:first-child { text-align: left; font-weight: 400; color: var(--cabinet-text-secondary); }
-  thead th { font-weight: 500; color: var(--cabinet-text-secondary); border-top: 0; }
+  thead th { font-weight: 500; color: var(--cabinet-text-secondary); border-top: 0; border-bottom: 1px solid var(--cabinet-rule); }
   td { font-weight: 500; }
 }
-.cashflow-scenarios__months > summary { cursor: pointer; padding: $space-xs 0; font-weight: 500; }
+.cashflow-scenarios__months > summary {
+  cursor: pointer; padding: $space-xs 0; font-weight: 500; list-style: none;
+  &::-webkit-details-marker { display: none; }
+  &::before { content: '▶'; display: inline-block; margin-right: 8px; font-size: 11px; @include transition(transform, $duration: 250ms); @include reduced-motion { transition: none; } }
+  &:focus-visible { outline: 2px solid var(--cabinet-field-focus-ring); outline-offset: 2px; }
+}
+.cashflow-scenarios__months[open] > summary::before { transform: rotate(90deg); }
+// Ползунки Core: красная ручка v6 и подписи с табличными цифрами.
+.cashflow-scenarios__control { accent-color: var(--cabinet-brand); b, output { font-variant-numeric: tabular-nums; } }

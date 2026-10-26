@@ -1,3 +1,4 @@
 @use 'tokens' as *;
 
-.route-transition { @include enter(10px, 320ms); }
+// Смена экрана как в v6: появление с подъёмом на 12px за 340 мс.
+.route-transition { @include enter(12px, 340ms); }

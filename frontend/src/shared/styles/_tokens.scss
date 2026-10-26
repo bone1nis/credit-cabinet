@@ -2,7 +2,7 @@
 @use 'sass:map';
 @use 'sass:meta';
 // Дизайн-токены кабинета. Цвета и типографику Core DS подключает app/styles/index.css (CSS-переменные --color-*, --gap-*);
-// здесь — шкалы, которых в Core нет: отступы, радиусы, размеры текста, брейкпоинты. Системный шрифт.
+// здесь — шкалы, которых в Core нет: отступы, радиусы, размеры текста, брейкпоинты. Шрифты v6 заданы переменными --cabinet-font-* (app/styles/_cabinet-vars.scss).
 
 // Отступы
 $space-2xs: 4px;
@@ -14,9 +14,10 @@ $space-xl: 24px;
 $space-2xl: 32px;
 
 // Радиусы
-$radius-xs: 8px;
-$radius-sm: 12px;
-$radius-md: 16px;
+// В v6 углы квадратные; радиус — только у кругов (точки, ручки)
+$radius-xs: 0;
+$radius-sm: 0;
+$radius-md: 0;
 $radius-round: 50%;
 
 // Размеры текста: размер / интерлиньяж
@@ -32,13 +33,17 @@ $bp-mobile: 720px;
 $bp-tablet: 900px;
 $bp-steps: 1023px;
 
-$content-max: 1280px;
+$content-max: 1240px; // рабочие экраны v6; лендинг шире (1320px)
+$content-max-wide: 1320px;
+$header-height: 60px;
 
 // Движение: короткие переходы без задержки данных; при prefers-reduced-motion отключаются.
 $motion-fast: 120ms; // цвет, рамка, наведение
 $motion-base: 200ms; // появление блока, смена шага
 $motion-slow: 280ms; // линия прогресса
-$ease-out: cubic-bezier(0.2, 0, 0, 1);
+$ease-out: cubic-bezier(0.2, 0.7, 0.2, 1); // как в v6
+$ease-draw: cubic-bezier(0.6, 0, 0.2, 1); // отрисовка линий
+$ease-overshoot: cubic-bezier(0.3, 1.35, 0.5, 1); // стрелка индикатора
 
 @mixin text($scale) {
   font-size: list.nth($scale, 1);

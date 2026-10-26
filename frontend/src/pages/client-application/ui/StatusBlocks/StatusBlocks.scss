@@ -4,12 +4,18 @@
   display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: $space-md;
   @include below($bp-mobile) { grid-template-columns: minmax(0, 1fr); }
 }
-.client-application__compareCard { padding: $space-lg; border-radius: $radius-sm; box-shadow: inset 0 0 0 1px var(--color-light-border-primary); display: flex; flex-direction: column; gap: $space-sm; }
-.client-application__compareNew { box-shadow: inset 0 0 0 2px var(--color-light-accent-secondary); }
-.client-application__compareBig { @include text($text-xl); font-weight: 700; }
+.client-application__compareCard { padding: $space-lg; border-radius: 0; background: var(--cabinet-surface); box-shadow: inset 0 0 0 1px var(--cabinet-rule-strong); display: flex; flex-direction: column; gap: $space-sm; }
+.client-application__compareNew { box-shadow: inset 0 0 0 2px var(--cabinet-ink); background: var(--cabinet-surface-alt); }
+.client-application__compareBig { @include text($text-xl); font-family: var(--cabinet-font-display); font-weight: 800; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
 
 // Блок статуса: зазор по шкале (вместо inline gap: 20); новый статус появляется коротко.
-.client-application__block { gap: $space-lg; @include enter; }
+.client-application__block { gap: $space-lg; @include enter(12px, 340ms); }
+// Статусы: цветная полоса слева по состоянию заявки (cabinet-status-* остаются у бейджа).
+.client-application__page[data-status='processing'] .client-application__block { box-shadow: inset 3px 0 0 var(--cabinet-status-text-blue); }
+.client-application__page[data-status='manual_review'] .client-application__block, .client-application__page[data-status='need_docs'] .client-application__block, .client-application__page[data-status='counter_offer'] .client-application__block, .client-application__page[data-status='signing'] .client-application__block { box-shadow: inset 3px 0 0 var(--cabinet-graphic-attention); }
+.client-application__page[data-status='approved'] .client-application__block, .client-application__page[data-status='issued'] .client-application__block { box-shadow: inset 3px 0 0 var(--cabinet-graphic-positive); }
+.client-application__page[data-status='declined'] .client-application__block { box-shadow: inset 3px 0 0 var(--cabinet-text-negative); }
+.client-application__page[data-status='closed'] .client-application__block { box-shadow: inset 3px 0 0 var(--cabinet-field-border); }
 .client-application__history > summary {
   display: flex; align-items: center; justify-content: space-between; cursor: pointer; list-style: none;
   &::-webkit-details-marker { display: none; }

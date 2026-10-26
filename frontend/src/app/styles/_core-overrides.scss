@@ -9,12 +9,20 @@
   /* Видимая граница поля: заливка поля к фону даёт 1.23:1 */
   --form-control-box-shadow: inset 0 0 0 1px var(--cabinet-field-border);
   --form-control-box-shadow-hover: inset 0 0 0 1px var(--cabinet-field-border-hover);
-  --form-control-focus-shadow: inset 0 0 0 2px var(--cabinet-field-focus-ring);
-  /* Главная кнопка: контраст текста 5.05 вместо 3.75 */
+  --form-control-focus-shadow: inset 0 0 0 1px var(--cabinet-field-focus-ring), 0 0 0 3px var(--cabinet-focus-halo);
+  /* Главная кнопка v6; фон #D42A1E даёт контраст текста 5.06:1 */
   --button-accent-base-bg-color: var(--cabinet-accent-bg);
   --button-accent-hover-bg-color: var(--cabinet-accent-bg-hover);
   --button-accent-active-bg-color: var(--cabinet-accent-bg-press);
   --button-accent-color: var(--cabinet-on-accent);
+  /* Вторичная кнопка v6: белая с рамкой, при наведении чернильная; третичная — серая плашка */
+  --button-secondary-base-bg-color: var(--cabinet-surface);
+  --button-secondary-base-border-color: var(--cabinet-field-border);
+  --button-secondary-hover-bg-color: var(--cabinet-surface-muted);
+  --button-secondary-active-bg-color: var(--cabinet-rule);
+  --button-primary-base-bg-color: var(--cabinet-ink);
+  --button-primary-hover-bg-color: var(--cabinet-ink-soft);
+  --button-primary-active-bg-color: #000;
   --form-control-label-color: var(--cabinet-text-secondary);
   --form-control-hint-color: var(--cabinet-text-secondary);
   --form-control-error-color: var(--cabinet-text-negative);
@@ -28,7 +36,7 @@
 
 /* Ручка слайдера: в исходнике outline: none — возвращаем видимый фокус с клавиатуры */
 .noUi-handle:focus-visible {
-  outline: 2px solid var(--color-light-status-info);
+  outline: 2px solid var(--cabinet-brand);
   outline-offset: 2px;
 }
 
@@ -50,3 +58,11 @@
   [class*='plate__contentContainer'] { line-height: 0; }
   [class*='plate__description'] { padding-bottom: 0; line-height: 20px; }
 }
+
+/* Кнопки v6: квадратные, подпись Golos Text, нажатие 1px; рамка вторичной задана переменной, если Core её не рисует — рисуем тут */
+[class*='button__secondary'] { box-shadow: inset 0 0 0 1px var(--cabinet-field-border); transition: background-color 120ms, box-shadow 120ms; }
+[class*='button__secondary']:hover:not(:disabled) { box-shadow: inset 0 0 0 1px var(--cabinet-ink); }
+[class*='button__component']:active:not(:disabled) { transform: translateY(1px); }
+@media (prefers-reduced-motion: reduce) { [class*='button__component']:active:not(:disabled) { transform: none; } }
+
+/* Подписи полей и заголовки таблиц — mono caps v6 не применяем к полям (читаемость), только к eyebrow-тексту */

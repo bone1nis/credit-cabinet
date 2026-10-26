@@ -4,10 +4,11 @@
 
 body {
   margin: 0;
-  background: var(--color-light-base-bg-secondary);
-  color: var(--color-light-text-primary);
-  /* Системный шрифт: права на фирменные шрифты не подтверждены. */
-  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  background: var(--cabinet-page-bg);
+  color: var(--cabinet-ink);
+  /* Шрифты v6 подключены локально (см. THIRD_PARTY_NOTICES.md); системный стек — запасной. */
+  font-family: var(--cabinet-font-text);
+  font-variant-numeric: tabular-nums;
   @include text($text-md);
   -webkit-font-smoothing: antialiased;
 }
@@ -15,5 +16,15 @@ body {
 p { margin: 0; }
 h1, h2, h3 { margin: 0; }
 
+/* Заголовки и крупные суммы — Manrope, как в v6 */
+h1, h2, h3, [class*='typography__title'] {
+  font-family: var(--cabinet-font-display);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: var(--cabinet-ink);
+}
+
+::selection { background: var(--cabinet-brand); color: #fff; }
+
 /* Видимый фокус для собственных элементов. Core показывает своё кольцо только при управлении с клавиатуры. */
-:focus-visible { outline: 2px solid var(--color-light-status-info); outline-offset: 2px; }
+:focus-visible { outline: 2px solid var(--cabinet-brand); outline-offset: 2px; }

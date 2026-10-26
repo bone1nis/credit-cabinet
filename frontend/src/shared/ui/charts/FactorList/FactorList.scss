@@ -14,7 +14,7 @@
 .factor-list__icon { width: 20px; height: 20px; margin-top: 0; }
 .factor-list__column_positive .factor-list__icon { color: var(--cabinet-graphic-positive); }
 .factor-list__column_negative .factor-list__icon { color: var(--color-light-graphic-negative); }
-.factor-list__bar { grid-column: 2; height: 4px; width: 48px; border-radius: 2px; }
+.factor-list__bar { grid-column: 2; height: 4px; width: 48px; border-radius: 0; }
 .factor-list__column_positive .factor-list__bar { background: var(--cabinet-graphic-positive); }
 .factor-list__column_negative .factor-list__bar { background: var(--color-light-graphic-negative); }
 .factor-list__empty { @include text($text-sm); color: var(--cabinet-text-secondary); }

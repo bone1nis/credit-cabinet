@@ -115,9 +115,6 @@ export function DemoGuide() {
             )}
           </>
         ) : null}
-        {run.companyInn !== scenario.companyInn && (
-          <p className="demo-guide__note">Выбрана не рекомендуемая компания: решение может отличаться от описания.</p>
-        )}
       </div>
 
       <div className="demo-guide__actions">

@@ -1,13 +1,14 @@
-import { useEffect, useState } from 'react'
-import { useMediaQuery } from '@/shared/lib'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useMediaQuery, useReducedMotion } from '@/shared/lib'
+import { easeInOut, easeOut, clamp01, lerp, subscribeFrame } from '../../model/frame-loop'
+import { example, loadOf, maxAmountFor, mln, paymentOf, rub } from '../../model/example'
 import { useCountUp } from '../../model/use-count-up'
 import './HeroStage.scss'
 
 /**
- * Миниатюра настоящей «Карты решений» (как на странице заявки) на данных демо-заявки «Пекарня Восход»:
- * запрос 4,5 млн ₽ / 36 мес. не проходит по нагрузке (48% при пороге 35%), проверенный вариант — 2,9 млн ₽,
- * платёж ≈ 109 258 ₽ в месяц, ставка 21%, нагрузка 34%. Значения демонстрационные.
- * Этапы сменяются сами, пока пользователь не взял управление; при отключённом движении видна итоговая карта.
+ * Hero: «экран» с картой решений на данных примера (Пекарня Восход: запрос 4,5 млн ₽ не проходит по нагрузке, проверенный вариант — 2,9 млн ₽).
+ * На широких экранах экран лежит в перспективе и поднимается к зрителю по мере прокрутки (sticky 240vh, один общий rAF).
+ * При prefers-reduced-motion и на узких экранах сцена статична: экран показан сразу, этапы можно переключать вручную.
  */
 const phases = [
   { id: 'apply', title: 'Заявка' },
@@ -17,93 +18,215 @@ const phases = [
   { id: 'decision', title: 'Решение' },
 ] as const
 
-const STEP_MS = 2400
-const THRESHOLD = 35
-const SCALE = 60
-const fmt = (n: number) => n.toFixed(1).replace('.', ',')
-
 const verdicts = [
-  { tone: 'idle', head: 'Заполняем заявку', note: 'Данные компании и обороты подставляются сами' },
-  { tone: 'idle', head: 'Проверяем по правилам банка', note: 'Полнота, компания, кредитная история, оценка риска' },
-  { tone: 'bad', head: 'Запрос не проходит', note: 'Нагрузка выше порога — банк уже считает варианты' },
-  { tone: 'pick', head: 'Выберите проверенный вариант', note: 'Он прошёл все правила продукта' },
-  { tone: 'good', head: 'Вариант проходит все правила', note: 'Сотрудник подготовит предложение в этой же заявке' },
+  { tone: 'idle', tag: 'ЗАЯВКА', head: 'Заполняем заявку', note: 'Данные компании и обороты подставляются сами' },
+  { tone: 'idle', tag: 'ПРОВЕРКА', head: 'Проверяем по правилам банка', note: 'Полнота, компания, кредитная история, оценка риска' },
+  { tone: 'bad', tag: 'НЕ ПРОХОДИТ', head: 'Запрос не проходит', note: 'Нагрузка выше порога — банк уже считает варианты' },
+  { tone: 'pick', tag: 'ВАРИАНТЫ', head: 'Выберите проверенный вариант', note: 'Он прошёл все правила продукта' },
+  { tone: 'good', tag: 'ПРОХОДИТ', head: 'Вариант проходит все правила', note: 'Сотрудник подготовит предложение в этой же заявке' },
 ] as const
 
-export function HeroStage() {
-  const still = useMediaQuery('(prefers-reduced-motion: reduce)')
-  const [index, setIndex] = useState(still ? 4 : 0)
+const STEP_MS = 2400
+const HEADER = 60
+const NAV_VIEW = { x: 1000, y: 600 }
+const TERM_MIN = 6
+const TERM_MAX = 60
+const AMOUNT_MAX = 6_000_000
+const xOf = (term: number) => ((term - TERM_MIN) / (TERM_MAX - TERM_MIN)) * 100
+const yOf = (amount: number) => (1 - amount / AMOUNT_MAX) * 100
+
+/** Граница «проходит / не проходит» по сумме и сроку и область за ней — из той же формулы платежа и порога нагрузки. */
+function useBoundary() {
+  return useMemo(() => {
+    const pts: [number, number][] = []
+    for (let n = TERM_MIN; n <= TERM_MAX; n += 2) {
+      const amount = Math.min(AMOUNT_MAX, maxAmountFor(n))
+      pts.push([(xOf(n) / 100) * NAV_VIEW.x, (yOf(amount) / 100) * NAV_VIEW.y])
+    }
+    const line = pts.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)},${y.toFixed(1)}`).join(' ')
+    const out = `${line} L${NAV_VIEW.x},0 L0,0 Z`
+    const mid = pts[Math.round(pts.length * 0.62)]
+    return { line, out, label: { left: `${(mid[0] / NAV_VIEW.x) * 100}%`, top: `${(mid[1] / NAV_VIEW.y) * 100}%` } }
+  }, [])
+}
+
+export function HeroStage({ children }: { children: ReactNode }) {
+  const reduced = useReducedMotion()
+  const wide = useMediaQuery('(min-width: 900px)')
+  const scene = wide && !reduced
+  const [phase, setIndex] = useState(reduced ? 4 : 0)
+  const index = reduced ? 4 : phase
   const [manual, setManual] = useState(false)
+  const boundary = useBoundary()
+
+  const sectionRef = useRef<HTMLElement>(null)
+  const textRef = useRef<HTMLDivElement>(null)
+  const stageRef = useRef<HTMLDivElement>(null)
+  const sideRef = useRef<HTMLDivElement>(null)
+  const skipRef = useRef<HTMLButtonElement>(null)
+  const skipped = useRef(false)
 
   useEffect(() => {
-    if (still || manual) return
+    if (reduced || manual) return
     const timer = window.setTimeout(() => setIndex((i) => (i + 1) % phases.length), STEP_MS)
     return () => window.clearTimeout(timer)
-  }, [index, still, manual])
+  }, [phase, reduced, manual])
 
-  const amount = useCountUp(index >= 1 ? 4.5 : 0, still)
-  const load = useCountUp(index >= 2 ? 48 : 0, still)
-  const variantLoad = useCountUp(index >= 3 ? 34 : 0, still)
+  // Сцена: один rAF-подписчик; отписывается при размонтировании или выходе из режима сцены.
+  useEffect(() => {
+    const section = sectionRef.current
+    const text = textRef.current
+    const stage = stageRef.current
+    const layers = sideRef.current ? Array.from(sideRef.current.children) as HTMLElement[] : []
+    const skip = skipRef.current
+    if (!scene || !section || !text || !stage) return
+    const t0 = performance.now()
+    let lastKey = ''
+    const unsubscribe = subscribeFrame((now) => {
+      const vh = window.innerHeight
+      const intro = skipped.current ? 1 : easeInOut(clamp01((now - t0) / 2600))
+      const rect = section.getBoundingClientRect()
+      const range = Math.max(1, rect.height - (vh - HEADER))
+      const q = clamp01((HEADER - rect.top) / (range * 0.8))
+      const c = Math.min(1, 0.6 * intro + 0.4 * q)
+      const top = text.offsetHeight + 28
+      const key = `${c.toFixed(4)}|${top}`
+      if (key === lastKey) return
+      lastKey = key
+      stage.style.top = `${top}px`
+      const finalY = 20 - top
+      let z: number, y: number, rx: number, ry: number
+      if (c <= 0.6) {
+        const k = easeOut(c / 0.6)
+        z = lerp(-1600, -200, k); y = lerp(260, 30, k); rx = lerp(64, 20, k); ry = lerp(-9, 0, k)
+      } else {
+        const k = easeInOut((c - 0.6) / 0.4)
+        z = lerp(-200, 0, k); y = lerp(30, finalY, k); rx = lerp(20, 0, k); ry = 0
+      }
+      stage.style.transform = `translate3d(0,${y.toFixed(1)}px,${z.toFixed(1)}px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg)`
+      // «Разнесённые слои»: боковые панели отходят к зрителю, пока экран лежит, и садятся на место, когда он поднялся.
+      const d = c < 0.6 ? easeOut(c / 0.6) : 1 - easeInOut(clamp01((c - 0.6) / 0.36))
+      layers.forEach((layer, i) => {
+        layer.style.transform = `translate3d(${(d * (14 + i * 8)).toFixed(1)}px,0,${(d * (70 + i * 55)).toFixed(1)}px)`
+        layer.style.boxShadow = d > 0.04 ? `0 ${(24 * d).toFixed(0)}px ${(48 * d).toFixed(0)}px -18px rgba(22,23,27,${(0.4 * d).toFixed(2)})` : 'none'
+      })
+      const fade = clamp01((c - 0.64) / 0.2)
+      text.style.opacity = String(1 - fade)
+      text.style.transform = `translateY(${(-fade * 90).toFixed(1)}px)`
+      text.style.pointerEvents = fade > 0.5 ? 'none' : 'auto'
+      // Скрытый текст не должен получать фокус клавиатуры.
+      text.style.visibility = fade >= 0.98 ? 'hidden' : 'visible'
+      if (skip) {
+        skip.style.opacity = String(1 - clamp01((c - 0.85) / 0.1))
+        skip.style.visibility = c > 0.95 ? 'hidden' : 'visible'
+      }
+    })
+    return () => {
+      unsubscribe()
+      for (const el of [stage, text, skip]) el?.removeAttribute('style')
+      for (const layer of layers) {
+        layer.style.transform = ''
+        layer.style.boxShadow = ''
+      }
+    }
+  }, [scene])
+
+  const skipIntro = () => {
+    skipped.current = true
+    const section = sectionRef.current
+    if (!section) return
+    const rect = section.getBoundingClientRect()
+    const range = rect.height - (window.innerHeight - HEADER)
+    window.scrollTo({ top: window.scrollY + rect.top - HEADER + range * 0.8, behavior: 'smooth' })
+  }
+
+  const amount = useCountUp(index >= 1 ? example.request / 1_000_000 : 0, reduced)
+  const load = useCountUp(index >= 2 ? loadOf(example.request) : 0, reduced)
+  const variantLoad = useCountUp(index >= 3 ? loadOf(example.variant) : 0, reduced)
   const verdict = verdicts[index]
+  const failing = index >= 2
+  const requestLabel = `${mln(example.request)} млн ₽ · ${example.term} мес.`
 
   return (
-    <div className="hero-stage">
-      <ol className="hero-stage__pills" aria-label="Этапы примера">
-        {phases.map((p, i) => (
-          <li key={p.id}>
-            <button type="button" className={`hero-stage__pill${i === index ? ' hero-stage__pill_on' : ''}${i < index ? ' hero-stage__pill_past' : ''}`}
-              aria-pressed={i === index} onClick={() => { setManual(true); setIndex(i) }}>
-              <span aria-hidden>{i < index ? '✓' : i + 1}</span>{p.title}
-            </button>
-          </li>
-        ))}
-      </ol>
+    <section ref={sectionRef} className={`hero${scene ? ' hero_scene' : ''}`} aria-label="О продукте">
+      <div className="hero__pin">
+        <div ref={textRef} className="hero__text">{children}</div>
+        <div className="hero__persp">
+          <div ref={stageRef} className="hero__stage">
+            <div className="hero__screen" role="group" aria-label="Пример карты решений">
+              <div className="hero__bar" aria-hidden>
+                <span className="hero__logo">А</span>
+                <span>alfanav.ru · карта решений</span>
+                <span className="hero__barRight">{example.company} · {example.product} · ставка {Math.round(example.rate * 100)}%</span>
+              </div>
+              <div className="hero__body">
+                <div className="hero__plane" aria-hidden>
+                  <svg viewBox={`0 0 ${NAV_VIEW.x} ${NAV_VIEW.y}`} preserveAspectRatio="none">
+                    <defs>
+                      <pattern id="hero-hatch" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="9" stroke="#DDD8CD" strokeWidth="2" /></pattern>
+                    </defs>
+                    <path d={boundary.out} fill="url(#hero-hatch)" />
+                    <g stroke="#E6E2D9" strokeWidth="1">
+                      {[1, 2, 3, 4, 5].map((n) => <line key={`y${n}`} x1="0" y1={n * 100} x2="1000" y2={n * 100} vectorEffect="non-scaling-stroke" />)}
+                      {[12, 24, 36, 48].map((n) => <line key={`x${n}`} x1={xOf(n) * 10} y1="0" x2={xOf(n) * 10} y2="600" vectorEffect="non-scaling-stroke" />)}
+                    </g>
+                    <path d={boundary.line} fill="none" stroke="#16171B" strokeWidth="2" vectorEffect="non-scaling-stroke" />
+                    <line className="hero__link" style={{ opacity: index >= 3 ? 1 : 0 }} x1={xOf(example.term) * 10} y1={yOf(example.request) * 6} x2={xOf(example.term) * 10} y2={yOf(example.variant) * 6} stroke="#EF3124" strokeWidth="1.5" strokeDasharray="5 5" vectorEffect="non-scaling-stroke" />
+                  </svg>
+                  <span className="hero__zone hero__zone_out">ЗА ПРЕДЕЛАМИ ПРАВИЛ</span>
+                  <span className="hero__zone hero__zone_in">ПРОХОДИТ ПО ПРАВИЛАМ</span>
+                  <span className="hero__curveLabel" style={boundary.label}>граница нагрузки {Math.round(example.threshold * 100)}%</span>
+                  {[6, 12, 24, 36, 48, 60].map((n) => <span key={n} className="hero__tick hero__tick_x" style={{ left: `${xOf(n)}%` }}>{n}</span>)}
+                  {[0, 2, 4, 6].map((n) => <span key={n} className="hero__tick hero__tick_y" style={{ top: `${yOf(n * 1_000_000)}%` }}>{n} млн</span>)}
+                  <span className={`hero__dot${failing ? ' hero__dot_bad' : ''}${index >= 1 ? '' : ' hero__off'}`} style={{ left: `${xOf(example.term)}%`, top: `${yOf(example.request)}%` }}>
+                    <i /><b>{requestLabel}</b>
+                  </span>
+                  <span className={`hero__dot hero__dot_alt${index >= 4 ? ' hero__dot_ok' : ''}${index >= 3 ? '' : ' hero__off'}`} style={{ left: `${xOf(example.term)}%`, top: `${yOf(example.variant)}%` }}>
+                    <i /><b>{mln(example.variant)} млн ₽ · {example.term} мес.</b>
+                  </span>
+                </div>
 
-      <div className="hero-stage__map" role="group" aria-label="Пример карты решений">
-        <div className="hero-stage__mapHead">
-          <b>Карта решений</b>
-          <span>Пекарня Восход · кредит на оборудование</span>
+                <div ref={sideRef} className="hero__side">
+                  <div className="hero__layer hero__layer_pills">
+                    <ol className="hero__pills" aria-label="Этапы примера">
+                      {phases.map((p, i) => (
+                        <li key={p.id}>
+                          <button type="button" className={`hero__pill${i === index ? ' hero__pill_on' : ''}${i < index ? ' hero__pill_past' : ''}`}
+                            aria-pressed={i === index} onClick={() => { setManual(true); setIndex(i) }}>
+                            <span aria-hidden>{i < index ? '✓' : i + 1}</span>{p.title}
+                          </button>
+                        </li>
+                      ))}
+                    </ol>
+                  </div>
+                  <div className={`hero__layer hero__verdict hero__verdict_${verdict.tone}`} role="status" aria-live={manual ? 'polite' : 'off'}>
+                    <span className="hero__tag" aria-hidden>{verdict.tag}</span>
+                    <b>{verdict.head}</b>
+                    <small>{verdict.note}</small>
+                  </div>
+                  <dl className="hero__layer hero__rows">
+                    <div><dt>Запрос</dt><dd>{index >= 1 ? `${amount.toFixed(1).replace('.', ',')} млн ₽ · ${example.term} мес.` : '—'}</dd></div>
+                    <div><dt>Долговая нагрузка · порог {Math.round(example.threshold * 100)}%</dt><dd className={failing ? 'hero__bad' : undefined}>{index >= 2 ? `${Math.round(load)}%` : '—'}</dd></div>
+                    <div><dt>Платёж в месяц</dt><dd>{index >= 1 ? `≈ ${rub(paymentOf(example.request))} ₽` : '—'}</dd></div>
+                  </dl>
+                  <div className={`hero__layer hero__variants${index >= 3 ? '' : ' hero__off'}`}>
+                    <span className="hero__tag" aria-hidden>ПРОВЕРЕННЫЕ ВАРИАНТЫ</span>
+                    <div className={`hero__variant${index >= 4 ? ' hero__variant_chosen' : ''}`}>
+                      <span className="hero__radio" aria-hidden />
+                      <span className="hero__variantText">
+                        <b>Меньшая сумма: {mln(example.variant)} млн ₽ на {example.term} мес.</b>
+                        <small>ставка {Math.round(example.rate * 100)}% · нагрузка {Math.round(index >= 3 ? variantLoad : loadOf(example.variant))}% — ниже порога</small>
+                      </span>
+                      <span className="hero__pay"><b>≈ {rub(paymentOf(example.variant))} ₽</b><small>в месяц</small></span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
-
-        <ol className="hero-stage__rail">
-          <li className={`hero-stage__node${index >= 1 ? ' hero-stage__node_on' : ''}${index >= 2 ? ' hero-stage__node_link' : ''}`}>
-            <span className="hero-stage__cap">Ваш запрос</span>
-            <div className="hero-stage__amount" aria-live="off">
-              <b>{fmt(amount)} млн ₽</b><span>на 36 мес.</span>
-            </div>
-            <span className={`hero-stage__flag${index >= 2 ? ' hero-stage__flag_bad' : ''}`}>
-              {index >= 2 ? 'Запрос не проходит проверки' : 'Проверяем запрос'}
-            </span>
-          </li>
-
-          <li className={`hero-stage__node${index >= 2 ? ' hero-stage__node_on' : ''}${index >= 3 ? ' hero-stage__node_link' : ''}`}>
-            <span className="hero-stage__cap">Что не проходит</span>
-            <b className="hero-stage__issue">Платёж высок для ваших поступлений</b>
-            <div className="hero-stage__gaugeHead"><span>Долговая нагрузка</span><b>{Math.round(load)}%</b></div>
-            <div className="hero-stage__track" role="img" aria-label={`Нагрузка 48% при пороге ${THRESHOLD}%`}>
-              <span className="hero-stage__fill hero-stage__fill_bad" style={{ width: `${(load / SCALE) * 100}%` }} />
-              <span className="hero-stage__limit" style={{ left: `${(THRESHOLD / SCALE) * 100}%` }}><i>порог {THRESHOLD}%</i></span>
-            </div>
-          </li>
-
-          <li className={`hero-stage__node${index >= 3 ? ' hero-stage__node_on' : ''}`}>
-            <span className="hero-stage__cap">Проверенные варианты</span>
-            <div className={`hero-stage__variant${index >= 4 ? ' hero-stage__variant_chosen' : ''}`}>
-              <span className="hero-stage__radio" aria-hidden />
-              <span className="hero-stage__variantText">
-                <b>Меньшая сумма: 2,9 млн ₽ на 36 мес.</b>
-                <small>ставка 21% · нагрузка {Math.round(variantLoad)}% — ниже порога</small>
-              </span>
-              <span className="hero-stage__pay"><b>≈ 109 258 ₽</b><small>в месяц</small></span>
-            </div>
-          </li>
-        </ol>
-
-        <div className={`hero-stage__verdict hero-stage__verdict_${verdict.tone}`} role="status">
-          <span className="hero-stage__icon" aria-hidden>{verdict.tone === 'good' ? '✓' : verdict.tone === 'bad' ? '!' : verdict.tone === 'pick' ? '→' : '…'}</span>
-          <span><b>{verdict.head}</b><small>{verdict.note}</small></span>
-        </div>
+        {scene && <button ref={skipRef} type="button" className="hero__skip" onClick={skipIntro}>Пропустить анимацию ↓</button>}
       </div>
-    </div>
+    </section>
   )
 }

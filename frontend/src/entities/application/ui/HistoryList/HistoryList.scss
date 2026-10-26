@@ -5,11 +5,11 @@
   display: flex; gap: $space-sm; position: relative; padding-bottom: $space-md;
   &:last-child { padding-bottom: 0; }
   // линия между событиями
-  &:not(:last-child)::before { content: ''; position: absolute; left: 4px; top: 16px; bottom: 0; width: 2px; background: var(--color-light-border-primary); }
+  &:not(:last-child)::before { content: ''; position: absolute; left: 4px; top: 16px; bottom: 0; width: 1px; background: var(--cabinet-rule-strong); }
 }
 .history__dot {
-  width: 10px; height: 10px; border-radius: $radius-round; flex-shrink: 0; margin-top: 5px;
-  background: var(--color-light-border-secondary);
+  width: 8px; height: 8px; border-radius: 0; flex-shrink: 0; margin-top: 6px;
+  background: var(--cabinet-field-border);
   .history__item[data-tone='green'] & { background: var(--cabinet-graphic-positive); }
   .history__item[data-tone='orange'] & { background: var(--cabinet-graphic-attention); }
   .history__item[data-tone='red'] & { background: var(--cabinet-status-text-red); }

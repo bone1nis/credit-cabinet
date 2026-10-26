@@ -1,3 +1,9 @@
+/* Шрифты v6 (OFL, self-host через @fontsource): Manrope — заголовки и суммы, Golos Text — текст, IBM Plex Mono — подписи. */
+@import '@fontsource-variable/manrope/wght.css';
+@import '@fontsource-variable/golos-text/wght.css';
+@import '@fontsource/ibm-plex-mono/400.css';
+@import '@fontsource/ibm-plex-mono/500.css';
+
 /* Runtime-токены без typography.css/mixins.css: это исходные PostCSS-миксины,
    а компоненты Core DS уже поставляют скомпилированные стили. */
 @import '@alfalab/core-components-vars/colors-bluetint.css';

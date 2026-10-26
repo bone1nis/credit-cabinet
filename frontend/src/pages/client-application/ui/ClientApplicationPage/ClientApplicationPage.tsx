@@ -85,7 +85,7 @@ export function ClientApplicationPage() {
         subtitle={`${product.name} · ${amount ? rub(amount) : '—'} на ${term ? months(term) : '—'}${application.submittedAt ? ` · подана ${dateTime(application.submittedAt)}` : ''}`}
       />
       {/* Переход скелетон → содержимое: один короткий fade при первом показе. */}
-      <div className="u-enter">
+      <div className="u-enter client-application__page" data-status={application.status}>
       <Columns
         main={
           <>

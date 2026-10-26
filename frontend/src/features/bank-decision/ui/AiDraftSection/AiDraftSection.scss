@@ -1,8 +1,8 @@
 @use 'tokens' as *;
 
 .decision__aidraft {
-  display: flex; flex-direction: column; gap: $space-sm; padding: $space-md; border-radius: $radius-sm;
-  background: var(--color-light-base-bg-secondary);
+  display: flex; flex-direction: column; gap: $space-sm; padding: $space-md; border-radius: 0;
+  background: var(--cabinet-surface-alt); box-shadow: inset 0 0 0 1px var(--cabinet-rule), inset 3px 0 0 var(--cabinet-ink);
   .ul { margin-top: $space-2xs; }
 }
 
@@ -13,6 +13,6 @@
 
 // Текст клиенту — цитата в той же колонке, без вложенной серой плашки с отступами.
 .decision__clienttext {
-  display: flex; flex-direction: column; gap: $space-2xs; padding-left: $space-sm; border-left: 3px solid var(--color-light-border-secondary);
+  display: flex; flex-direction: column; gap: $space-2xs; padding-left: $space-sm; border-left: 3px solid var(--cabinet-rule-strong);
   p { margin: 0; }
 }

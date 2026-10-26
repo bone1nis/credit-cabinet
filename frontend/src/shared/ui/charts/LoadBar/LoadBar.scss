@@ -4,14 +4,14 @@
 .load-bar__head { display: flex; justify-content: space-between; gap: $space-sm; flex-wrap: wrap; }
 .load-bar__muted { color: var(--cabinet-text-secondary); }
 .load-bar__track {
-  position: relative; height: 10px; border-radius: 5px; background: var(--color-light-bg-tertiary); overflow: visible;
+  position: relative; height: 8px; border-radius: 0; background: var(--cabinet-rule-soft); overflow: visible;
 }
-.load-bar__fill { position: absolute; inset: 0 auto 0 0; border-radius: 5px; @include transition(width, $duration: $motion-slow); }
+.load-bar__fill { position: absolute; inset: 0 auto 0 0; border-radius: 0; transition: width 0.8s $ease-out; @include reduced-motion { transition: none; } }
 .load-bar_positive .load-bar__fill { background: var(--cabinet-graphic-positive); }
 .load-bar_attention .load-bar__fill { background: var(--color-light-status-attention); }
 .load-bar_negative .load-bar__fill { background: var(--color-light-graphic-negative); }
 .load-bar__mark {
-  position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; background: var(--color-light-text-primary); border-radius: 1px;
+  position: absolute; top: -5px; bottom: -5px; width: 2px; margin-left: -1px; background: var(--color-light-text-primary);
 }
 .load-bar__scale { position: relative; height: 16px; }
 .load-bar__markLabel {

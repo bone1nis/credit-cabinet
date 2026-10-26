@@ -25,6 +25,7 @@
 | `zustand` (клиентское состояние: сессия доступа) | MIT |
 | `@alfalab/core-components-*`, `@alfalab/icons-glyph` ([Core Components](https://github.com/core-ds/core-components)) | MIT |
 | Vite, Vitest, ESLint, typescript-eslint, Sass (`sass`, SCSS-модули) | MIT |
+| `@fontsource-variable/manrope`, `@fontsource-variable/golos-text`, `@fontsource/ibm-plex-mono` (шрифты Manrope, Golos Text, IBM Plex Mono, раздаются локально, без обращения к Google Fonts) | OFL-1.1 (шрифты), MIT (пакеты) |
 | TypeScript, Playwright | Apache-2.0 |
 | `@axe-core/playwright`, axe-core (проверка доступности в e2e; только разработка, в сборку не входит) | MPL-2.0 |
 

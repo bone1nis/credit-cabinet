@@ -2,19 +2,28 @@
 
 .bank-queue__bar {
   display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
-  gap: $space-sm $space-md; padding: $space-md $space-xl; border-bottom: 1px solid var(--color-light-border-primary);
-  @include below($bp-mobile) { padding: $space-md; }
+  gap: 0; padding: 0; border-bottom: 1px solid var(--cabinet-ink);
+  @include below($bp-mobile) { padding: 0; }
 }
 .bank-queue__search {
-  flex: 0 1 300px; min-width: 200px;
+  flex: 0 1 360px; min-width: 200px; margin: $space-xs $space-md;
   @include below($bp-mobile) { flex-basis: 100%; min-width: 0; }
 }
 .bank-queue__filters { flex: 1 1 540px; min-width: 0; }
-.bank-queue__count { font-size: 12px; line-height: 16px; padding: 0 6px; border-radius: 99px; background: var(--color-light-neutral-translucent-300); }
-.bank-queue__num { text-align: right; }
-.bank-queue__row td { @include transition(background-color); }
-.bank-queue__row:hover td { background: var(--color-light-transparent-default-hover, rgba(38, 55, 88, 0.06)); }
-.bank-queue__rowHl { background: var(--color-light-base-bg-secondary); }
+// Чипы фильтров: плоские вкладки с разделителями, активная — чернильная плашка (как в v6).
+.bank-queue__filters [role='tab'] {
+  border-radius: 0; border-right: 1px solid var(--cabinet-rule-strong); @include transition(background-color, color);
+  &[aria-selected='true'] { background: var(--cabinet-ink); color: #fff; .bank-queue__count { background: rgba(255, 255, 255, 0.2); color: #fff; } }
+  &[aria-selected='false']:hover { background: var(--cabinet-surface-alt); }
+}
+.bank-queue__count { font-size: 12px; line-height: 16px; padding: 0 6px; border-radius: 0; font-family: var(--cabinet-font-mono); background: var(--cabinet-surface-muted); }
+.bank-queue__num { text-align: right; font-variant-numeric: tabular-nums; }
+.bank-queue__link { font-family: var(--cabinet-font-mono); font-size: 12px; }
+.bank-queue__row td { @include transition(background-color); border-bottom: 1px solid var(--cabinet-rule-soft); }
+.bank-queue__row:hover td { background: #fbfaf6; }
+// Приоритетная строка (ждёт решения): красная полоса слева.
+.bank-queue__rowHl td:first-child { box-shadow: inset 4px 0 0 var(--cabinet-brand); }
+.bank-queue__rowHl td { background: var(--cabinet-surface-alt); }
 .bank-queue__link { @include transition(color); }
 .bank-queue__status { display: flex; flex-direction: column; align-items: flex-start; gap: $space-2xs; }
 // Статус и срок ожидания — в одну строку, а не двумя плашками друг под другом.
@@ -43,7 +52,7 @@
   .bank-queue__cards { display: flex; flex-direction: column; gap: 0; @include reset-list; }
   .bank-queue__card {
     display: flex; flex-direction: column; gap: $space-sm; padding: $space-lg $space-md; min-width: 0; overflow-wrap: break-word;
-    + .bank-queue__card { border-top: 1px solid var(--color-light-border-primary); }
+    + .bank-queue__card { border-top: 1px solid var(--cabinet-rule); }
   }
 }
 // Фильтры на телефоне прокручиваются вбок: градиент у правого края показывает, что вкладки продолжаются.

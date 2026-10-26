@@ -5,7 +5,7 @@
   @include below($bp-mobile) { padding: $space-xl $space-md; }
 }
 .client-application__acceptedIcon {
-  width: 64px; height: 64px; border-radius: $radius-round; background: #d1f1d7; color: var(--cabinet-status-text-green);
+  width: 64px; height: 64px; border-radius: 0; background: var(--cabinet-status-bg-green); color: var(--cabinet-status-text-green);
   display: flex; align-items: center; justify-content: center;
   svg { width: 32px; height: 32px; }
 }

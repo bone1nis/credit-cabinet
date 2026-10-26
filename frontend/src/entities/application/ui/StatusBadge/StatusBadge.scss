@@ -1,0 +1,4 @@
+@use 'tokens' as *;
+
+// Статус v6: квадратная точка и полужирный текст; смысл всегда передаёт слово, цвет только усиливает.
+.status-badge { font-weight: 600; letter-spacing: 0; &::before { content: ''; display: inline-block; width: 7px; height: 7px; margin-right: 6px; background: currentColor; vertical-align: 1px; } }

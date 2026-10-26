@@ -1,6 +1,7 @@
 import { useState, type PointerEvent } from 'react'
 import { Tab, Tabs } from '@alfalab/core-components-tabs'
 import { compactRub, rub } from '@/shared/lib'
+import { useChartReveal } from '../model'
 import './PaymentScheduleChart.scss'
 
 export interface ScheduleRow {
@@ -19,6 +20,7 @@ const PLOT_PAD = 56 // px, совпадает с padding-left у .payment-schedu
 export function PaymentScheduleChart({ rows }: { rows: ScheduleRow[] }) {
   const [view, setView] = useState<'chart' | 'table'>('chart')
   const [active, setActive] = useState<number | null>(null)
+  const { ref, shown, speed } = useChartReveal<HTMLDivElement>('payment-schedule')
   if (!rows.length) return null
   const max = Math.max(...rows.map((r) => r.principal + r.interest)) || 1
   const slot = W / rows.length
@@ -33,7 +35,7 @@ export function PaymentScheduleChart({ rows }: { rows: ScheduleRow[] }) {
   const current = active !== null ? rows[active] : null
 
   return (
-    <div className="payment-schedule">
+    <div className="payment-schedule" ref={ref}>
       <Tabs view="secondary" size="s" selectedId={view} onChange={(_, { selectedId }) => setView(selectedId === 'table' ? 'table' : 'chart')}
         aria-label="Вид графика платежей">
         <Tab id="chart" title="График" />
@@ -43,7 +45,7 @@ export function PaymentScheduleChart({ rows }: { rows: ScheduleRow[] }) {
         <figure className="payment-schedule__figure"
           aria-label={`Платежи по месяцам: ${rows.length} платежей, первый ${rub(rows[0].payment)}, основной долг и проценты. Подробно — во вкладке «Таблица».`}>
           {/* Детали выбранного месяца — строкой над графиком, не поверх столбцов. */}
-          <div className="payment-schedule__info" aria-hidden>
+          <div className="payment-schedule__info" aria-live="polite">
             {current ? (
               <>
                 <b>{current.number}-й платёж: {rub(current.payment)}</b>
@@ -55,7 +57,7 @@ export function PaymentScheduleChart({ rows }: { rows: ScheduleRow[] }) {
               <span className="payment-schedule__hint">Наведите на столбец — увидите платёж за месяц</span>
             )}
           </div>
-          <div className="payment-schedule__plot" onPointerMove={pick} onPointerLeave={() => setActive(null)}>
+          <div className="payment-schedule__plot" onPointerMove={pick} onPointerDown={pick} onPointerLeave={() => setActive(null)}>
             <span className="payment-schedule__y" aria-hidden>{compactRub(max)}</span>
             <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="payment-schedule__svg" aria-hidden="true" focusable="false">
               {rows.map((r, i) => {
@@ -63,7 +65,8 @@ export function PaymentScheduleChart({ rows }: { rows: ScheduleRow[] }) {
                 const ph = h(r.principal)
                 const ih = h(r.interest)
                 return (
-                  <g key={r.number} className={active === i ? 'payment-schedule__bar payment-schedule__bar_active' : 'payment-schedule__bar'}>
+                  <g key={r.number} className={active === i ? 'payment-schedule__bar payment-schedule__bar_active' : 'payment-schedule__bar'}
+                    style={{ transform: shown ? 'scaleY(1)' : 'scaleY(0)', transitionDuration: `${0.6 * speed}s`, transitionDelay: `${i * 16 * speed}ms` }}>
                     <rect x={x} y={H - ph} width={bar} height={ph} className="payment-schedule__principal" />
                     <rect x={x} y={H - ph - ih} width={bar} height={ih} className="payment-schedule__interest" />
                   </g>
