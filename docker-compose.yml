@@ -51,7 +51,8 @@ services:
       Simulator__Enabled: ${SIMULATOR_ENABLED:-false}
       Simulator__DelaySeconds: ${SIMULATOR_DELAY_SECONDS:-20}
       Demo__SeedDemoData: ${SEED_DEMO_DATA:-true}
-      Demo__AllowReset: ${ALLOW_DEMO_RESET:-true}
+      # Сброс демо-данных выключен по умолчанию (CI-проверка smoke_api.py ждёт 403). Для локальной работы: ALLOW_DEMO_RESET=true в .env.
+      Demo__AllowReset: ${ALLOW_DEMO_RESET:-false}
     extra_hosts:
       - "host.docker.internal:host-gateway"
     volumes:
