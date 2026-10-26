@@ -54,3 +54,7 @@ __pycache__/
 *.py[cod]
 
 /docs/defense-summary.md
+
+
+# Презентация и материалы к ней — только локально, в репозиторий не входят.
+/docs/presentation/

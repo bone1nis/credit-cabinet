@@ -24,11 +24,11 @@
 | Тестовые сценарии и данные | [docs/test-scenarios.md](docs/test-scenarios.md), [demo-documents](demo-documents/README.md); учётки API: `client@demo.local` / `client-demo`, `analyst@demo.local` / `analyst-demo` |
 | Модель решения и скоринга | [docs/decision-rules.md](docs/decision-rules.md) — балльная модель на правилах, стоп-факторы, зоны, ставка |
 | Сторонние компоненты и смоделированные интеграции | [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) |
-| Исследование, приоритизация, метрики | [research.md](docs/research.md), [prioritization.md](docs/prioritization.md), [metrics.md](docs/metrics.md), [requirements.md](docs/requirements.md), [презентация](docs/presentation/alfa-navigator.pdf) |
+| Исследование, приоритизация, метрики | [research.md](docs/research.md), [prioritization.md](docs/prioritization.md), [metrics.md](docs/metrics.md), [requirements.md](docs/requirements.md) |
 
 ## О продукте за 2 минуты
 
-Продуктовая часть — отдельно от технической: **[docs/product.md](docs/product.md)**. Там проблема и результаты исследования, ключевые функции и то, как исследование на них повлияло, преимущества для клиента и банка, скриншоты и схемы. Коротко то же самое — в [презентации](docs/presentation/alfa-navigator.pdf).
+Продуктовая часть — отдельно от технической: **[docs/product.md](docs/product.md)**. Там проблема и результаты исследования, ключевые функции и то, как исследование на них повлияло, преимущества для клиента и банка, скриншоты и схемы.
 
 Ключевые функции:
 
@@ -309,7 +309,7 @@ python3 deploy/package_release.py --output release/credit-cabinet-source.zip
 
 Навигатор по всем документам и карта «критерий кейса → чем подтверждаем» — **[docs/README.md](docs/README.md)**.
 
-- **Продукт:** [о продукте](docs/product.md), [исследование](docs/research.md) (метод, JTBD, персоны, CJM, аналоги, гипотезы), [требования кейса и ответы организаторов](docs/requirements.md), [приоритизация](docs/prioritization.md) (карта историй, MoSCoW, RICE, дорожная карта), [метрики успеха](docs/metrics.md), [обоснование MVP](docs/mvp-rationale.md), [презентация](docs/presentation/alfa-navigator.pdf).
+- **Продукт:** [о продукте](docs/product.md), [исследование](docs/research.md) (метод, JTBD, персоны, CJM, аналоги, гипотезы), [требования кейса и ответы организаторов](docs/requirements.md), [приоритизация](docs/prioritization.md) (карта историй, MoSCoW, RICE, дорожная карта), [метрики успеха](docs/metrics.md), [обоснование MVP](docs/mvp-rationale.md).
 - **Банковская логика:** [карта решений](docs/decision-map.md), [правила решения и ценообразования](docs/decision-rules.md), [путь пользователя](docs/user-journey.md), [тестовые сценарии](docs/test-scenarios.md).
 - **Техника:** [архитектура](docs/architecture.md), [API-контракт](frontend/docs/api-draft.md), [точки подключения ML](docs/ml-contract.md), [frontend](frontend/README.md), [backend](backend/README.md), [развёртывание](deploy/README.md).
 
