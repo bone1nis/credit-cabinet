@@ -1,28 +1,116 @@
 @use 'tokens' as *;
 
-.client-applications__section { margin-top: $space-2xl; &:first-of-type { margin-top: 0; } }
-.client-applications__list { @include reset-list; margin: $space-sm 0 0; display: flex; flex-direction: column; gap: $space-xs; }
-.client-applications__row {
-  display: flex; flex-wrap: wrap; align-items: center; gap: $space-sm $space-xl; background: var(--cabinet-surface); border: 1px solid var(--cabinet-rule);
-  @include transition(border-color, box-shadow);
-  &:hover { border-color: var(--cabinet-rule-strong); }
-  border-radius: $radius-md; padding: $space-lg $space-xl;
+// Кабинет клиента по v6 (03): карточка активной заявки, списки-таблицы в карточках, справа — продукты.
+%v6-card { background: var(--cabinet-surface); border: 1px solid var(--cabinet-rule); box-shadow: var(--cabinet-shadow-card); }
+
+.client-applications__muted { @include text($text-sm); color: var(--cabinet-text-secondary); font-size: 13px; line-height: 18px; }
+
+// Активная заявка
+.client-applications__active { @extend %v6-card; margin-bottom: $space-md; overflow: hidden; @include enter(8px, 340ms); }
+.client-applications__activeHead {
+  display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: $space-lg;
+  padding: $space-lg $space-xl $space-md;
   @include below($bp-mobile) { padding: $space-md; }
 }
-.client-applications__main { flex: 1 1 260px; min-width: 0; }
-.client-applications__amount { flex: 0 0 170px; }
-.client-applications__status { flex: 0 0 220px; display: flex; flex-direction: column; align-items: flex-start; gap: $space-2xs; }
-.client-applications__action { flex: 1 0 200px; display: flex; justify-content: flex-end; }
-@include below($bp-mobile) {
-  .client-applications__amount, .client-applications__status { flex-basis: 100%; }
-  .client-applications__action { justify-content: flex-start; }
+.client-applications__activeName { min-width: 0; display: flex; flex-direction: column; gap: $space-2xs; }
+.client-applications__activeTitle { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.client-applications__activeH { margin: 0; font-family: var(--cabinet-font-display); font-size: 18px; line-height: 24px; font-weight: 700; letter-spacing: -0.01em; }
+.client-applications__kv {
+  display: flex; flex-wrap: wrap; gap: $space-xs $space-2xl; margin: 0;
+  dt { font-size: 12px; line-height: 16px; color: var(--cabinet-text-secondary); white-space: nowrap; }
+  dd { margin: 2px 0 0; font-family: var(--cabinet-font-display); font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
 }
-.client-applications__attn { margin-bottom: $space-xl; }
+.client-applications__stages {
+  @include reset-list; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px;
+  padding: $space-2xs $space-xl 18px;
+  li { min-width: 0; display: flex; flex-direction: column; gap: 7px; font-size: 12px; line-height: 1.3; color: var(--cabinet-text-secondary); overflow-wrap: anywhere; }
+  li[data-stage='done'] { color: var(--cabinet-ink); }
+  li[data-stage='current'] { color: var(--cabinet-ink); font-weight: 600; }
+  @include below($bp-mobile) {
+    padding: $space-2xs $space-md $space-md; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px;
+    // На телефоне — только полоски и подпись текущего этапа.
+    li > span:not(.client-applications__stageBar) { @include visually-hidden; }
+    li[data-stage='current'] { grid-column: auto; }
+  }
+}
+.client-applications__stageBar {
+  display: block; height: 4px; background: var(--cabinet-rule-soft);
+  @include transition(background-color, $duration: 500ms);
+  [data-stage='done'] > & { background: var(--cabinet-ink); }
+  [data-stage='current'] > & { background: var(--cabinet-brand); }
+}
+.client-applications__next {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: $space-md;
+  padding: $space-md $space-xl; border-top: 1px solid var(--cabinet-rule-soft); background: var(--cabinet-surface-alt);
+  @include below($bp-mobile) { padding: $space-md; > a { width: 100%; } }
+}
+.client-applications__nextIcon {
+  flex: none; width: 30px; height: 30px; display: grid; place-items: center; font-weight: 700; font-size: 14px;
+  background: var(--cabinet-status-bg-red); color: var(--cabinet-status-text-red);
+}
+.client-applications__nextText {
+  flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 2px;
+  @include below($bp-mobile) { flex-basis: 0; }
+  b { font-size: 15px; line-height: 20px; font-weight: 600; }
+  span { font-size: 14px; line-height: 20px; color: var(--cabinet-text-secondary); }
+}
+
+// Списки и справочник
+.client-applications__layout { display: flex; flex-wrap: wrap; gap: $space-md; align-items: flex-start; }
+.client-applications__lists { flex: 2 1 560px; min-width: 0; display: flex; flex-direction: column; gap: $space-md; }
+.client-applications__section { @extend %v6-card; overflow: hidden; }
+.client-applications__cardHead {
+  display: flex; align-items: center; justify-content: space-between; gap: $space-sm;
+  padding: 14px $space-lg; border-bottom: 1px solid var(--cabinet-rule-soft);
+}
+.client-applications__cardTitle { margin: 0; font-family: var(--cabinet-font-display); font-size: 15px; line-height: 20px; font-weight: 700; letter-spacing: -0.01em; }
+
+$row-cols: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1.2fr) auto;
+.client-applications__cols {
+  display: grid; grid-template-columns: $row-cols; gap: $space-md; padding: 10px $space-lg;
+  font-size: 12px; line-height: 16px; color: var(--cabinet-text-secondary); border-bottom: 1px solid var(--cabinet-rule-soft);
+  @include below($bp-tablet) { display: none; }
+}
+.client-applications__list { @include reset-list; }
+.client-applications__row {
+  display: grid; grid-template-columns: $row-cols; gap: $space-sm $space-md; align-items: center;
+  padding: 14px $space-lg; border-bottom: 1px solid var(--cabinet-rule-soft);
+  @include transition(background-color);
+  &:last-child { border-bottom: 0; }
+  &:hover { background: var(--cabinet-surface-alt); }
+  @include below($bp-tablet) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  @include below($bp-phone) { grid-template-columns: minmax(0, 1fr); padding: $space-md; }
+}
+.client-applications__row[data-attention] { box-shadow: inset 3px 0 0 var(--cabinet-brand); }
+.client-applications__main, .client-applications__amount, .client-applications__status { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; overflow-wrap: break-word; }
+.client-applications__name { font-size: 15px; line-height: 20px; font-weight: 600; }
+.client-applications__sum { font-size: 15px; line-height: 20px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.client-applications__status { gap: $space-2xs; }
+.client-applications__action {
+  display: flex; justify-content: flex-end; > a { white-space: nowrap; }
+  @include below($bp-tablet) { justify-content: flex-start; }
+  @include below($bp-phone) { > a { width: 100%; } }
+}
+
+.client-applications__aside { @extend %v6-card; flex: 1 1 280px; min-width: 0; }
+.client-applications__products {
+  @include reset-list;
+  li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px $space-sm; padding: $space-sm $space-lg; border-bottom: 1px solid var(--cabinet-rule-soft); }
+}
+.client-applications__productName { font-size: 14px; font-weight: 600; }
+.client-applications__productRate { font-family: var(--cabinet-font-display); font-size: 14px; font-weight: 700; }
+.client-applications__productMeta { grid-column: 1 / -1; }
+.client-applications__asideFoot { padding: $space-sm $space-lg; }
+.client-applications__more {
+  font-size: 14px; font-weight: 600; color: var(--cabinet-text-link); text-decoration: none;
+  &:hover { color: var(--cabinet-text-link-hover); }
+}
+
+// Пустое состояние
 .client-applications__emptyIcon {
-  flex: none; width: 64px; height: 64px; border-radius: $radius-round; background: var(--color-light-base-bg-secondary);
+  flex: none; width: 56px; height: 56px; background: var(--cabinet-surface-muted);
   display: flex; align-items: center; justify-content: center;
   svg { width: 28px; height: 28px; }
 }
-.client-applications__row[data-attention] { box-shadow: inset 3px 0 0 var(--cabinet-brand); }
 .client-applications__empty { display: flex; align-items: flex-start; gap: $space-xl; @include below($bp-mobile) { flex-direction: column; gap: $space-md; } }
 .client-applications__emptyBody { display: flex; flex-direction: column; align-items: flex-start; gap: $space-sm; max-width: 640px; }

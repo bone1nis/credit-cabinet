@@ -1,17 +1,38 @@
 @use 'tokens' as *;
 
-.queue-overview { margin-bottom: $space-md; display: flex; flex-direction: column; gap: $space-sm; }
-.queue-overview__tiles { @include reset-list; display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; border: 1px solid var(--cabinet-ink); background: var(--cabinet-surface-alt); @include below($bp-tablet) { grid-template-columns: repeat(2, 1fr); } }
-.queue-overview__tile {
-  position: relative; display: flex; flex-direction: column; gap: 2px; padding: $space-md $space-lg; border-radius: 0; border-right: 1px solid var(--cabinet-rule-strong); background: var(--cabinet-surface-alt); overflow: hidden;
-  @include enter(8px, 360ms); animation-fill-mode: both; @include transition(transform, box-shadow);
-  &::before { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--tile-color); }
-  &:hover { background: var(--cabinet-surface); }
-  &_blue { --tile-color: var(--cabinet-status-text-blue); } &_orange { --tile-color: var(--cabinet-graphic-attention); } &_grey { --tile-color: var(--cabinet-field-border); } &_green { --tile-color: var(--cabinet-graphic-positive); }
+// v6 (макет 797–805): плитки в одной рамке 1px чернилами, разделители #D6D2C9; первая плитка («ждут сотрудника») — чернильная.
+.queue-overview { margin-bottom: 22px; display: flex; flex-direction: column; gap: 10px; }
+.queue-overview__tiles {
+  @include reset-list; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+  border: 1px solid var(--cabinet-ink); background: var(--cabinet-surface-alt);
+  @include below($bp-tablet) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-.queue-overview__num { font-family: var(--cabinet-font-display); font-size: 34px; line-height: 38px; font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
-.queue-overview__label { font-family: var(--cabinet-font-mono); font-size: 11px; line-height: 16px; letter-spacing: 0.06em; text-transform: uppercase; font-weight: 500; }
-.queue-overview__hint { color: var(--color-light-text-secondary); font-size: 12px; line-height: 16px; }
-.queue-overview__bar { display: flex; gap: 2px; height: 4px; border-radius: 0; overflow: hidden; background: var(--cabinet-surface-muted); }
-.queue-overview__seg { flex-basis: 0; min-width: 8px; transition: flex-grow 500ms $ease-out; @include reduced-motion { transition: none; }
-  &_blue { background: var(--cabinet-status-text-blue); } &_orange { background: var(--cabinet-graphic-attention); } &_grey { background: var(--cabinet-field-border); } &_green { background: var(--cabinet-graphic-positive); } }
+.queue-overview__tile {
+  display: flex; flex-direction: column; min-width: 0; padding: $space-md 18px;
+  border-right: 1px solid var(--cabinet-rule-strong); color: var(--cabinet-ink);
+  @include enter(8px, 360ms); animation-fill-mode: both;
+  &:last-child { border-right: 0; }
+  @include below($bp-tablet) {
+    &:nth-child(2n) { border-right: 0; }
+    &:nth-child(-n + 2) { border-bottom: 1px solid var(--cabinet-rule-strong); }
+  }
+  &_staff { background: var(--cabinet-ink); color: #fff; border-right-color: var(--cabinet-ink); }
+}
+.queue-overview__label {
+  font-family: var(--cabinet-font-mono); font-size: 11px; line-height: 16px; letter-spacing: 0.06em; text-transform: uppercase;
+}
+.queue-overview__num {
+  margin-top: 10px; font-family: var(--cabinet-font-display); font-size: 34px; line-height: 1; font-weight: 800;
+  letter-spacing: -0.03em; font-variant-numeric: tabular-nums;
+}
+.queue-overview__hint { margin-top: 6px; font-size: 12px; line-height: 16px; color: var(--cabinet-text-secondary); }
+.queue-overview__tile_staff .queue-overview__hint { color: rgba(255, 255, 255, 0.78); }
+// Полоса распределения: красный — ждут сотрудника, чернила — клиента, серый — система, светлый — завершены.
+.queue-overview__bar { display: flex; gap: 2px; height: 4px; }
+.queue-overview__seg {
+  flex-basis: 0; min-width: 8px; transition: flex-grow 500ms $ease-out; @include reduced-motion { transition: none; }
+  &_staff { background: var(--cabinet-brand); }
+  &_client { background: var(--cabinet-ink); }
+  &_system { background: var(--cabinet-graphic-action); }
+  &_done { background: var(--cabinet-rule-strong); }
+}

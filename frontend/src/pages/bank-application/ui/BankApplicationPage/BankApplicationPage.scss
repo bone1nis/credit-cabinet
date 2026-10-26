@@ -1,10 +1,37 @@
 @use 'tokens' as *;
 
+// Хлебные крошки v6 (макет 837): 13px, вторичный цвет, разделитель «/».
+.bank-application__crumbs {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 6px;
+  font-size: 13px; line-height: 18px; color: var(--cabinet-text-secondary);
+}
+.bank-application__crumb.bank-application__crumb { font-size: 13px; color: var(--cabinet-text-secondary); text-decoration: none; @include transition(color);
+  &:hover { color: var(--cabinet-ink); } }
+.bank-application__crumbNum { font-family: var(--cabinet-font-mono); font-size: 12px; }
+
+// Ключевые показатели — одной полосой в рамке, как плитки очереди: mono-подпись, крупное число, пояснение.
 .bank-application__kpis {
-  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: $space-md; margin-bottom: $space-xl;
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-bottom: $space-md;
+  border: 1px solid var(--cabinet-rule); background: var(--cabinet-surface); box-shadow: var(--cabinet-shadow-card);
   @include below($bp-tablet) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   @include below($bp-phone) { grid-template-columns: minmax(0, 1fr); }
 }
-.bank-application__kpi { background: var(--cabinet-surface); border-radius: 0; padding: $space-lg; box-shadow: inset 0 0 0 1px var(--cabinet-rule-strong), inset 0 3px 0 var(--cabinet-ink); }
-.bank-application__kpiValue { margin: $space-2xs 0; }
-.bank-application__decisionTop { margin-bottom: $space-xl; }
+.bank-application__kpi {
+  min-width: 0; padding: $space-md 18px; border-right: 1px solid var(--cabinet-rule-soft);
+  &:last-child { border-right: 0; }
+  @include below($bp-tablet) {
+    &:nth-child(2n) { border-right: 0; }
+    &:nth-child(-n + 2) { border-bottom: 1px solid var(--cabinet-rule-soft); }
+  }
+  @include below($bp-phone) { border-right: 0; border-bottom: 1px solid var(--cabinet-rule-soft); &:last-child { border-bottom: 0; } }
+}
+.bank-application__kpiLabel {
+  font-family: var(--cabinet-font-mono); font-size: 11px; line-height: 16px; letter-spacing: 0.06em; text-transform: uppercase;
+  color: var(--cabinet-text-secondary);
+}
+.bank-application__kpiValue {
+  margin: 8px 0 4px; font-family: var(--cabinet-font-display); font-size: 24px; line-height: 28px; font-weight: 800;
+  letter-spacing: -0.02em; font-variant-numeric: tabular-nums;
+}
+.bank-application__kpiSub { font-size: 12px; line-height: 16px; color: var(--cabinet-text-secondary); }
+.bank-application__decisionTop { margin-bottom: $space-md; }

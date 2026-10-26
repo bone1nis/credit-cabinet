@@ -2,5 +2,6 @@ export { scenarios, findScenario, applicationIdFromPath } from './model/scenario
 export { evaluateRun } from './model/evaluate'
 export type { RunProgress } from './model/evaluate'
 export type { Scenario, ScenarioStep, StepContext } from './model/types'
-export { launchScenario } from './model/launch'
+export { FREE_RUN, launchFree, launchScenario } from './model/launch'
+export { requiredSteps, scenarioActors, scenarioRoute } from './model/route'
 export { generateTestApplications, resetDemoData } from './api/simulator'

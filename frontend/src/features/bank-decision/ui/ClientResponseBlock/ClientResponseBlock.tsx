@@ -21,7 +21,8 @@ export function ClientResponseBlock({ application, onRefresh }: { application: A
   const candidate = response.kind === 'select' ? navigator.candidates.find((c) => c.candidateId === response.candidateId) : undefined
 
   return (
-    <Card aria-label="Ответ клиента" className="client-response">
+    <Card aria-label="Ответ клиента" className={`client-response client-response_${response.kind === 'select' ? 'select' : 'refuse'}`}>
+      <div className="client-response__eyebrow">Ответ клиента</div>
       <div className="client-response__head">
         <Typography.Text view="primary-large" weight="bold" tag="div">
           {response.kind === 'select'

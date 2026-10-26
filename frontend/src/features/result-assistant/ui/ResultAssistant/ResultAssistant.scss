@@ -1,27 +1,52 @@
 @use 'tokens' as *;
 
+// Чат помощника в стиле v6: квадратная карточка с рамкой 1px (раскрыта — чернильная рамка, как карточки сценариев в drawer),
+// подписи реплик mono капсом, вопрос — серая плашка справа, ответ — белая плашка с красной полосой слева.
 .result-assistant {
   min-width: 0;
-  padding: $space-lg;
-  border: 1px solid var(--color-light-border-secondary);
-  border-radius: $radius-md;
-  background: var(--color-light-base-bg-primary);
+  border: 1px solid var(--cabinet-rule);
+  background: var(--cabinet-surface);
   overflow-wrap: anywhere;
+  @include transition(border-color, box-shadow, $duration: 200ms);
 
-  > summary { cursor: pointer; font-weight: 500; padding: $space-2xs 0; }
-  summary:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
-  &__body { margin-top: $space-lg; }
-  &__messages { display: grid; gap: $space-lg; max-height: 640px; overflow-y: auto; min-width: 0; }
-  &__message { display: grid; gap: $space-sm; }
-  &__question, &__answer { padding: $space-md; border-radius: $radius-sm; min-width: 0; }
-  &__question { background: var(--color-light-base-bg-secondary); }
-  &__answer { border: 1px solid var(--color-light-border-secondary); }
-  p { white-space: pre-wrap; margin: $space-xs 0 0; }
-  &__warnings { @include text($text-sm); padding-left: $space-lg; margin: $space-sm 0; }
+  &[open] { border-color: var(--cabinet-ink); box-shadow: 0 10px 24px -18px rgba(22, 23, 27, 0.5); }
+
+  > summary {
+    display: flex; align-items: center; gap: $space-sm; padding: 14px $space-lg; cursor: pointer; list-style: none;
+    font-family: var(--cabinet-font-display); font-size: 16px; line-height: 22px; font-weight: 700; color: var(--cabinet-ink);
+    &::-webkit-details-marker { display: none; }
+    &::before {
+      content: '?'; flex: none; display: grid; place-items: center; width: 28px; height: 28px; background: var(--cabinet-ink); color: #fff;
+      font-family: var(--cabinet-font-display); font-size: 14px; font-weight: 800;
+    }
+    &::after { content: '▾'; margin-left: auto; font-size: 14px; color: var(--cabinet-text-secondary); @include transition(transform, $duration: 250ms); }
+    &:hover { background: var(--cabinet-surface-alt); }
+  }
+  &[open] > summary::after { transform: rotate(180deg); }
+  summary:focus-visible { outline: 2px solid var(--cabinet-brand); outline-offset: -2px; }
+
+  &__body { padding: 0 $space-lg $space-lg; border-top: 1px solid var(--cabinet-rule-soft); padding-top: $space-lg; @include enter(4px); }
+  &__messages { display: grid; gap: $space-md; max-height: 640px; overflow-y: auto; min-width: 0; }
+  &__messages:empty { display: none; }
+  &__message { display: grid; gap: $space-xs; }
+  &__question, &__answer { padding: $space-sm $space-md; min-width: 0; @include text($text-sm); }
+  &__question { justify-self: end; max-width: min(100%, 560px); background: var(--cabinet-page-bg); border: 1px solid var(--cabinet-rule-soft); }
+  &__answer { background: var(--cabinet-surface-alt); border: 1px solid var(--cabinet-rule); box-shadow: inset 3px 0 0 var(--cabinet-brand); padding-left: calc(#{$space-md} + 3px); }
+  &__question > b, &__answer > b {
+    display: block; font-family: var(--cabinet-font-mono); font-size: 11px; line-height: 16px; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; color: var(--cabinet-text-secondary);
+  }
+  p { white-space: pre-wrap; margin: $space-2xs 0 0; color: var(--cabinet-ink); }
+  &__warnings { @include text($text-sm); padding-left: $space-lg; margin: $space-sm 0; color: var(--cabinet-status-text-orange); }
   &__evidence { @include text($text-sm); margin-top: $space-sm; }
-  &__evidence ul { padding-left: $space-lg; }
-  &__evidence li { margin-top: $space-xs; }
+  &__evidence > summary { cursor: pointer; color: var(--cabinet-text-link); font-weight: 500; }
+  &__evidence > summary:hover { color: var(--cabinet-ink); }
+  &__evidence ul { padding-left: $space-lg; margin: $space-xs 0 0; }
+  &__evidence li { margin-top: $space-2xs; }
   .row-wrap { min-width: 0; }
 
-  @include below($bp-mobile) { padding: $space-md; }
+  @include below($bp-mobile) {
+    > summary { padding: $space-sm $space-md; }
+    &__body { padding: $space-md; }
+    .row-wrap > [class*='button__component'] { max-width: 100%; height: auto; min-height: 32px; white-space: normal; text-align: left; }
+  }
 }

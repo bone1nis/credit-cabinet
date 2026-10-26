@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { Button } from '@alfalab/core-components-button'
 import { demoActions } from '@/entities/demo'
@@ -33,6 +33,8 @@ export function DemoGuide() {
   }
   const visible = Boolean(run && scenario && progress) && pathname !== '/'
 
+  const ref = useRef<HTMLElement>(null)
+
   // Отступ внизу страницы, чтобы панель не перекрывала последние элементы (стиль — в DemoGuide.scss).
   useEffect(() => {
     const root = document.documentElement
@@ -40,6 +42,30 @@ export function DemoGuide() {
     else delete root.dataset.demoGuide
     return () => { delete root.dataset.demoGuide }
   }, [visible, collapsed])
+
+  // Сколько места помощник занимает снизу экрана: --demo-guide-space — запас прокрутки страницы,
+  // --demo-guide-dock — высота плашки, прижатой к низу на телефоне (над ней поднимается уведомление).
+  useEffect(() => {
+    const node = ref.current
+    if (!visible || !node) return
+    const root = document.documentElement
+    const measure = () => {
+      const rect = node.getBoundingClientRect()
+      const space = Math.max(0, Math.round(window.innerHeight - rect.top))
+      root.style.setProperty('--demo-guide-space', `${space}px`)
+      root.style.setProperty('--demo-guide-dock', rect.width > window.innerWidth * 0.6 ? `${space}px` : '0px')
+    }
+    measure()
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure)
+    observer?.observe(node)
+    window.addEventListener('resize', measure)
+    return () => {
+      observer?.disconnect()
+      window.removeEventListener('resize', measure)
+      root.style.removeProperty('--demo-guide-space')
+      root.style.removeProperty('--demo-guide-dock')
+    }
+  }, [visible, collapsed, showSteps])
 
   if (!run || !scenario || !progress || !visible) return null
   const current = progress.current
@@ -52,16 +78,15 @@ export function DemoGuide() {
 
   if (collapsed) {
     return (
-      <section className="demo-guide demo-guide_collapsed" aria-label="Помощник сценария">
+      <section ref={ref} className="demo-guide demo-guide_collapsed" aria-label="Помощник сценария">
         <button type="button" className="demo-guide__pill" onClick={() => demoActions.setCollapsed(false)} aria-expanded={false}>
-          <span className="demo-guide__ring" style={{ ['--p' as string]: `${progress.percent}%` }} aria-hidden>
-            <b>{progress.finished ? '✓' : index}</b>
-          </span>
           <span className="demo-guide__pillText">
             <b>Сценарий {scenario.letter}{progress.finished ? ' пройден' : ` · шаг ${index} из ${progress.requiredTotal}`}</b>
             <span>{progress.finished ? scenario.title : current?.title ?? ''}</span>
           </span>
-          <span className="demo-guide__pillAction">Развернуть</span>
+          <span className="demo-guide__chev" aria-hidden>▴</span>
+          <span className="demo-guide__sr">Развернуть</span>
+          <span className="demo-guide__pillBar" style={{ ['--p' as string]: `${progress.percent}%` }} aria-hidden />
         </button>
       </section>
     )
@@ -76,11 +101,13 @@ export function DemoGuide() {
       : null
 
   return (
-    <section className="demo-guide" aria-label="Помощник сценария">
+    <section ref={ref} className="demo-guide" aria-label="Помощник сценария">
       <div className="demo-guide__progress">
-        <span className="demo-guide__count">
-          <b>{scenario.letter}</b> · {progress.finished ? 'пройден' : `шаг ${index} из ${progress.requiredTotal}`}
-        </span>
+        <button type="button" className="demo-guide__count" aria-expanded onClick={() => demoActions.setCollapsed(true)}>
+          <span>Сценарий <b>{scenario.letter}</b> · {progress.finished ? 'пройден' : `шаг ${index} из ${progress.requiredTotal}`}</span>
+          <span className="demo-guide__chev" aria-hidden>▾</span>
+          <span className="demo-guide__sr">Свернуть</span>
+        </button>
         <div className="demo-guide__bar" role="progressbar" aria-label="Прогресс сценария" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress.percent}>
           {stepsRequired.map((st) => (
             <span key={st.id} className={progress.done.includes(st.id) ? 'demo-guide__seg demo-guide__seg_done' : current?.id === st.id ? 'demo-guide__seg demo-guide__seg_now' : 'demo-guide__seg'} />
@@ -118,8 +145,8 @@ export function DemoGuide() {
       </div>
 
       <div className="demo-guide__actions">
-        {primary && <Button view={primary.view} size={40} {...primary.props}>{primary.label}</Button>}
-        {progress.finished && <Button view="accent" size={40} onClick={restart}>Начать заново</Button>}
+        {primary && <Button view={primary.view} size={32} {...primary.props}>{primary.label}</Button>}
+        {progress.finished && <Button view="accent" size={32} onClick={restart}>Начать заново</Button>}
         <div className="demo-guide__menu">
           <button type="button" className="demo-guide__more" aria-haspopup="menu" aria-expanded={menuOpen} aria-label="Ещё" onClick={() => setMenuOpen((v) => !v)}>⋯</button>
           {menuOpen && (

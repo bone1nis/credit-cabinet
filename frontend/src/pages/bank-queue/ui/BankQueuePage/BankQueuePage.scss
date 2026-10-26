@@ -1,67 +1,128 @@
 @use 'tokens' as *;
 
+// Очередь сотрудника по v6 (макет 791–833): mono-надзаголовок, панель в рамке чернилами, плоские чипы-вкладки,
+// поиск без рамки на светлом фоне, плотная таблица с красной полосой у строк, ждущих решения.
+.bank-queue .layout__head { margin-bottom: 18px; }
+.bank-queue__eyebrow {
+  margin-bottom: 6px; font-family: var(--cabinet-font-mono); font-size: 12px; line-height: 16px; letter-spacing: 0.06em;
+  text-transform: uppercase; color: var(--cabinet-text-secondary);
+}
+.bank-queue__panel.bank-queue__panel { border: 1px solid var(--cabinet-ink); box-shadow: none; background: var(--cabinet-surface); }
+
 .bank-queue__bar {
-  display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
-  gap: 0; padding: 0; border-bottom: 1px solid var(--cabinet-ink);
-  @include below($bp-mobile) { padding: 0; }
+  display: flex; flex-wrap: wrap; align-items: stretch; border-bottom: 1px solid var(--cabinet-ink);
 }
-.bank-queue__search {
-  flex: 0 1 360px; min-width: 200px; margin: $space-xs $space-md;
-  @include below($bp-mobile) { flex-basis: 100%; min-width: 0; }
-}
-.bank-queue__filters { flex: 1 1 540px; min-width: 0; }
-// Чипы фильтров: плоские вкладки с разделителями, активная — чернильная плашка (как в v6).
+.bank-queue__filters { flex: 0 1 auto; min-width: 0; max-width: 100%; }
+.bank-queue__filters [role='tablist'] { gap: 0; flex-wrap: nowrap; }
+// Чипы фильтров: плоские вкладки с разделителем справа, активная — чернильная плашка.
 .bank-queue__filters [role='tab'] {
-  border-radius: 0; border-right: 1px solid var(--cabinet-rule-strong); @include transition(background-color, color);
-  &[aria-selected='true'] { background: var(--cabinet-ink); color: #fff; .bank-queue__count { background: rgba(255, 255, 255, 0.2); color: #fff; } }
+  min-height: 46px; height: auto; margin: 0; padding: 12px $space-md; gap: 8px; border: 0; border-radius: 0;
+  border-right: 1px solid var(--cabinet-rule-strong); background: transparent; color: var(--cabinet-ink); box-shadow: none;
+  font-size: 13px; line-height: 20px; font-weight: 500; white-space: nowrap;
+  @include transition(background-color, color);
+  &[aria-selected='true'] { background: var(--cabinet-ink); border-right-color: var(--cabinet-ink); color: #fff; }
   &[aria-selected='false']:hover { background: var(--cabinet-surface-alt); }
+  &:focus-visible { outline: 2px solid var(--cabinet-field-focus-ring); outline-offset: -2px; }
+  [class*='tag__content'] { padding: 0; }
+  [class*='tag__addons'] { padding: 0; margin: 0; }
 }
-.bank-queue__count { font-size: 12px; line-height: 16px; padding: 0 6px; border-radius: 0; font-family: var(--cabinet-font-mono); background: var(--cabinet-surface-muted); }
-.bank-queue__num { text-align: right; font-variant-numeric: tabular-nums; }
-.bank-queue__link { font-family: var(--cabinet-font-mono); font-size: 12px; }
-.bank-queue__row td { @include transition(background-color); border-bottom: 1px solid var(--cabinet-rule-soft); }
-.bank-queue__row:hover td { background: #fbfaf6; }
-// Приоритетная строка (ждёт решения): красная полоса слева.
-.bank-queue__rowHl td:first-child { box-shadow: inset 4px 0 0 var(--cabinet-brand); }
-.bank-queue__rowHl td { background: var(--cabinet-surface-alt); }
-.bank-queue__link { @include transition(color); }
-.bank-queue__status { display: flex; flex-direction: column; align-items: flex-start; gap: $space-2xs; }
-// Статус и срок ожидания — в одну строку, а не двумя плашками друг под другом.
-.bank-queue__statusRow { display: flex; flex-wrap: wrap; align-items: center; gap: $space-2xs $space-xs; }
-.bank-queue__empty { display: flex; flex-direction: column; gap: $space-sm; padding: 40px $space-xl; align-items: center; text-align: center; }
-.bank-queue__table {
-  overflow-x: auto;
-  @include below($bp-mobile) { display: none; }
-}
-// Колонки не сжимаются до букв: при нехватке места таблица прокручивается по горизонтали.
-.bank-queue__grid {
-  min-width: 1040px; table-layout: fixed; width: 100%;
-  th, td { overflow-wrap: break-word; word-break: normal; hyphens: manual; }
-  th:nth-child(1) { width: 140px; }
-  th:nth-child(2) { width: 22%; }
-  th:nth-child(3) { width: 14%; }
-  th:nth-child(4) { width: 130px; }
-  th:nth-child(5) { width: 150px; }
-  th:nth-child(6) { width: 20%; }
-  th:nth-child(7) { width: 120px; }
-  td:nth-child(7) button, td:nth-child(7) a { white-space: nowrap; }
-}
-.bank-queue__note { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.bank-queue__cards { display: none; }
-@include below($bp-mobile) {
-  .bank-queue__cards { display: flex; flex-direction: column; gap: 0; @include reset-list; }
-  .bank-queue__card {
-    display: flex; flex-direction: column; gap: $space-sm; padding: $space-lg $space-md; min-width: 0; overflow-wrap: break-word;
-    + .bank-queue__card { border-top: 1px solid var(--cabinet-rule); }
+.bank-queue__count { font-family: var(--cabinet-font-mono); font-size: 11px; line-height: 16px; }
+
+.bank-queue__search {
+  margin-left: auto; flex: 1 1 260px; max-width: 420px; min-width: 220px; display: flex;
+  border-left: 1px solid var(--cabinet-rule-strong); background: var(--cabinet-surface-alt);
+  // Рамку полей Core задают переменные (_core-overrides): в v6 у поиска только левая граница панели и красная линия снизу в фокусе.
+  --form-control-box-shadow: none;
+  --form-control-box-shadow-hover: none;
+  --form-control-focus-shadow: inset 0 -2px 0 var(--cabinet-brand);
+  > * { flex: 1 1 auto; }
+  [class*='form-control__inner'] { height: 100%; min-height: 46px; border: 0; border-radius: 0; background: transparent; }
+  &:focus-within { background: var(--cabinet-surface); }
+  @include below($bp-mobile) {
+    max-width: none; min-width: 0; flex-basis: 100%; margin-left: 0; border-left: 0; border-top: 1px solid var(--cabinet-rule-strong);
   }
 }
-// Фильтры на телефоне прокручиваются вбок: градиент у правого края показывает, что вкладки продолжаются.
+
+// Текст строк
+.bank-queue__company { font-size: 14px; line-height: 20px; font-weight: 600; }
+.bank-queue__sub { display: block; margin-top: 2px; font-size: 12px; line-height: 16px; color: var(--cabinet-text-secondary); }
+.bank-queue__mono { font-family: var(--cabinet-font-mono); font-size: 12px; }
+.bank-queue__note { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+// Статус в строке очереди — без подложки: квадратная точка и полужирное слово; срок ожидания — mono-подпись цветом срочности.
+.bank-queue__status { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; min-width: 0; }
+.bank-queue__statusRow { display: flex; flex-wrap: wrap; align-items: center; gap: $space-2xs $space-xs; }
+.bank-queue__status .status-badge { background: none; padding: 0; min-height: 0; height: auto; font-size: 13px; line-height: 18px; }
+.bank-queue__status [data-test-id='queue-waiting'] {
+  background: none; padding: 0; min-height: 0; height: auto;
+  font-family: var(--cabinet-font-mono); font-size: 11px; line-height: 16px; font-weight: 400; letter-spacing: 0;
+}
+
+// Таблица (≥ 721px)
+.bank-queue__table { overflow-x: auto; @include below($bp-mobile) { display: none; } }
+.bank-queue__grid.bank-queue__grid {
+  min-width: 980px; padding: 0; box-shadow: none; border-radius: 0;
+  table { width: 100%; table-layout: fixed; }
+  thead, thead tr, thead th { height: auto; }
+  th, td { overflow-wrap: break-word; word-break: normal; hyphens: manual; vertical-align: top; }
+  thead th {
+    padding: 10px $space-xs; border-bottom: 1px solid var(--cabinet-rule-strong); background: none;
+    font-family: var(--cabinet-font-mono); font-size: 11px; line-height: 16px; letter-spacing: 0.06em; font-weight: 400;
+    text-transform: uppercase; color: var(--cabinet-text-secondary);
+    * { font: inherit; letter-spacing: inherit; color: inherit; text-transform: inherit; }
+  }
+  td { padding: 14px $space-xs; font-size: 13px; line-height: 18px; }
+  th:first-child, td:first-child { padding-left: $space-lg; }
+  th:last-child, td:last-child { padding-right: $space-lg; text-align: right; }
+  th:nth-child(1) { width: 150px; }
+  th:nth-child(2) { width: 22%; }
+  th:nth-child(3) { width: 15%; }
+  th:nth-child(4) { width: 130px; }
+  th:nth-child(5) { width: 150px; }
+  th:nth-child(6) { width: 22%; }
+  th:nth-child(7) { width: 116px; }
+  td:nth-child(7) button, td:nth-child(7) a { white-space: nowrap; }
+}
+.bank-queue__num { text-align: right; font-size: 14px; font-variant-numeric: tabular-nums; }
+.bank-queue__product { color: var(--cabinet-ink-soft); }
+.bank-queue__date { color: var(--cabinet-text-secondary); font-variant-numeric: tabular-nums; }
+.bank-queue__row td { border-bottom: 1px solid var(--cabinet-rule-soft); background: var(--cabinet-surface); @include transition(background-color); }
+.bank-queue__row:hover td { background: var(--cabinet-surface-alt); }
+// Приоритетная строка (ждёт решения): красная полоса 3px слева, как q.mark в макете.
+.bank-queue__rowHl td:first-child { box-shadow: inset 3px 0 0 var(--cabinet-brand); }
+.bank-queue__link.bank-queue__link {
+  font-family: var(--cabinet-font-mono); font-size: 12px; color: var(--cabinet-ink-soft); @include transition(color);
+  &:hover { color: var(--cabinet-text-link); }
+}
+// Второстепенная кнопка «Открыть» — светлая плашка без рамки; при наведении чернильная.
+.bank-queue__grid td:nth-child(7) [class*='button__secondary'] {
+  border-color: transparent; background: var(--cabinet-surface-muted); box-shadow: none;
+  &:hover { background: var(--cabinet-ink); color: #fff; }
+}
+
+.bank-queue__empty { display: flex; flex-direction: column; gap: $space-sm; padding: 36px $space-lg; align-items: center; text-align: center; }
+
+// Карточки (≤ 720px): компактнее DefList; приоритетная — с той же красной полосой.
+.bank-queue__cards { display: none; }
 @include below($bp-mobile) {
+  .bank-queue__cards { display: flex; flex-direction: column; @include reset-list; }
+  .bank-queue__card {
+    display: flex; flex-direction: column; gap: 10px; padding: $space-md; min-width: 0; overflow-wrap: break-word;
+    + .bank-queue__card { border-top: 1px solid var(--cabinet-rule-soft); }
+    &_hl { box-shadow: inset 3px 0 0 var(--cabinet-brand); }
+  }
+  .bank-queue__facts {
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px $space-sm; margin: 0;
+    > div:first-child { grid-column: 1 / -1; }
+    dt { font-size: 12px; line-height: 16px; color: var(--cabinet-text-secondary); }
+    dd { margin: 0; font-size: 13px; line-height: 18px; font-variant-numeric: tabular-nums; }
+  }
+  // Фильтры на телефоне прокручиваются вбок: градиент у правого края показывает, что вкладки продолжаются.
   .bank-queue__filters {
-    position: relative;
+    flex-basis: 100%; position: relative;
     &::after {
       content: ''; position: absolute; top: 0; right: 0; bottom: 0; width: 40px; pointer-events: none;
-      background: linear-gradient(to right, transparent, var(--color-light-base-bg-primary));
+      background: linear-gradient(to right, transparent, var(--cabinet-surface));
     }
   }
 }

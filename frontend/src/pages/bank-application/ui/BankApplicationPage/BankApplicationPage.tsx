@@ -3,8 +3,7 @@ import { LoadingSkeleton } from '@/shared/ui'
 import { useParams } from 'react-router'
 import { Button } from '@alfalab/core-components-button'
 import { Plate } from '@alfalab/core-components-plate'
-import { Typography } from '@alfalab/core-components-typography'
-import { ChevronLeftMIcon } from '@alfalab/icons-glyph/ChevronLeftMIcon'
+import { Link } from '@alfalab/core-components-link'
 import {
   CandidatesBlock,
   DiagnosisBlock,
@@ -22,7 +21,7 @@ import {
 } from '@/entities/application'
 import { ClientResponseBlock, DecisionPanel } from '@/features/bank-decision'
 import { dateTime, months, percent, rub, sharePercent, useMediaQuery } from '@/shared/lib'
-import { Card, Columns, Eyebrow, Money, Page, PageHead, SectionTitle, useLinkProps } from '@/shared/ui'
+import { Card, Columns, Money, Page, PageHead, SectionTitle, useLinkProps } from '@/shared/ui'
 import { ApplicationDetails } from '../ApplicationDetails'
 import { ChecksCard } from '../ChecksCard'
 import { RiskCard } from '../RiskCard'
@@ -104,9 +103,12 @@ export function BankApplicationPage() {
 
   return (
     <Page>
-      <Button view="text" size={40} leftAddons={<ChevronLeftMIcon aria-hidden />} {...link('/bank')}>
-        Очередь заявок
-      </Button>
+      {/* Хлебные крошки v6: «Очередь заявок / номер». */}
+      <nav className="bank-application__crumbs" aria-label="Путь к заявке">
+        <Link view="secondary" className="bank-application__crumb" {...link('/bank')}>Очередь заявок</Link>
+        <span aria-hidden className="bank-application__crumbSep">/</span>
+        <span className="bank-application__crumbNum">{application.number}</span>
+      </nav>
       <PageHead
         title={form.company?.name ?? 'Заявка'}
         badge={<StatusBadge status={application.status} />}
@@ -115,7 +117,7 @@ export function BankApplicationPage() {
 
       <ClientResponseBlock application={application} onRefresh={() => void reload()} />
 
-      <div className="bank-application__kpis">
+      <div className="bank-application__kpis" role="group" aria-label="Ключевые показатели">
         <Kpi title="Запрошено" value={<Money>{rub(form.amount ?? 0)}</Money>} sub={`на ${months(form.term ?? 0)}`} />
         <Kpi
           title="Оценка риска"
@@ -158,11 +160,9 @@ export function BankApplicationPage() {
 function Kpi({ title, value, sub }: { title: string; value: React.ReactNode; sub: string }) {
   return (
     <div className="bank-application__kpi">
-      <Eyebrow>{title}</Eyebrow>
-      <Typography.Title tag="div" view="xsmall" font="system" className="bank-application__kpiValue">
-        {value}
-      </Typography.Title>
-      <Typography.Text view="primary-small" color="secondary">{sub}</Typography.Text>
+      <div className="bank-application__kpiLabel">{title}</div>
+      <div className="bank-application__kpiValue">{value}</div>
+      <div className="bank-application__kpiSub">{sub}</div>
     </div>
   )
 }

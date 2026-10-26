@@ -1,5 +1,15 @@
 @use 'tokens' as *;
 
-.cashflow-summary { padding: $space-md $space-lg; border-radius: $radius-sm; background: var(--color-light-base-bg-secondary); }
-.cashflow-summary__body { display: flex; flex-direction: column; gap: $space-2xs; @include transition(opacity); }
+// Живой прогноз остатка на шаге «Финансы» — белая карточка v6 в рамке; при пересчёте прежний график остаётся, но приглушается.
+.cashflow-summary {
+  padding: $space-md $space-lg; border: 1px solid var(--cabinet-rule); background: var(--cabinet-surface); box-shadow: var(--cabinet-shadow-card);
+  @include below($bp-mobile) { padding: $space-md; }
+}
+.cashflow-summary__body { display: flex; flex-direction: column; gap: $space-xs; @include transition(opacity); }
 .cashflow-summary__body_pending { opacity: 0.5; }
+.cashflow-summary__head { display: flex; flex-direction: column; gap: 2px; margin-bottom: $space-2xs; }
+.cashflow-summary__eyebrow {
+  font-family: var(--cabinet-font-mono); font-size: 11px; line-height: 16px; letter-spacing: 0.06em; text-transform: uppercase;
+  color: var(--cabinet-text-secondary);
+}
+.cashflow-summary__value { font-family: var(--cabinet-font-display); font-weight: 800; font-variant-numeric: tabular-nums; }

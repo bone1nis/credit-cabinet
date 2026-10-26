@@ -6,6 +6,10 @@ import { Typography } from '@alfalab/core-components-typography'
 import { ChevronLeftMIcon } from '@alfalab/icons-glyph/ChevronLeftMIcon'
 import {
   applicationCommands,
+  demoDocumentFile,
+  demoStatementFile,
+  fetchDemoFile,
+  fileRepository,
   formCompleteness,
   formSteps,
   products,
@@ -22,8 +26,8 @@ import {
 import { useDemoRun } from '@/entities/demo'
 import { lookupCompany } from '@/features/company-lookup'
 import { ApiError } from '@/shared/api'
-import { rub, sharePercent, time, useAriaPatch, useErrorDescriptions, useOperation } from '@/shared/lib'
-import { Card, Columns, FieldError, Hint, Page, PageHead, useLinkProps, useToast } from '@/shared/ui'
+import { rub, sharePercent, time, useAriaPatch, useErrorDescriptions, useMediaQuery, useOperation } from '@/shared/lib'
+import { FieldError, Hint, Page, PageHead, useLinkProps, useToast } from '@/shared/ui'
 import { CompanyStep } from '../steps/CompanyStep'
 import { DocumentsStep } from '../steps/DocumentsStep'
 import { FinanceStep } from '../steps/FinanceStep'
@@ -32,7 +36,7 @@ import { ReviewStep } from '../steps/ReviewStep'
 import { FormTools } from '../FormTools'
 import { PrecheckBlock } from '../PrecheckBlock'
 import { SummaryAside } from '../SummaryAside'
-import { demoFill, pickDemoCompany } from '../../model/demo-fill'
+import { demoFill, emptyDocumentSlots, pickDemoCompany } from '../../model/demo-fill'
 import { resolveFormStep } from '../../model/form-step'
 import { useShownQuote } from '../../model/shown-quote'
 import { useWhatIf, type WhatIfState } from '../../model/use-what-if'
@@ -88,6 +92,8 @@ export function DraftEditor({ initial }: { initial: Application }) {
   const progress = formSteps.map((_, i) => stepProgress(i + 1, draft.product, draft.form, draft.documents))
   const completeness = formCompleteness(draft.product, draft.form, draft.documents)
   const demoRun = useDemoRun()
+  // Широкий экран — навигация шагов столбцом слева (v6); уже — горизонтальная шкала над формой.
+  const wideSteps = useMediaQuery('(min-width: 1024px)')
   const demoCompany = pickDemoCompany(draft.product, demoRun?.companyInn)
   const [demoPending, setDemoPending] = useState(false)
 
@@ -276,16 +282,28 @@ export function DraftEditor({ initial }: { initial: Application }) {
     setAttempted(false)
   }
 
-  // Демо: синтетика компании только в поля текущего шага; на шаге «Компания» данные реестра подтягиваются как по кнопке «Найти».
+  // Демо: синтетика компании в поля текущего шага. «Компания» — реестр как по кнопке «Найти»; «Документы» — демо-файлы
+  // обычной загрузкой во все пустые слоты; «Проверка» — согласие, сохраняется так же, как отметка вручную.
   const fillDemo = async () => {
     const patch = demoFill(step, demoCompany)
-    if (!patch) return
-    update(patch, ...Object.keys(patch))
-    if (step !== 2 || !patch.inn) return
+    if (step === 5) return void saveConsent.run(true)
+    if (patch) update(patch, ...Object.keys(patch))
+    if (step !== 2 && step !== 4) return
     setDemoPending(true)
     try {
-      const company = await lookupCompany(patch.inn).catch(() => null)
-      if (company) update({ company }, 'company')
+      if (step === 2 && patch?.inn) {
+        const company = await lookupCompany(patch.inn).catch(() => null)
+        if (company) update({ company }, 'company')
+      }
+      if (step === 4) {
+        // Выписка — в формате 1С той же компании, чтобы по ней строился стресс-тест; иначе PDF-образец.
+        const statement = demoStatementFile(draft.form.inn || demoCompany.inn)
+        await Promise.all(emptyDocumentSlots(product, draft.documents).map(async (key) => {
+          const file = (key === 'statement' && statement) || demoDocumentFile(key)
+          const saved = await fetchDemoFile(file).then((f) => fileRepository.upload(f)).catch(() => null)
+          if (saved) setDocument(key, saved)
+        }))
+      }
     } finally {
       setDemoPending(false)
     }
@@ -332,7 +350,7 @@ export function DraftEditor({ initial }: { initial: Application }) {
         }
         actions={
           <div className="client-form__tools">
-            <Typography.Text view="primary-medium" color="secondary" role="status">
+            <Typography.Text view="primary-medium" color="secondary" role="status" className="client-form__saved" data-saved={savedAt && !dirty ? '' : undefined}>
               {indicator}
             </Typography.Text>
           </div>
@@ -344,9 +362,10 @@ export function DraftEditor({ initial }: { initial: Application }) {
         total={completeness.total}
         canJump={!!completeness.first && completeness.first.step <= draft.maxStep}
         onJump={jumpToEmpty}
-        demo={step <= 3 ? { company: demoCompany.name, pending: demoPending, onFill: () => void fillDemo() } : null}
+        demo={{ company: demoCompany.name, pending: demoPending || saveConsent.pending, onFill: () => void fillDemo() }}
       />
-      <nav aria-label="Шаги заявки" className="client-form__steps" ref={stepsRef}>
+      <div className="client-form__layout">
+      <nav aria-label="Шаги заявки" className={wideSteps ? 'client-form__steps client-form__steps_vertical' : 'client-form__steps'} ref={stepsRef}>
         <p className="client-form__stepCaption" aria-live="polite">
           <span key={draft.step}>Шаг {draft.step} из {formSteps.length} · {formSteps[draft.step - 1]}</span>
         </p>
@@ -356,6 +375,7 @@ export function DraftEditor({ initial }: { initial: Application }) {
           ordered
           isMarkCompletedSteps={false}
           fullWidth
+          isVerticalAlign={wideSteps}
           checkIsStepDisabled={(n) => n > draft.maxStep}
           // Отметки только у уже открытых шагов: подставленные автоматически данные не делают закрытый шаг «пройденным»,
           // а текущий шаг не помечается предупреждением, пока клиент ничего не отправлял.
@@ -373,9 +393,13 @@ export function DraftEditor({ initial }: { initial: Application }) {
         </Steps>
       </nav>
 
-      <Columns
-        main={
-          <Card>
+          <section className="client-form__card" aria-label="Заполнение заявки">
+            {/* Прогресс по шагам (v6): ширина плавно меняется при переходе; смысл дублирует подпись «Шаг N из 5». */}
+            <div className="client-form__progress" aria-hidden>
+              <span style={{ width: `${(draft.step / formSteps.length) * 100}%` }} />
+            </div>
+            <div className="client-form__cardBody">
+            <p className="client-form__stepNo">Шаг {draft.step} из {formSteps.length}</p>
             <div ref={formRef}>
               {/* key — новое тело шага появляется коротким fade; выходной анимации нет. */}
               <div key={draft.step} className="stack client-form__stepBody">
@@ -414,7 +438,8 @@ export function DraftEditor({ initial }: { initial: Application }) {
                 {actionError && <FieldError>{actionError}</FieldError>}
               </div>
             )}
-            <div className="footbar">
+            </div>
+            <div className="footbar client-form__foot">
               {draft.step > 1 && (
                 <Button view="secondary" size={56} onClick={() => goStep(draft.step - 1)} disabled={busy}>
                   Назад
@@ -435,12 +460,15 @@ export function DraftEditor({ initial }: { initial: Application }) {
               )}
             </div>
             {!persisted && (
-              <Hint>Нажмите «Далее» или «Сохранить черновик» — тогда заявка появится в списке.</Hint>
+              <div className="client-form__note">
+                <Hint>Нажмите «Далее» или «Сохранить черновик» — тогда заявка появится в списке.</Hint>
+              </div>
             )}
-          </Card>
-        }
-        aside={<SummaryAside product={product} form={draft.form} documents={draft.documents} step={draft.step} whatIf={whatIf} quote={quote} />}
-      />
+          </section>
+          <div className="client-form__aside">
+            <SummaryAside product={product} form={draft.form} documents={draft.documents} step={draft.step} whatIf={whatIf} quote={quote} />
+          </div>
+      </div>
     </Page>
   )
 }

@@ -80,12 +80,15 @@ for (const width of widths) {
     await page.getByRole('button', { name: 'Подписать договор', exact: true }).click()
     await expect(page.getByRole('dialog')).toBeVisible()
     await check('sign-dialog')
+    await page.getByRole('dialog').getByRole('checkbox', { name: /согласен с условиями/ }).check({ force: true })
+    await page.getByRole('dialog').getByRole('button', { name: 'Получить код для подписи', exact: true }).click()
+    await check('sign-code')
     // Реальная кнопка подтверждения должна быть достижима касанием/клавиатурой.
     const confirm = page.getByRole('dialog').getByRole('button', { name: 'Подписать и получить кредит' })
     await confirm.scrollIntoViewIfNeeded()
     await expect(confirm).toBeInViewport()
-    await confirm.click({ trial: true })
-    await page.getByRole('dialog').getByRole('button', { name: 'Отмена', exact: true }).click()
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('dialog')).toHaveCount(0)
     state.application.status = 'issued'
     await page.goto('/client')
     await expect(page.getByRole('link', { name: 'Подать заявку', exact: true })).toBeVisible()

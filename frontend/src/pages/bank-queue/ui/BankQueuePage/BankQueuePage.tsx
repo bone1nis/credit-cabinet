@@ -7,7 +7,6 @@ import { Plate } from '@alfalab/core-components-plate'
 import { Status } from '@alfalab/core-components-status'
 import { Table } from '@alfalab/core-components-table'
 import { Tab, Tabs } from '@alfalab/core-components-tabs'
-import { Typography } from '@alfalab/core-components-typography'
 import { MagnifierMIcon } from '@alfalab/icons-glyph/MagnifierMIcon'
 import {
   StatusBadge,
@@ -17,7 +16,7 @@ import {
   type Application,
 } from '@/entities/application'
 import { dateTime, months, rub } from '@/shared/lib'
-import { Card, DefList, Hint, Page, PageHead, SectionTitle, useLinkProps } from '@/shared/ui'
+import { Card, Hint, Page, PageHead, SectionTitle, useLinkProps } from '@/shared/ui'
 import { matchesQuery } from '../../model/search'
 import { waitingHours, waitingLabel, waitingTone } from '../../model/waiting'
 import { QueueOverview } from '../QueueOverview'
@@ -92,7 +91,11 @@ export function BankQueuePage() {
 
   return (
     <Page>
-      <PageHead title="Очередь заявок" subtitle={`Требуют решения: ${manualCount}`} />
+      <div className="bank-queue">
+      <div className="bank-queue__eyebrow">Кабинет сотрудника банка</div>
+      <PageHead title="Очередь заявок" />
+      {/* Число заявок, ждущих решения, — для экранного диктора: на экране его показывает первая плитка распределения. */}
+      <span className="sr-only">Требуют решения: {manualCount}</span>
 
       {status === 'error' && (
         <Plate view="negative" rounded title="Не удалось загрузить очередь" buttons={[<Button key="r" view="primary" size={40} onClick={() => void reload()}>Повторить</Button>]}>
@@ -102,7 +105,7 @@ export function BankQueuePage() {
 
       <QueueOverview items={items} />
 
-      <Card variant="flush">
+      <Card variant="flush" className="bank-queue__panel">
         <div className="bank-queue__bar">
           <div className="bank-queue__filters">
           <Tabs view="secondary" size="s" selectedId={filter} onChange={(_, { selectedId }) => setFilter(selectedId as Filter)} aria-label="Фильтр по статусу">
@@ -145,22 +148,24 @@ export function BankQueuePage() {
           <>
           <ul className="bank-queue__cards" data-testid="queue-cards" aria-label="Заявки">
             {rows.map(a => (
-              <li key={a.id} className="bank-queue__card">
+              <li key={a.id} className={needsDecision(a) ? 'bank-queue__card bank-queue__card_hl' : 'bank-queue__card'}>
                 <div className="bank-queue__status">
                   <div className="bank-queue__statusRow">
                     <StatusBadge status={a.status} />
                     <Waiting application={a} />
                   </div>
-                  {note(a) && <Hint><span className="bank-queue__note">{note(a)}</span></Hint>}
+                  {note(a) && <span className="bank-queue__sub bank-queue__note">{note(a)}</span>}
                 </div>
-                <Typography.Text view="primary-medium" weight="bold">{a.form.company?.name ?? '—'}</Typography.Text>
-                <Hint>{a.number} · ИНН {a.form.inn}</Hint>
-                <DefList variant="single" items={[
-                  { label: 'Продукт', value: products[a.product].name },
-                  { label: 'Запрошено', value: `${rub(a.form.amount ?? 0)} на ${months(a.form.term ?? 0)}` },
-                  { label: 'Поступила', value: dateTime(a.submittedAt ?? a.createdAt) },
-                ]} />
-                <Button view={needsDecision(a) ? 'primary' : 'secondary'} size={48} {...link(`/bank/applications/${a.id}`)} aria-label={`Открыть заявку ${a.number}, ${a.form.company?.name ?? ''}`}>Открыть заявку</Button>
+                <div>
+                  <div className="bank-queue__company">{a.form.company?.name ?? '—'}</div>
+                  <div className="bank-queue__sub"><span className="bank-queue__mono">{a.number}</span> · ИНН {a.form.inn}</div>
+                </div>
+                <dl className="bank-queue__facts">
+                  <div><dt>Продукт</dt><dd>{products[a.product].name}</dd></div>
+                  <div><dt>Запрошено</dt><dd className="nowrap">{rub(a.form.amount ?? 0)} на {months(a.form.term ?? 0)}</dd></div>
+                  <div><dt>Поступила</dt><dd>{dateTime(a.submittedAt ?? a.createdAt)}</dd></div>
+                </dl>
+                <Button view={needsDecision(a) ? 'accent' : 'secondary'} size={40} block {...link(`/bank/applications/${a.id}`)} aria-label={`Открыть заявку ${a.number}, ${a.form.company?.name ?? ''}`}>Открыть заявку</Button>
               </li>
             ))}
           </ul>
@@ -185,27 +190,25 @@ export function BankQueuePage() {
                       <Link view="primary" className="nowrap bank-queue__link" {...link(`/bank/applications/${a.id}`)}>{a.number}</Link>
                     </Table.TCell>
                     <Table.TCell>
-                      <Typography.Text view="primary-medium" weight="medium" tag="div">
-                        {a.form.company?.name ?? '—'}
-                      </Typography.Text>
-                      <Typography.Text view="primary-small" color="secondary">ИНН {a.form.inn}</Typography.Text>
+                      <div className="bank-queue__company">{a.form.company?.name ?? '—'}</div>
+                      <div className="bank-queue__sub">ИНН {a.form.inn}</div>
                     </Table.TCell>
-                    <Table.TCell>{products[a.product].name}</Table.TCell>
+                    <Table.TCell className="bank-queue__product">{products[a.product].name}</Table.TCell>
                     <Table.TCell className="bank-queue__num">
                       <span className="nowrap">{rub(a.form.amount ?? 0)}</span>
                     </Table.TCell>
-                    <Table.TCell><span className="nowrap">{dateTime(a.submittedAt ?? a.createdAt)}</span></Table.TCell>
+                    <Table.TCell className="bank-queue__date"><span className="nowrap">{dateTime(a.submittedAt ?? a.createdAt)}</span></Table.TCell>
                     <Table.TCell>
                       <div className="bank-queue__status">
                         <div className="bank-queue__statusRow">
                           <StatusBadge status={a.status} />
                           <Waiting application={a} />
                         </div>
-                        {note(a) && <Typography.Text view="primary-small" color="secondary" className="bank-queue__note" dataTestId="queue-note" title={note(a) ?? undefined}>{note(a)}</Typography.Text>}
+                        {note(a) && <span className="bank-queue__sub bank-queue__note" data-test-id="queue-note" title={note(a) ?? undefined}>{note(a)}</span>}
                       </div>
                     </Table.TCell>
                     <Table.TCell>
-                      <Button view={needsDecision(a) ? 'primary' : 'secondary'} size={32} {...link(`/bank/applications/${a.id}`)} aria-label={`Открыть заявку ${a.number}, ${a.form.company?.name ?? ''}`}>
+                      <Button view={needsDecision(a) ? 'accent' : 'secondary'} size={32} {...link(`/bank/applications/${a.id}`)} aria-label={`Открыть заявку ${a.number}, ${a.form.company?.name ?? ''}`}>
                         Открыть
                       </Button>
                     </Table.TCell>
@@ -217,6 +220,7 @@ export function BankQueuePage() {
           </>
         )}
       </Card>
+      </div>
     </Page>
   )
 }

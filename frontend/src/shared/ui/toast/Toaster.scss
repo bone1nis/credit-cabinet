@@ -1,0 +1,14 @@
+@use 'tokens' as *;
+
+// Toast v6: чернильная плашка по центру над нижним краем, зелёный квадрат с галочкой, текст 600.
+// На телефоне поднимается над помощником сценария: --demo-guide-dock задаёт DemoGuide.
+.cabinet-toast.cabinet-toast[class*='toast__'] {
+  left: 0; right: 0; margin: 0 auto; width: max-content; max-width: calc(100vw - 32px);
+  bottom: calc(var(--demo-guide-dock, 0px) + 32px);
+  background: var(--cabinet-ink); color: #fff; border-radius: 0; min-height: 52px; padding-top: 14px; padding-bottom: 14px;
+  font-family: var(--cabinet-font-text);
+  [class*='leftAddons'] { align-items: center; padding-right: $space-sm; }
+  [class*='title'] { font-weight: 600; font-size: 15px; line-height: 22px; color: #fff; }
+  @include below($bp-phone) { width: auto; left: $space-md; right: $space-md; max-width: none; }
+}
+.cabinet-toast__mark { display: grid; place-items: center; width: 24px; height: 24px; background: #1e7a4c; color: #fff; font-weight: 700; font-size: 14px; line-height: 1; }

@@ -6,6 +6,8 @@ import './RiskGauge.scss'
 const CX = 100
 const CY = 96
 const R = 78
+// Задержки дуг: красная, янтарная, зелёная (v6).
+const ARC_DELAY = [0, 0.45, 0.8]
 
 export interface RiskGaugeProps {
   /** Оценка 0–100. */
@@ -23,7 +25,8 @@ export interface RiskGaugeProps {
 
 /** Полукруглая шкала оценки риска: три зоны, стрелка и подпись категории текстом. */
 export function RiskGauge({ score, zones, tone, label, variant, reason, probabilityOfDefault }: RiskGaugeProps) {
-  // Запуск по появлению в области видимости: дуги по очереди (0.55s), стрелка с перелётом (1.1s), число считается за 1s.
+  // Запуск по появлению в области видимости (тайминги v6, макет 1477): дуги по очереди по 0.55s с задержками 0 / 0.45 / 0.8s,
+  // стрелка с перелётом 1.1s после паузы 0.6s, число считается за 1s после той же паузы.
   // При prefers-reduced-motion сразу итог. Повторный показ быстрый (speed < 1).
   const { ref, shown, speed } = useChartReveal<HTMLElement>('risk-gauge')
   const [needle, setNeedle] = useState(0)
@@ -32,10 +35,10 @@ export function RiskGauge({ score, zones, tone, label, variant, reason, probabil
     const frame = requestAnimationFrame(() => setNeedle(score))
     return () => cancelAnimationFrame(frame)
   }, [score, shown, speed])
-  const count = useCountTo(score, shown, 1000 * speed)
+  const count = useCountTo(score, shown, 1000 * speed, 600 * speed)
   const arc = (i: number) => ({
     pathLength: 1, strokeDasharray: '1 1', strokeDashoffset: shown ? 0 : 1,
-    style: { transitionDuration: `${0.55 * speed}s`, transitionDelay: `${i * 0.55 * speed}s` },
+    style: { transitionDuration: `${0.55 * speed}s`, transitionDelay: `${ARC_DELAY[i] * speed}s` },
   })
   const tick = (value: number) => {
     const p = gaugePoint(value, CX, CY, R + 16)
@@ -51,7 +54,7 @@ export function RiskGauge({ score, zones, tone, label, variant, reason, probabil
         <path d={gaugeArc(zones.mediumRiskMin, zones.lowRiskMin, CX, CY, R)} className="risk-gauge__zone risk-gauge__zone_attention risk-gauge__zone_inner" {...arc(1)} />
         {tick(zones.mediumRiskMin)}
         {tick(zones.lowRiskMin)}
-        <g className="risk-gauge__needle" style={{ transform: `rotate(${needleRotation(speed === 0 ? score : needle)}deg)`, transitionDuration: `${1.1 * speed}s`, transitionDelay: `${0.3 * speed}s` }}>
+        <g className="risk-gauge__needle" style={{ transform: `rotate(${needleRotation(speed === 0 ? score : needle)}deg)`, transitionDuration: `${1.1 * speed}s`, transitionDelay: `${0.6 * speed}s` }}>
           <path d={`M ${CX - 4} ${CY} L ${CX} ${CY - R + 14} L ${CX + 4} ${CY} Z`} />
         </g>
         <circle cx={CX} cy={CY} r={7} className="risk-gauge__hub" />

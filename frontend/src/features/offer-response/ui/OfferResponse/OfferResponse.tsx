@@ -5,6 +5,7 @@ import { Typography } from '@alfalab/core-components-typography'
 import { annuityPayment, applicationCommands, applicationRate, RateBreakdown, products, type Application } from '@/entities/application'
 import { months, rub, useOperation } from '@/shared/lib'
 import { DefList, FieldError, Money, Note, useToast } from '@/shared/ui'
+import './OfferResponse.scss'
 
 type Dialog = 'accept' | 'decline' | null
 
@@ -31,19 +32,26 @@ export function OfferResponse({ application, onAccepted }: { application: Applic
 
   return (
     <>
-      <div className="footbar">
-        <Button view="accent" size={56} onClick={() => setDialog('accept')}>
-          Принять предложение
-        </Button>
-        <Button view="secondary" size={56} onClick={() => setDialog('decline')}>
-          Отказаться
-        </Button>
+      {/* Полоса решения по v6: что от клиента нужно и два действия справа. */}
+      <div className="offer-response__bar">
+        <div className="offer-response__text">
+          <b>Ваш ответ банку</b>
+          <span>Примите условия, чтобы перейти к договору, или откажитесь — заявка закроется.</span>
+        </div>
+        <div className="offer-response__actions">
+          <Button view="secondary" size={48} onClick={() => setDialog('decline')}>
+            Отказаться
+          </Button>
+          <Button view="accent" size={48} onClick={() => setDialog('accept')}>
+            Принять предложение
+          </Button>
+        </div>
       </div>
 
       <Modal open={dialog === 'accept'} onClose={close} size={500} aria-labelledby="accept-title">
         <Modal.Header hasCloser title="Принять предложение?" />
         <Modal.Content>
-          <div className="stack">
+          <div className="stack offer-response__dialog">
             <Note>
               <DefList
                 variant="rows"
@@ -74,7 +82,7 @@ export function OfferResponse({ application, onAccepted }: { application: Applic
       <Modal open={dialog === 'decline'} onClose={close} size={500}>
         <Modal.Header hasCloser title="Отказаться от предложения?" />
         <Modal.Content>
-          <div className="stack">
+          <div className="stack offer-response__dialog">
             <Typography.Text view="primary-medium">
               Заявка будет закрыта. Вы сможете подать новую заявку с другой суммой или сроком.
             </Typography.Text>

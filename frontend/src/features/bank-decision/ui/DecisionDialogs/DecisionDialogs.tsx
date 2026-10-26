@@ -13,6 +13,7 @@ import {
   applicationRate,
   applicationCommands,
   debtLoad,
+  debtLoadLimit,
   declineReasons,
   documentCatalog,
   offerReasons,
@@ -27,7 +28,8 @@ import {
   type OfferReason,
 } from '@/entities/application'
 import { digits, months, percent, rub, useErrorDescriptions, useOperation } from '@/shared/lib'
-import { FieldError, Hint, MoneyInput, Note, useToast } from '@/shared/ui'
+import { FieldError, Hint, LoadBar, MoneyInput, useToast } from '@/shared/ui'
+import './DecisionDialogs.scss'
 
 interface DialogProps {
   application: Application
@@ -42,11 +44,28 @@ interface DialogProps {
 /** Предупреждение, что поля пришли из черновика: решение всё равно принимает человек. */
 function DraftNotice({ draft }: { draft: AiDraft }) {
   return (
-    <Note variant="calc">
-      {draft.source === 'llm'
+    <div className="decision-dialog__sources">
+      <div className="decision-dialog__source decision-dialog__source_draft">{draft.source === 'llm'
         ? `Поля заполнены черновиком ИИ (${draft.model}). Проверьте и при необходимости измените — решение принимаете вы.`
-        : 'Поля заполнены черновиком системы. Проверьте и измените при необходимости.'}
-    </Note>
+        : 'Поля заполнены черновиком системы. Проверьте и измените при необходимости.'}</div>
+    </div>
+  )
+}
+
+/** Итог условий строкой показателей v6: mono-подпись сверху, крупное значение, пояснение снизу. */
+function Facts({ items }: { items: { label: string; value: ReactNode; sub?: ReactNode }[] }) {
+  return (
+    <dl className="decision-dialog__facts" aria-live="polite">
+      {items.map((f) => (
+        <div key={f.label} className="decision-dialog__fact">
+          <dt>{f.label}</dt>
+          <dd>
+            <span className="decision-dialog__factValue nowrap">{f.value}</span>
+            {f.sub && <span className="decision-dialog__factSub">{f.sub}</span>}
+          </dd>
+        </div>
+      ))}
+    </dl>
   )
 }
 
@@ -94,14 +113,14 @@ function Shell({
       <Modal.Content>
         <form
           ref={formRef}
-          className="stack decision__dialogForm"
+          className="stack decision__dialogForm decision-dialog"
           noValidate
           onSubmit={(e) => {
             e.preventDefault()
             onSubmit()
           }}
         >
-          <Typography.Text view="primary-medium" color="secondary" tag="p">
+          <Typography.Text view="primary-medium" color="secondary" tag="p" className="decision-dialog__intro">
             {intro}
           </Typography.Text>
           {children}
@@ -224,20 +243,20 @@ export function CounterOfferDialog(props: DialogProps) {
       onSubmit={submit}
     >
       {chosen ? (
-        <Note variant="calc">
-          <div><b>Выбор клиента</b> · проверенный вариант Навигатора: {rub(chosen.amount ?? 0)} на {months(chosen.term ?? 0)}.{' '}
+        <div className="decision-dialog__sources">
+          <div className="decision-dialog__source decision-dialog__source_client"><b>Выбор клиента</b> · проверенный вариант Навигатора: {rub(chosen.amount ?? 0)} на {months(chosen.term ?? 0)}.{' '}
             {source !== 'client' && <Button view="text" size={32} onClick={() => apply('client', chosen.amount, chosen.term)}>Подставить</Button>}
             {source === 'client' && <i>Подставлено.</i>}
           </div>
           {draft && (
-            <div>
+            <div className="decision-dialog__source decision-dialog__source_draft">
               <b>Рекомендация системы</b>{draft.source === 'llm' ? ` (ИИ, ${draft.model})` : ''}: {rub(draft.amount ?? 0)} на {months(draft.term ?? 0)}.{' '}
               {sameAsChosen ? 'Совпадает с выбором клиента.' : 'Не входит в проверенные варианты Навигатора.'}{' '}
               {!sameAsChosen && source !== 'draft' && <Button view="text" size={32} onClick={() => apply('draft', draft.amount, draft.term)}>Подставить</Button>}
               {!sameAsChosen && source === 'draft' && <i>Подставлено.</i>}
             </div>
           )}
-        </Note>
+        </div>
       ) : (
         draft && <DraftNotice draft={draft} />
       )}
@@ -282,9 +301,13 @@ export function CounterOfferDialog(props: DialogProps) {
           clear('comment')
         }}
       />
-      <Note variant="calc">
-        По новым условиям платёж ≈ <b className="nowrap">{payment ? rub(payment) : '—'}</b> в месяц, нагрузка {percent(load)} (по запрошенным — {percent(requestedLoad)}).
-      </Note>
+      <div className="decision-dialog__calc">
+        <Facts items={[
+          { label: 'Платёж в месяц', value: payment ? `≈ ${rub(payment)}` : '—', sub: 'по новым условиям' },
+          { label: 'Нагрузка', value: percent(load), sub: `по запрошенным — ${percent(requestedLoad)}` },
+        ]} />
+        <LoadBar label="Нагрузка по новым условиям" value={load} limit={debtLoadLimit} />
+      </div>
     </Shell>
   )
 }
@@ -316,7 +339,7 @@ export function RequestDocsDialog(props: DialogProps) {
       onSubmit={submit}
     >
       {draft && <DraftNotice draft={draft} />}
-      <fieldset className="fieldset">
+      <fieldset className="fieldset decision-dialog__choices">
         <legend>Какие документы нужны</legend>
         {requestableDocuments.map((key) => (
           <Checkbox
@@ -375,9 +398,11 @@ export function ApproveDialog(props: DialogProps) {
       onSubmit={submit}
     >
       {draft && <DraftNotice draft={draft} />}
-      <Note variant="calc">
-        {rub(form.amount ?? 0)} на {months(form.term ?? 0)}, платёж ≈ <b className="nowrap">{rub(payment)}</b> в месяц.
-      </Note>
+      <Facts items={[
+        { label: 'Сумма', value: rub(form.amount ?? 0) },
+        { label: 'Срок', value: months(form.term ?? 0) },
+        { label: 'Платёж в месяц', value: `≈ ${rub(payment)}` },
+      ]} />
       <CommentField
         label="Комментарий для клиента"
         value={comment}
@@ -419,7 +444,7 @@ export function DeclineDialog(props: DialogProps) {
       onSubmit={submit}
     >
       {draft && <DraftNotice draft={draft} />}
-      <fieldset className="fieldset">
+      <fieldset className="fieldset decision-dialog__choices">
         <legend>Причины отказа</legend>
         {analystDeclineReasons.map((key) => (
           <Checkbox
@@ -446,7 +471,7 @@ export function DeclineDialog(props: DialogProps) {
           setErrors((e) => ({ ...e, comment: '' }))
         }}
       />
-      <Hint>Решение окончательное для этой заявки: клиент сможет подать новую.</Hint>
+      <div className="decision-dialog__warn"><Hint>Решение окончательное для этой заявки: клиент сможет подать новую.</Hint></div>
     </Shell>
   )
 }

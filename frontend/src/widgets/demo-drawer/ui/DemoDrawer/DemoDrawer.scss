@@ -9,17 +9,18 @@
   &[open] { animation: demo-drawer-in 320ms $ease-out; &::backdrop { animation: demo-drawer-fade 320ms $ease-out; } }
   @include reduced-motion { &[open], &[open]::backdrop { animation: none; } }
 }
-.demo-drawer__in { display: flex; flex-direction: column; height: 100%; padding: 20px 22px 28px; overflow-y: auto; @include below($bp-mobile) { padding: $space-md; } }
+.demo-drawer__in { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+// Шапка и вкладки остаются на месте, прокручивается только содержимое вкладки (как в v6).
 .demo-drawer__head {
-  display: flex; align-items: center; justify-content: space-between; margin-bottom: $space-sm;
+  flex: none; display: flex; align-items: center; justify-content: space-between; padding: 20px 22px 0; @include below($bp-phone) { padding: $space-md $space-md 0; }
   h2 { font-family: var(--cabinet-font-display); font-size: 22px; line-height: 28px; font-weight: 800; letter-spacing: -0.02em; margin: 0; }
 }
 .demo-drawer__close {
-  width: 36px; height: 36px; border: 0; border-radius: $radius-round; background: var(--cabinet-page-bg); font-size: 20px; line-height: 1; cursor: pointer; color: inherit;
+  flex: none; width: 36px; height: 36px; border: 0; border-radius: $radius-round; background: var(--cabinet-page-bg); font-size: 16px; line-height: 1; cursor: pointer; color: inherit;
   @include transition(background-color); &:hover { background: var(--cabinet-rule); }
   &:focus-visible { outline: 2px solid var(--cabinet-brand); outline-offset: 2px; }
 }
-.demo-drawer__tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--cabinet-rule-soft); margin-bottom: $space-md; }
+.demo-drawer__tabs { flex: none; display: flex; gap: 4px; padding: 12px 22px 0; border-bottom: 1px solid var(--cabinet-rule-soft); @include below($bp-phone) { padding: $space-sm $space-md 0; } }
 .demo-drawer__tab {
   border: 0; background: none; padding: 10px 12px; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; color: var(--cabinet-text-secondary);
   @include transition(color, box-shadow);
@@ -27,7 +28,25 @@
   &:focus-visible { outline: 2px solid var(--cabinet-brand); outline-offset: -2px; }
   &_on { color: var(--cabinet-ink); box-shadow: inset 0 -2px 0 var(--cabinet-brand); }
 }
-.demo-drawer__panel { display: flex; flex-direction: column; gap: $space-md; }
+.demo-drawer__panel {
+  flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: $space-md; padding: 16px 22px 28px;
+  @include below($bp-phone) { padding: $space-md $space-md $space-xl; }
+  > * { flex: none; }
+}
+// Сценарий не выбран: серая плашка с переходами (v6 xNoG).
+.demo-drawer__empty {
+  padding: $space-md; background: var(--cabinet-surface-muted); display: flex; flex-direction: column; gap: 4px;
+  b { font-family: var(--cabinet-font-display); font-size: 16px; line-height: 22px; font-weight: 700; }
+  p { margin: 0; font-size: 13px; line-height: 1.5; color: var(--cabinet-ink-soft); }
+}
+.demo-drawer__emptyLinks { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.demo-drawer__link {
+  display: inline-flex; align-items: center; min-height: 40px; padding: 0 16px; border: 1px solid var(--cabinet-rule-strong); background: var(--cabinet-surface);
+  color: var(--cabinet-ink); font-size: 14px; line-height: 20px; font-weight: 500; text-decoration: none; white-space: nowrap;
+  @include transition(background-color, border-color);
+  &:hover { color: var(--cabinet-ink); background: var(--cabinet-page-bg); border-color: var(--cabinet-ink); }
+  &:focus-visible { outline: 2px solid var(--cabinet-brand); outline-offset: 2px; }
+}
 .demo-drawer__lead { color: var(--cabinet-ink-soft); @include text($text-sm); margin: 0; }
 .demo-drawer__list, .demo-drawer__ops { @include reset-list; display: flex; flex-direction: column; gap: 8px; }
 .demo-drawer__card {

@@ -5,7 +5,12 @@
   @include below($bp-mobile) { grid-template-columns: minmax(0, 1fr); }
 }
 .client-application__compareCard { padding: $space-lg; border-radius: 0; background: var(--cabinet-surface); box-shadow: inset 0 0 0 1px var(--cabinet-rule-strong); display: flex; flex-direction: column; gap: $space-sm; }
-.client-application__compareNew { box-shadow: inset 0 0 0 2px var(--cabinet-ink); background: var(--cabinet-surface-alt); }
+.client-application__compareNew { box-shadow: inset 0 0 0 1px var(--cabinet-rule-strong), inset 0 3px 0 var(--cabinet-brand); background: #fffcfb; }
+// Сравнение по v6: запрос зачёркнут красной линией и приглушён, проверенный вариант — с красной кромкой сверху.
+.client-application__compare > .client-application__compareCard:first-child {
+  background: var(--cabinet-surface-alt);
+  .client-application__compareBig { color: var(--cabinet-text-secondary); text-decoration: line-through; text-decoration-color: var(--cabinet-brand); text-decoration-thickness: 2px; }
+}
 .client-application__compareBig { @include text($text-xl); font-family: var(--cabinet-font-display); font-weight: 800; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
 
 // Блок статуса: зазор по шкале (вместо inline gap: 20); новый статус появляется коротко.
@@ -22,3 +27,33 @@
   &::after { content: '▾'; color: var(--cabinet-text-secondary); @include transition(transform); }
 }
 .client-application__history[open] > summary { margin-bottom: $space-md; &::after { transform: rotate(180deg); } }
+
+// Раскрытие страницы решения по фазам (v6): блоки основной колонки и справки появляются по очереди — opacity и сдвиг 12px, шаг 120 мс.
+// При уменьшенном движении всё видно сразу. Кнопка «Показать раскрытие ещё раз» перемонтирует обёртку и повторяет его.
+.client-application__page .layout__colsMain > *,
+.client-application__page .layout__colsAside > * {
+  --cabinet-enter-dy: 12px;
+  animation: cabinet-enter 400ms $ease-out both;
+  @include reduced-motion { animation: none; }
+}
+@for $i from 2 through 8 {
+  .client-application__page .layout__colsMain > :nth-child(#{$i}) { animation-delay: #{($i - 1) * 120}ms; }
+}
+.client-application__page .layout__colsAside > * { animation-delay: 180ms; }
+.client-application__page .layout__colsAside > :nth-child(n + 2) { animation-delay: 300ms; }
+
+// Заголовки карточек по v6: в справке — компактная шапка с линией (15px), в основной колонке — 18px Manrope.
+.client-application__page .layout__colsAside .layout__card {
+  padding-top: 0; gap: $space-sm;
+  > h2:first-child, > .client-application__history > summary {
+    margin: 0 (-$space-xl); padding: 14px $space-xl; border-bottom: 1px solid var(--cabinet-rule-soft);
+    @include below($bp-mobile) { margin: 0 (-$space-md); padding: 14px $space-md; }
+  }
+  h2 { font-family: var(--cabinet-font-display); font-size: 15px; line-height: 20px; font-weight: 700; letter-spacing: -0.01em; }
+  .layout__rows dt, .layout__rows dd { font-size: 13px; line-height: 18px; }
+}
+.client-application__page .layout__colsAside .layout__card:has(> .client-application__history:not([open])) { padding-bottom: 0; }
+.client-application__history:not([open]) > summary { border-bottom: 0 !important; }
+.client-application__history[open] > summary { margin-bottom: $space-sm; }
+.client-application__page .layout__colsMain .layout__card > h2:first-child,
+.client-application__block > div:first-child h2 { font-family: var(--cabinet-font-display); font-size: 18px; line-height: 24px; font-weight: 700; letter-spacing: -0.015em; }

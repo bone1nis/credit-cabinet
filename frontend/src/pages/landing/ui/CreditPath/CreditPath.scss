@@ -11,6 +11,7 @@ $mono: var(--cabinet-font-text);
   &_on { background: var(--cabinet-surface-alt); box-shadow: inset 0 -3px 0 var(--cabinet-brand); .credit-path__n { color: var(--cabinet-text-link); } } }
 .credit-path__n { font-family: $mono; font-size: 12px; color: var(--cabinet-text-secondary); }
 .credit-path__name { font-size: 15px; font-weight: 600; line-height: 1.2; }
+.credit-path__stage_next .credit-path__name { color: var(--cabinet-text-secondary); }
 .credit-path__lane { display: grid; grid-template-columns: 120px repeat(7, minmax(0, 1fr)); border-top: 1px solid var(--cabinet-rule-strong); height: 44px; }
 .credit-path__laneName { display: flex; align-items: center; font-family: $mono; font-size: 11px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--cabinet-ink-soft); }
 .credit-path__cell { border-left: 1px solid var(--cabinet-rule); display: flex; align-items: center; padding-left: 12px;

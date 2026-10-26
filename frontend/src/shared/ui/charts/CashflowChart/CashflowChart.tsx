@@ -65,13 +65,18 @@ export function CashflowChart({ points, baseline, gap, label, legend }: {
           <defs>
             <clipPath id={`${id}-above`}><rect x={0} y={0} width={W} height={zeroY} /></clipPath>
             <clipPath id={`${id}-below`}><rect x={0} y={zeroY} width={W} height={H - zeroY} /></clipPath>
+            {/* «Рисование» линии слева направо (1.2s): маска растёт по ширине. stroke-dashoffset с pathLength здесь не годится —
+                у линии vector-effect: non-scaling-stroke, и Chrome считает штрихи в экранных пикселях, линия обрывается. */}
+            <clipPath id={`${id}-draw`}>
+              <rect x={0} y={-8} width={W} height={H + 16} className="cashflow-chart__draw"
+                style={{ transform: shown ? 'scaleX(1)' : 'scaleX(0)', transitionDuration: dur(1.2) }} />
+            </clipPath>
           </defs>
           <path d={areaPath(main, zeroY)} className="cashflow-chart__area" clipPath={`url(#${id}-above)`} style={{ opacity: shown ? 1 : 0, transitionDuration: dur(0.6), transitionDelay: dur(0.2) }} />
           <path d={areaPath(main, zeroY)} className="cashflow-chart__area cashflow-chart__area_gap" clipPath={`url(#${id}-below)`} style={{ opacity: shown ? undefined : 0, transitionDuration: dur(0.6), transitionDelay: dur(0.2) }} />
           <line x1={0} x2={W} y1={zeroY} y2={zeroY} className="cashflow-chart__zero" />
           {base && <path d={linePath(base)} className="cashflow-chart__line cashflow-chart__line_base" style={{ opacity: shown ? 1 : 0, transitionDuration: dur(0.6) }} />}
-          <path d={linePath(main)} className="cashflow-chart__line cashflow-chart__line_main" pathLength={1} strokeDasharray="1 1"
-            style={{ strokeDashoffset: shown ? 0 : 1, transitionDuration: dur(1.2) }} />
+          <path d={linePath(main)} className="cashflow-chart__line cashflow-chart__line_main" clipPath={`url(#${id}-draw)`} />
         </svg>
         {gapLeft && gap && (
           <span className="cashflow-chart__gap" style={{ left: gapLeft, opacity: shown ? 1 : 0, transitionDuration: dur(0.4), transitionDelay: dur(1.2) }} aria-hidden>

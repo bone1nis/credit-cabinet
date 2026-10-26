@@ -21,3 +21,14 @@
 // Пересчёт: прежние цифры остаются, приглушённо.
 .client-form__figure { @include transition(opacity); }
 .client-form__figure_pending { opacity: 0.5; }
+
+// Карточки сводки по v6 («Расчёт»): компактный заголовок с линией, плотные строки.
+.client-form__aside .layout__card {
+  padding: 0 $space-lg $space-md; gap: $space-sm; box-shadow: var(--cabinet-shadow-card);
+  > h2:first-child {
+    margin: 0 (-$space-lg); padding: 14px $space-lg; border-bottom: 1px solid var(--cabinet-rule-soft);
+    font-family: var(--cabinet-font-display); font-size: 15px; line-height: 20px; font-weight: 700; letter-spacing: -0.01em;
+  }
+  .layout__rows dt, .layout__rows dd { font-size: 13px; line-height: 18px; }
+  .layout__rows dd { font-variant-numeric: tabular-nums; }
+}

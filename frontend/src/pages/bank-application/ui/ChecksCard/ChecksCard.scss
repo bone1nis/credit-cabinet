@@ -13,3 +13,14 @@
   width: 24px; height: 24px; flex-shrink: 0; position: relative;
   &::after { content: ''; position: absolute; left: 6px; top: 11px; width: 12px; height: 2px; border-radius: 0; background: var(--cabinet-graphic-action); }
 }
+// Итог проверки — mono-подпись цветом результата (текстовые цвета статусов проходят AA на белом).
+.bank-application__checksResult.bank-application__checksResult {
+  font-family: var(--cabinet-font-mono); font-size: 11px; line-height: 20px; letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap;
+}
+.bank-application__checksResult_ok.bank-application__checksResult_ok { color: var(--cabinet-status-text-green); }
+.bank-application__checksResult_warn.bank-application__checksResult_warn { color: var(--cabinet-status-text-orange); }
+.bank-application__checksResult_none.bank-application__checksResult_none { color: var(--cabinet-text-secondary); }
+@include below($bp-phone) {
+  .bank-application__checks li { flex-wrap: wrap; }
+  .bank-application__checksResult.bank-application__checksResult { flex-basis: 100%; padding-left: 36px; white-space: normal; }
+}

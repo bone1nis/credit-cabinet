@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type MouseEvent } from 'react'
 import { useNavigate } from 'react-router'
 import { Button } from '@alfalab/core-components-button'
 import { demoActions, findDemoCompany, useDemoDrawer, useDemoRun } from '@/entities/demo'
 import { generateTestApplications, launchScenario, resetDemoData, scenarios } from '@/features/demo-scenarios'
 import { useSessionRole } from '@/shared/api'
+import { useLinkProps } from '@/shared/ui'
 import './DemoDrawer.scss'
 
 type Tab = 'scenarios' | 'data' | 'why'
@@ -57,6 +58,12 @@ export function DemoDrawer() {
   const navigate = useNavigate()
   const ref = useRef<HTMLDialogElement>(null)
   const [tab, setTab] = useState<Tab>('scenarios')
+  const link = useLinkProps()
+  // Переход из панели: закрываем её и открываем экран.
+  const go = (to: string) => {
+    const props = link(to)
+    return { ...props, onClick: (e: MouseEvent) => { demoActions.closeDrawer(); props.onClick(e) } }
+  }
 
   useEffect(() => {
     const dialog = ref.current
@@ -83,7 +90,7 @@ export function DemoDrawer() {
       {open && <div className="demo-drawer__in">
         <header className="demo-drawer__head">
           <h2 id="demo-drawer-title">Как проверить</h2>
-          <button type="button" className="demo-drawer__close" onClick={demoActions.closeDrawer} aria-label="Закрыть панель">×</button>
+          <button type="button" className="demo-drawer__close" onClick={demoActions.closeDrawer} aria-label="Закрыть панель">✕</button>
         </header>
         <div className="demo-drawer__tabs" role="tablist" aria-label="Разделы панели">
           {tabs.map((t) => (
@@ -96,6 +103,17 @@ export function DemoDrawer() {
 
         {tab === 'scenarios' && (
           <div role="tabpanel" id="dd-panel-scenarios" aria-labelledby="dd-tab-scenarios" className="demo-drawer__panel">
+            {!run && (
+              <div className="demo-drawer__empty">
+                <b>Сценарий не выбран</b>
+                <p>Выберите готовый сценарий — помощник поведёт по шагам. Или исследуйте продукт сами.</p>
+                <div className="demo-drawer__emptyLinks">
+                  <a className="demo-drawer__link" {...go('/demo')}>Экран сценариев</a>
+                  <a className="demo-drawer__link" {...go('/client')}>Кабинет клиента</a>
+                  <a className="demo-drawer__link" {...go('/bank')}>Кабинет сотрудника</a>
+                </div>
+              </div>
+            )}
             <p className="demo-drawer__lead">Выберите сценарий — помощник справа внизу будет вести по шагам и отмечать их сам.</p>
             <ul className="demo-drawer__list">
               {scenarios.map((s) => (
@@ -114,7 +132,7 @@ export function DemoDrawer() {
                         ))}
                       </ol>
                       <p className="demo-drawer__meta">Компания: {findDemoCompany(s.companyInn)?.name} · Результат: {s.result}</p>
-                      <Button view="accent" size={32} onClick={() => launch(s.id)} aria-label={`Запустить сценарий ${s.letter}: ${s.title}`}>
+                      <Button view="accent" size={40} block onClick={() => launch(s.id)} aria-label={`Запустить сценарий ${s.letter}: ${s.title}`}>
                         {run?.scenarioId === s.id ? 'Начать заново' : 'Запустить'}
                       </Button>
                     </div>

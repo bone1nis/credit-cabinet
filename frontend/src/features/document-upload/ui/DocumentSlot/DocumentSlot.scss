@@ -1,5 +1,17 @@
 @use 'tokens' as *;
 
+// Слот документа по v6: строка в рамке; пустой слот — пунктирная зона загрузки, наведение — темнее рамка и светлый фон.
 .document-slot__slot { display: flex; flex-direction: column; gap: 10px; }
-.document-slot__drop { display: flex; flex-wrap: wrap; align-items: center; gap: $space-sm $space-md; padding: $space-md $space-lg; }
+.docs:has(> .document-slot__slot) { gap: $space-sm; }
+.docs > .document-slot__slot { padding: 14px $space-md; border: 1px solid var(--cabinet-rule-soft); background: var(--cabinet-surface); }
+// Загруженный файл — зелёная полоса слева, как отметка «подставлена» в макете.
+.docs > .document-slot__slot:has([class*='file-upload-item']):not(:has([aria-busy])) { box-shadow: inset 3px 0 0 var(--cabinet-graphic-positive); }
+.document-slot__slot [class*='dropzone__component'] {
+  border: 1.5px dashed var(--cabinet-rule-strong); background: var(--cabinet-surface);
+  @include transition(border-color, background-color, $duration: $motion-base);
+  &:hover { border-color: var(--cabinet-field-border); background: var(--cabinet-surface-alt); }
+}
+.document-slot__slot [class*='dropzone__error'] { border-color: var(--cabinet-text-negative); }
+.document-slot__slot [class*='dropzone__dragOver'] { border-color: var(--cabinet-brand); background: var(--cabinet-status-bg-red); }
+.document-slot__drop { display: flex; flex-wrap: wrap; align-items: center; gap: $space-sm $space-md; padding: $space-md $space-lg; @include below($bp-mobile) { padding: $space-sm; } }
 .document-slot__hint { flex: 1 1 200px; min-width: 0; }

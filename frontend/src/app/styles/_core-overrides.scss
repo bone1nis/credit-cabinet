@@ -66,3 +66,130 @@
 @media (prefers-reduced-motion: reduce) { [class*='button__component']:active:not(:disabled) { transform: none; } }
 
 /* Подписи полей и заголовки таблиц — mono caps v6 не применяем к полям (читаемость), только к eyebrow-тексту */
+
+/* ============================================================================
+ * Этап 2 (остаток) · общие компоненты Core в стиле v6. Только оформление: разметка, роли и aria остаются от Core.
+ * ========================================================================== */
+
+:root {
+  /* Мобильные варианты кнопок Core берут свои переменные — приводим к тем же цветам, что и на десктопе */
+  --button-secondary-mobile-base-bg-color: var(--cabinet-surface);
+  --button-secondary-mobile-active-bg-color: var(--cabinet-rule);
+  --button-primary-mobile-base-bg-color: var(--cabinet-ink);
+  --button-primary-mobile-hover-bg-color: var(--cabinet-ink-soft);
+  --button-primary-mobile-active-bg-color: #000;
+  --button-primary-mobile-color: #fff;
+
+  /* Поля v6: белая заливка, рамка 1px, фокус — красная рамка и мягкое кольцо; ошибка — красная рамка */
+  --form-control-bg-color: var(--cabinet-surface);
+  --form-control-hover-bg-color: var(--cabinet-surface);
+  --form-control-focus-bg-color: var(--cabinet-surface);
+  --form-control-mobile-bg-color: var(--cabinet-surface);
+  --form-control-error-bg-color: var(--cabinet-surface);
+  --form-control-error-shadow: inset 0 0 0 1px var(--cabinet-text-negative);
+  --form-control-focus-error-shadow: inset 0 0 0 1px var(--cabinet-text-negative), 0 0 0 3px rgba(179, 38, 30, 0.14);
+  --form-control-disabled-bg-color: var(--cabinet-surface-muted);
+  --form-control-disabled-shadow: inset 0 0 0 1px var(--cabinet-rule-strong);
+
+  /* Modal: квадратный; линии под шапкой и над футером при прокрутке — тёплые */
+  --modal-border-radius: 0;
+  --modal-header-highlight-box-shadow: 0 1px 0 0 var(--cabinet-rule);
+  --modal-footer-highlight-box-shadow: 0 -1px 0 0 var(--cabinet-rule);
+
+  /* Tabs primary: подчёркивание выбранной вкладки — красное, как в v6 */
+  --primary-tablist-line-color: var(--cabinet-brand);
+  --primary-tablist-color: var(--cabinet-text-secondary);
+  --primary-tablist-selected-color: var(--cabinet-ink);
+  --primary-tablist-bottom-border-color: var(--cabinet-rule-soft);
+
+  /* Skeleton: тёплые серые v6 вместо голубоватых Core */
+  --skeleton-border-radius: 0;
+  --skeleton-default-color: var(--cabinet-rule-soft);
+
+  /* Slider: чернильная шкала прогресса, красная ручка */
+  --slider-progress-color: var(--cabinet-ink);
+  --slider-progress-hover-color: var(--cabinet-ink);
+  --slider-progress-background: var(--cabinet-rule);
+  --slider-progress-hover-background: var(--cabinet-rule-strong);
+  --slider-thumb-color: var(--cabinet-brand);
+  --slider-thumb-hover-color: var(--cabinet-accent-bg);
+  --slider-thumb-active-color: var(--cabinet-ink);
+  --slider-progress-m-border-radius: 0;
+
+  /* Toast: квадратный, тень v6 */
+  --toast-plate-border-radius: 0;
+  --toast-box-shadow: 0 20px 40px -20px rgba(0, 0, 0, 0.5);
+}
+
+/* --- Modal: рамка, заголовок Manrope, футер с линией, затемнение как у drawer v6 --- */
+[class*='base-modal__backdrop'][class*='backdrop__backdrop'] { background-color: rgba(22, 23, 27, 0.32); }
+[class*='base-modal__component'] {
+  border: 1px solid var(--cabinet-ink);
+  border-radius: 0;
+  box-shadow: var(--cabinet-shadow-pop);
+  background: var(--cabinet-surface);
+  [class*='navigation-bar-private__title'], [class*='navigation-bar-private__mainLine'] [class*='typography__'] {
+    font-family: var(--cabinet-font-display);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: var(--cabinet-ink);
+  }
+  [class*='modal__footer'] { border-top: 1px solid var(--cabinet-rule); }
+}
+
+/* --- Tabs secondary (сегменты): общий вид задают места использования (DemoBar, очередь банка, график платежей) —
+   глобальное правило перебило бы их локальные стили той же специфичности. Здесь только квадратные углы. --- */
+[role='tab'][class*='tag__component'] { border-radius: 0; }
+
+/* --- Table: подписи столбцов mono caps, разделители — тонкие тёплые линии --- */
+[class*='table__component'] {
+  [class*='thead-cell__component'], thead th {
+    font-family: var(--cabinet-font-mono);
+    font-size: 11px;
+    line-height: 16px;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--cabinet-text-secondary);
+  }
+  thead tr, tbody tr { border-color: var(--cabinet-rule-soft); }
+}
+
+/* --- Plate: positive / attention / negative / common — заливка статуса v6 и цветная полоса 3px слева --- */
+[class*='plate__component'] {
+  border-radius: 0;
+  [class*='plate__title'] { font-family: var(--cabinet-font-display); font-weight: 700; letter-spacing: -0.01em; color: var(--cabinet-ink); }
+  [class*='plate__content'], [class*='plate__description'] { color: var(--cabinet-ink-soft); }
+}
+[class*='plate__component'][class*='plate__positive'],
+[class*='plate__component'][class*='plate__attention'],
+[class*='plate__component'][class*='plate__negative'],
+[class*='plate__component'][class*='plate__common'] { &::before { display: block; width: 3px; } }
+[class*='plate__component'][class*='plate__positive'] { background-color: var(--cabinet-status-bg-green); border: 1px solid rgba(30, 107, 68, 0.28); &::before { background-color: var(--cabinet-graphic-positive); } }
+[class*='plate__component'][class*='plate__attention'] { background-color: var(--cabinet-status-bg-orange); border: 1px solid rgba(138, 83, 0, 0.28); &::before { background-color: var(--cabinet-graphic-attention); } }
+[class*='plate__component'][class*='plate__negative'] { background-color: var(--cabinet-status-bg-red); border: 1px solid rgba(179, 38, 30, 0.28); &::before { background-color: var(--cabinet-brand); } }
+[class*='plate__component'][class*='plate__common'] { background-color: var(--cabinet-surface-alt); border: 1px solid var(--cabinet-rule); &::before { background-color: var(--cabinet-ink); } }
+[class*='plate__component'][class*='plate__noBorder']::before, [class*='plate__component'][class*='plate__customBorder']::before { display: none; }
+
+/* --- Skeleton: прямые углы, тёплый серый; пульсация отключается при reduced motion --- */
+[class*='skeleton__component'][class*='skeleton__animate']::before { background: var(--cabinet-rule); }
+@include reduced-motion { [class*='skeleton__component']::before, [class*='skeleton__component']::after { animation: none !important; } }
+
+/* --- Slider (noUiSlider в Core): квадратная шкала, круглая ручка с белой обводкой --- */
+[class*='slider__component'] {
+  .noUi-connects, .noUi-base { border-radius: 0; }
+  .noUi-handle { border: 2px solid var(--cabinet-surface); box-shadow: 0 0 0 1px var(--cabinet-brand), 0 2px 6px rgba(22, 23, 27, 0.18); }
+}
+
+/* --- Чипы фильтров (общий вид v6): <div class="cabinet-chips"><button class="cabinet-chip" aria-pressed> --- */
+.cabinet-chips { display: flex; flex-wrap: wrap; gap: $space-xs; }
+.cabinet-chip {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 8px 12px; border: 1px solid var(--cabinet-rule-strong); border-radius: 0;
+  background: transparent; color: var(--cabinet-ink); font: inherit; font-size: 14px; line-height: 18px; font-weight: 500; cursor: pointer;
+  @include transition(background-color, color, border-color, $duration: 200ms);
+  &:hover { border-color: var(--cabinet-ink); }
+  &:focus-visible { outline: 2px solid var(--cabinet-brand); outline-offset: 2px; }
+  &[aria-pressed='true'], &[aria-selected='true'] { background: var(--cabinet-ink); border-color: var(--cabinet-ink); color: #fff; }
+}
+.cabinet-chip__count { font-family: var(--cabinet-font-mono); font-size: 11px; line-height: 14px; padding: 1px 5px; background: var(--cabinet-surface-muted); color: var(--cabinet-text-secondary); }
+.cabinet-chip[aria-pressed='true'] .cabinet-chip__count, .cabinet-chip[aria-selected='true'] .cabinet-chip__count { background: rgba(255, 255, 255, 0.18); color: #fff; }

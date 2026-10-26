@@ -1,20 +1,18 @@
 @use 'tokens' as *;
 
+// v6 (макет 896–899): заголовок колонки 14px/600, пункты — иконка 18–20px и текст 14px, шаг 6px.
 .factor-list {
   display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: $space-md $space-xl; width: 100%;
   @include below($bp-mobile) { grid-template-columns: minmax(0, 1fr); }
 }
-.factor-list__column { display: flex; flex-direction: column; gap: $space-xs; min-width: 0; }
-.factor-list__title { @include text($text-md); font-weight: 700; }
-.factor-list__items { @include reset-list; display: flex; flex-direction: column; gap: $space-sm; }
+.factor-list__column { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.factor-list__title { font-size: 14px; line-height: 20px; font-weight: 600; margin-bottom: 6px; }
+.factor-list__items { @include reset-list; display: flex; flex-direction: column; }
 .factor-list__item {
-  display: grid; grid-template-columns: 24px minmax(0, 1fr); column-gap: $space-xs; row-gap: $space-2xs;
-  @include text($text-sm);
+  display: grid; grid-template-columns: 22px minmax(0, 1fr); column-gap: 10px; padding: 6px 0;
+  font-size: 14px; line-height: 1.4;
 }
-.factor-list__icon { width: 20px; height: 20px; margin-top: 0; }
+.factor-list__icon { width: 20px; height: 20px; margin-top: -1px; }
 .factor-list__column_positive .factor-list__icon { color: var(--cabinet-graphic-positive); }
-.factor-list__column_negative .factor-list__icon { color: var(--color-light-graphic-negative); }
-.factor-list__bar { grid-column: 2; height: 4px; width: 48px; border-radius: 0; }
-.factor-list__column_positive .factor-list__bar { background: var(--cabinet-graphic-positive); }
-.factor-list__column_negative .factor-list__bar { background: var(--color-light-graphic-negative); }
-.factor-list__empty { @include text($text-sm); color: var(--cabinet-text-secondary); }
+.factor-list__column_negative .factor-list__icon { color: var(--cabinet-graphic-negative); }
+.factor-list__empty { @include text($text-sm); color: var(--cabinet-text-secondary); padding: 6px 0; }

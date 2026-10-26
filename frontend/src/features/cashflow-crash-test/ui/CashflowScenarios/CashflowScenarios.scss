@@ -1,8 +1,8 @@
 @use 'tokens' as *;
 
 .cashflow-scenarios__controls {
-  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: $space-md $space-xl;
-  @include below($bp-mobile) { grid-template-columns: minmax(0, 1fr); }
+  // v6 (макет 930): колонки auto-fit от 200px, зазор 18px 28px.
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 18px 28px;
 }
 .cashflow-scenarios__control {
   display: flex; flex-direction: column; justify-content: flex-end; gap: $space-xs; min-width: 0;
@@ -28,3 +28,14 @@
 .cashflow-scenarios__months[open] > summary::before { transform: rotate(90deg); }
 // Ползунки Core: красная ручка v6 и подписи с табличными цифрами.
 .cashflow-scenarios__control { accent-color: var(--cabinet-brand); b, output { font-variant-numeric: tabular-nums; } }
+
+// Ползунок Core в стиле v6: тонкая серая дорожка, заполнение и ручка — красные, ручка квадратная.
+.cashflow-scenarios__control {
+  // Классы noUiSlider (внутри Core Slider) не хешируются.
+  .noUi-base, .noUi-connects { border-radius: 0; }
+  .noUi-connect { background: var(--cabinet-brand); }
+  .noUi-handle { border-radius: 0; background: var(--cabinet-brand); border: 2px solid var(--cabinet-surface); box-shadow: 0 0 0 1px var(--cabinet-brand); }
+  .noUi-handle:focus-visible { outline: 2px solid var(--cabinet-ink); outline-offset: 2px; }
+  [aria-disabled='true'], [disabled] { opacity: 0.55; }
+}
+.cashflow-scenarios__result .cashflow-chart { margin-top: $space-xs; }

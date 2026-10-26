@@ -33,9 +33,12 @@ test('после подстановки значений из выписки н�
   await expect(page.getByText(/Минимальный остаток за \d+ мес\./)).toBeVisible()
   await expect(page.getByText(/Кассовый разрыв с 28\.02\.2027/)).toBeVisible()
   await expect(page.getByText(/Сценарии — в карточке заявки после отправки/)).toBeVisible()
-  // Вход ML собирает backend: клиент передаёт только сценарий и только что загруженную выписку.
-  expect(bodies[0]).toEqual({ revenueDropPct: 0, expensesGrowthPct: 0, clientDelayDays: 0, statementFileId: '82f4bb43-9ea3-4376-9005-b7daf7747625' })
+  // Вход ML собирает backend: клиент передаёт сценарий, только что загруженную выписку и значения полей на экране.
+  expect(bodies.at(-1)).toMatchObject({ revenueDropPct: 0, expensesGrowthPct: 0, clientDelayDays: 0, statementFileId: '82f4bb43-9ea3-4376-9005-b7daf7747625' })
   await expect(page.getByText(/JSON|Остаток денег на дату расчёта/)).toHaveCount(0)
+  // Правка поля пересчитывает график без сохранения черновика.
+  await page.getByLabel('Выручка за 12 месяцев', { exact: true }).fill('30000000')
+  await expect.poll(() => bodies.at(-1)?.revenue).toBe(30000000)
 })
 
 for (const width of [1280, 390]) {

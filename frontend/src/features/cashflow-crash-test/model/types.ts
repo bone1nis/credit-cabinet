@@ -37,6 +37,15 @@ export interface CashflowScenario {
   clientDelayDays: number
 }
 
+/** Текущие значения полей анкеты: пока черновик не сохранён, расчёт идёт по ним, а не по сохранённой версии. */
+export interface CashflowInputs {
+  revenue: number | null
+  expenses: number | null
+  payments: number | null
+  amount: number | null
+  term: number | null
+}
+
 /** Ответ POST /applications/{id}/cashflow: расчёт с кредитом и без кредита по одним и тем же данным. */
 export interface ApplicationCashflow {
   /** statement — по операциям выписки; form_aggregates — оценка по годовым цифрам анкеты. */

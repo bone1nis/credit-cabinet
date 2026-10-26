@@ -194,10 +194,10 @@ test('К4: «Предложение принято» → «Подписать д
   await expect(page.getByRole('link', { name: 'Перейти к заявке' })).toBeVisible()
   await page.getByRole('link', { name: 'Подписать договор', exact: true }).click()
   const dialog = page.getByRole('dialog')
-  await expect(dialog).toContainText('Подписать договор?')
+  await expect(dialog).toContainText(/Кредитный договор № КД-/)
   await expect(dialog).toContainText(/2\D?200\D?000/)
   await expect(page).not.toHaveURL(/sign=1/)
-  await dialog.getByRole('button', { name: 'Отмена', exact: true }).click()
+  await page.keyboard.press('Escape')
   await expect(page.getByRole('dialog')).toHaveCount(0)
 })
 

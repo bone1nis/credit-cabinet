@@ -28,8 +28,16 @@ public sealed class ApplicationCashflowService(
     {
         if (request.RevenueDropPct is < 0 or > 100 || request.ExpensesGrowthPct is < 0 or > 300 || request.ClientDelayDays is < 0 or > 180)
             throw DomainException.Validation("scenario", "Сценарий: снижение поступлений 0–100%, рост расходов 0–300%, задержка 0–180 дней.");
+        if (request.Revenue is < 0 || request.Expenses is < 0 || request.Payments is < 0)
+            throw DomainException.Validation("scenario", "Выручка, расходы и платежи не могут быть отрицательными.");
         var product = catalog.Require(app.Product);
-        var form = app.Form;
+        // Поля шага «Финансы» важнее сохранённой анкеты: график следует за тем, что клиент видит на экране.
+        var form = app.Form with
+        {
+            Revenue = request.Revenue ?? app.Form.Revenue,
+            Expenses = request.Expenses ?? app.Form.Expenses,
+            Payments = request.Payments ?? app.Form.Payments,
+        };
         var (amount, term, rate, payment) = await LoanAsync(app, product, request, ct);
 
         var statement = await StatementAsync(app, request.StatementFileId, userId, ct);
@@ -59,12 +67,14 @@ public sealed class ApplicationCashflowService(
             if (statement.ClosingBalance is not { } closing)
                 throw new ApiException(422, "statement_balance_missing", "В выписке нет конечного остатка по счетам — стресс-тест по операциям не рассчитать.");
             // Только операционные потоки: переводы между своими счетами, кредиты, деньги собственника и возвраты исключаются.
-            var transactions = statement.Operations.Where(o => StatementCategory.IsOperating(o.Category)).Select(o => new Dictionary<string, object?>
+            var operating = statement.Operations.Where(o => StatementCategory.IsOperating(o.Category)).ToList();
+            var (incomeScale, expenseScale) = Scales(operating, statement.From.Value, statement.To.Value, form);
+            var transactions = operating.Select(o => new Dictionary<string, object?>
             {
                 ["id"] = o.Id.Length <= 100 ? o.Id : o.Id[..100],
                 ["date"] = o.Date.ToString("yyyy-MM-dd"),
                 ["direction"] = o.Category == StatementCategory.Revenue ? "income" : "expense",
-                ["amount"] = o.Amount,
+                ["amount"] = Math.Round(o.Amount * (o.Category == StatementCategory.Revenue ? incomeScale : expenseScale), 2),
                 ["category"] = o.Category,
                 ["counterparty"] = Counterparty(o),
             }).ToList();
@@ -132,6 +142,19 @@ public sealed class ApplicationCashflowService(
         var bytes = buffer.ToArray();
         // Выписка не в формате 1С (PDF, фото) без обработчика не читается — тогда считаем по анкете.
         return ClientBankStatementParser.LooksLike(bytes) ? ClientBankStatementParser.Read(bytes) : null;
+    }
+
+    /// <summary>
+    /// Множители сумм операций, чтобы годовые итоги выписки совпали с выручкой и расходами в анкете.
+    /// Даты и контрагенты не меняются; без значения в анкете или без операций нужного типа множитель 1.
+    /// </summary>
+    private static (decimal Income, decimal Expense) Scales(IReadOnlyList<StatementOperation> operations, DateOnly from, DateOnly to, ApplicationForm form)
+    {
+        var year = 365m / Math.Max(1, to.DayNumber - from.DayNumber + 1);
+        var income = operations.Where(o => o.Category == StatementCategory.Revenue).Sum(o => o.Amount) * year;
+        var expense = operations.Where(o => o.Category != StatementCategory.Revenue).Sum(o => o.Amount) * year;
+        static decimal Scale(long? target, decimal actual) => target is { } t && actual > 0 ? t / actual : 1m;
+        return (Scale(form.Revenue, income), Scale(form.Expenses, expense));
     }
 
     /// <summary>Источник для ML: имя контрагента (оно же видно клиенту в сигналах), иначе ИНН.</summary>

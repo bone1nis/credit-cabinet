@@ -1,11 +1,11 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { LoadingSkeleton } from '@/shared/ui'
 import { useNavigate, useParams } from 'react-router'
 import { Button } from '@alfalab/core-components-button'
 import { Plate } from '@alfalab/core-components-plate'
 import { ChevronLeftMIcon } from '@alfalab/icons-glyph/ChevronLeftMIcon'
 import { DecisionMap, NowNextBlock, StageTimeline, HistoryList, StatusBadge, isDraft, isInProgress, isSystemStage, products, useApplication } from '@/entities/application'
-import { dateTime, months, rub } from '@/shared/lib'
+import { dateTime, months, rub, useReducedMotion } from '@/shared/lib'
 import { Card, Columns, DefList, Money, Page, PageHead, SectionTitle, useLinkProps } from '@/shared/ui'
 import { AttachmentList } from '@/features/document-upload'
 import { CashflowScenarios } from '@/features/cashflow-crash-test'
@@ -32,6 +32,9 @@ export function ClientApplicationPage() {
   // Новый статус (например, «Выдано» после подписания) показывается с начала страницы, а не с прежней высоты прокрутки.
   const status = application?.status
   const previousStatus = useRef(status)
+  // Повтор поэтапного раскрытия (как в v6): новый key перемонтирует содержимое, анимация появления идёт заново.
+  const [replay, setReplay] = useState(0)
+  const reduced = useReducedMotion()
   useEffect(() => {
     if (previousStatus.current && status && previousStatus.current !== status) {
       const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
@@ -83,9 +86,12 @@ export function ClientApplicationPage() {
         title={`Заявка ${application.number}`}
         badge={<StatusBadge status={application.status} />}
         subtitle={`${product.name} · ${amount ? rub(amount) : '—'} на ${term ? months(term) : '—'}${application.submittedAt ? ` · подана ${dateTime(application.submittedAt)}` : ''}`}
+        actions={!reduced && (showAnalysis || application.status === 'approved') ? (
+          <Button view="secondary" size={40} onClick={() => setReplay((n) => n + 1)}>Показать раскрытие ещё раз</Button>
+        ) : undefined}
       />
       {/* Переход скелетон → содержимое: один короткий fade при первом показе. */}
-      <div className="u-enter client-application__page" data-status={application.status}>
+      <div key={replay} className="u-enter client-application__page" data-status={application.status}>
       <Columns
         main={
           <>

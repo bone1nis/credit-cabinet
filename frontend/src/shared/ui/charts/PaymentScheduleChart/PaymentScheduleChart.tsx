@@ -13,8 +13,11 @@ export interface ScheduleRow {
 }
 
 const W = 600
-const H = 160
+const H = 180
 const PLOT_PAD = 56 // px, совпадает с padding-left у .payment-schedule__plot
+
+/** Подписи оси месяцев, как в v6: 1, 12, 24, … и последний месяц. */
+const ticks = (n: number) => [1, ...Array.from({ length: Math.floor((n - 1) / 12) }, (_, i) => (i + 1) * 12).filter((k) => n - k >= 4), n]
 
 /** График платежей: столбцы по месяцам (основной долг + проценты стеком) или таблица. Подсказка — при наведении. */
 export function PaymentScheduleChart({ rows }: { rows: ScheduleRow[] }) {
@@ -36,7 +39,7 @@ export function PaymentScheduleChart({ rows }: { rows: ScheduleRow[] }) {
 
   return (
     <div className="payment-schedule" ref={ref}>
-      <Tabs view="secondary" size="s" selectedId={view} onChange={(_, { selectedId }) => setView(selectedId === 'table' ? 'table' : 'chart')}
+      <Tabs className="payment-schedule__view" view="secondary" size="s" selectedId={view} onChange={(_, { selectedId }) => setView(selectedId === 'table' ? 'table' : 'chart')}
         aria-label="Вид графика платежей">
         <Tab id="chart" title="График" />
         <Tab id="table" title="Таблица" />
@@ -74,7 +77,12 @@ export function PaymentScheduleChart({ rows }: { rows: ScheduleRow[] }) {
               })}
             </svg>
           </div>
-          <div className="payment-schedule__x" aria-hidden><span>1</span><span>{rows.length} мес.</span></div>
+          <div className="payment-schedule__x" aria-hidden>
+            {ticks(rows.length).map((k) => (
+              <span key={k} className={k === 1 ? 'payment-schedule__tick_first' : k === rows.length ? 'payment-schedule__tick_last' : undefined}
+                style={k === rows.length ? { right: 0 } : { left: `${((k - 0.5) / rows.length) * 100}%` }}>{k === rows.length ? `${k} мес.` : k}</span>
+            ))}
+          </div>
           <figcaption className="payment-schedule__legend">
             <span><i className="payment-schedule__swatch payment-schedule__swatch_principal" />Основной долг</span>
             <span><i className="payment-schedule__swatch payment-schedule__swatch_interest" />Проценты</span>

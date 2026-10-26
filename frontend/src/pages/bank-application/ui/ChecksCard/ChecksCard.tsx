@@ -147,7 +147,7 @@ export function ChecksCard({ application }: { application: Application }) {
               <Typography.Text view="primary-medium" weight="medium" tag="div">{c.title}</Typography.Text>
               <Typography.Text view="primary-small" color="secondary">{c.detail}</Typography.Text>
             </div>
-            <Typography.Text view="primary-small" weight="medium" className="bank-application__checksResult">{c.result}</Typography.Text>
+            <Typography.Text view="primary-small" weight="medium" className={`bank-application__checksResult bank-application__checksResult_${c.tone}`}>{c.result}</Typography.Text>
           </li>
         ))}
       </ul>

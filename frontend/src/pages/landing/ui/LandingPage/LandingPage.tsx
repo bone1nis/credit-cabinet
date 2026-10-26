@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { Button } from '@alfalab/core-components-button'
-import { demoActions, demoCompanies, type DemoRole } from '@/entities/demo'
-import { launchScenario, scenarios } from '@/features/demo-scenarios'
+import { demoActions, demoCompanies, processStages, type DemoRole } from '@/entities/demo'
+import { requiredSteps, scenarioRoute, scenarios } from '@/features/demo-scenarios'
 import { DotField, useLinkProps } from '@/shared/ui'
 import { SiteHeader } from '@/widgets/site-header'
 import { CreditPath } from '../CreditPath'
@@ -12,10 +12,10 @@ import { Story } from '../Story'
 import './LandingPage.scss'
 
 const advantages = [
-  { n: '01', title: 'Понятная причина', text: 'Что именно не проходит и что поможет — простыми словами, без технических кодов.' },
-  { n: '02', title: 'Проверенные варианты', text: 'До двух вариантов суммы и срока, прошедших все правила продукта. Не «попробуйте иначе» наугад.' },
-  { n: '03', title: 'Один путь в заявке', text: 'Ответ клиента и решение сотрудника — в одном месте, без звонков и повторных анкет.' },
-  { n: '04', title: 'Объяснимое решение', text: 'Решают правила банка, а не «чёрный ящик»: сотрудник видит причины и действия клиента.' },
+  { n: '01', title: 'Понятная причина вместо «отказано»', text: 'Карта решений называет, что именно не проходит — сумма, нагрузка, возраст бизнеса — и что можно сделать, а что не поможет.' },
+  { n: '02', title: 'Только проверенные варианты', text: 'До двух вариантов суммы и срока, прошедших все правила продукта. Не «увеличьте срок» наугад, а условия, которые банк уже проверил.' },
+  { n: '03', title: 'Один путь в одной заявке', text: 'Ответ клиента и решение сотрудника остаются в той же заявке: не нужны звонки, повторные анкеты и поиск, что было согласовано.' },
+  { n: '04', title: 'Решение объяснимо и воспроизводимо', text: 'Кредитное решение принимают детерминированные правила, ИИ для основного пути не нужен. Сотрудник видит те же причины, что и клиент.' },
 ]
 
 const compare = [
@@ -49,8 +49,10 @@ export function LandingPage() {
   const [product, setProduct] = useState(1)
   const enter = (role: DemoRole) => {
     demoActions.select({ role })
-    void navigate('/demo')
+    void navigate('/demo', { state: { role } })
   }
+  /** Экран «Демо» с выбранным сценарием: его маршрут и кнопка запуска. */
+  const openScenario = (id: string | undefined) => void navigate('/demo', { state: { scenario: id } })
   const scrollTo = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'start' })
 
   return (
@@ -83,7 +85,7 @@ export function LandingPage() {
               <h2 id="how">Как проходит заявка</h2>
               <p>Семь этапов реального процесса. Нажмите на этап — увидите, кто действует и что видно на экране.</p>
             </div>
-            <CreditPath onCheck={(letter) => scrollTo(`landing-scenario-${letter}`)} />
+            <CreditPath onCheck={(letter) => openScenario(scenarios.find((s) => s.letter === letter)?.id)} />
           </Reveal>
         </section>
 
@@ -173,19 +175,21 @@ export function LandingPage() {
           <ul className="landing__scenarios">
             {scenarios.map((s) => {
               const company = demoCompanies.find((c) => c.inn === s.companyInn)
-              const count = s.steps.filter((x) => !x.optional).length
+              const route = scenarioRoute(s)
+              const end = route[route.length - 1]
               return (
-                <li key={s.id} id={`landing-scenario-${s.letter}`} className="landing__scenario">
-                  <span className="landing__letter" aria-hidden>{s.letter}</span>
-                  <span className="landing__scenarioText">
-                    <h3>{s.title}</h3>
-                    <span>{s.result}</span>
-                    <small>{company?.name} · шагов: {count}</small>
-                  </span>
-                  <span className="landing__mini" aria-hidden>{Array.from({ length: 7 }, (_, i) => <i key={i} className={i < count ? 'is-on' : undefined} />)}</span>
-                  <Button view="secondary" size={40} aria-label={`Запустить сценарий ${s.letter}`} onClick={() => void navigate(launchScenario(s, s.companyInn, s.steps[0].role))}>
-                    Запустить →
-                  </Button>
+                <li key={s.id}>
+                  <button type="button" className="landing__scenario" onClick={() => openScenario(s.id)}>
+                    <span className="landing__letter" aria-hidden>{s.letter}</span>
+                    <span className="landing__scenarioText">
+                      <b><span className="sr-only">Сценарий {s.letter}: </span>{s.title}</b>
+                      <small>Компания: {company?.name} · шагов: {requiredSteps(s)}</small>
+                    </span>
+                    <span className="landing__mini" aria-hidden>
+                      {processStages.map((st, i) => <i key={st.name} className={i === end ? 'is-end' : route.includes(i) ? 'is-on' : undefined} />)}
+                    </span>
+                    <span className="sr-only">Маршрут: {route.map((i) => processStages[i].name).join(', ')}. Открыть на экране «Демо-сценарии».</span>
+                  </button>
                 </li>
               )
             })}

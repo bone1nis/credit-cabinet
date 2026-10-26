@@ -1,9 +1,20 @@
 @use 'tokens' as *;
 
-.client-response { margin-bottom: $space-md; display: flex; flex-direction: column; gap: $space-xs; box-shadow: inset 4px 0 0 var(--cabinet-brand); }
+// v6 (макет 843): карточка с цветной полосой 3px слева — зелёная, если клиент выбрал проверенный вариант, янтарная — если отказался.
+.client-response.client-response {
+  margin-bottom: $space-md; display: flex; flex-direction: column; gap: $space-xs;
+  border-left: 3px solid var(--cabinet-graphic-positive);
+  &.client-response_refuse { border-left-color: var(--cabinet-graphic-attention); }
+}
+.client-response__eyebrow { font-size: 12px; line-height: 16px; color: var(--cabinet-text-secondary); }
 .client-response__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: $space-xs $space-md; }
-.client-response__tag { font-family: var(--cabinet-font-mono); font-size: 11px; line-height: 16px; letter-spacing: 0.06em; text-transform: uppercase; font-weight: 500; color: var(--cabinet-status-text-orange); }
-.client-response__big { @include text($text-md); font-weight: 700; }
-.client-response__comment { @include text($text-md); }
+.client-response__head [class*='typography'] { font-family: var(--cabinet-font-display); font-size: 17px; line-height: 24px; font-weight: 700; }
+.client-response__tag {
+  font-family: var(--cabinet-font-mono); font-size: 11px; line-height: 16px; letter-spacing: 0.06em; text-transform: uppercase;
+  font-weight: 500; color: var(--cabinet-status-text-orange);
+}
+.client-response__big { font-family: var(--cabinet-font-display); font-size: 20px; line-height: 26px; font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.client-response__comment { font-size: 14px; line-height: 20px; color: var(--cabinet-ink-soft); }
+.client-response__facts > div:not([class]) { font-size: 14px; line-height: 20px; color: var(--cabinet-ink-soft); font-variant-numeric: tabular-nums; }
 .client-response__row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: $space-sm $space-xl; }
 .client-response__facts { display: flex; flex-direction: column; gap: $space-2xs; flex: 1 1 320px; min-width: 0; }

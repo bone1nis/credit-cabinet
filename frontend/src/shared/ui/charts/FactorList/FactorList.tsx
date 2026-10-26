@@ -8,8 +8,8 @@ export interface Factor {
 }
 
 /**
- * Факторы оценки в две колонки «Помогает / Мешает». Весов у факторов нет — полосы одинаковой длины
- * показывают только направление, не силу. limit — сколько факторов в колонке (клиенту 3).
+ * Факторы оценки в две колонки «Помогает / Мешает» (v6: зелёный круг с галочкой / красный с крестом, без полос —
+ * весов у факторов нет, силу не изображаем). limit — сколько факторов в колонке (клиенту 3).
  */
 export function FactorList({ factors, limit }: { factors: Factor[]; limit?: number }) {
   const column = (impact: Factor['impact'], title: string) => {
@@ -24,7 +24,6 @@ export function FactorList({ factors, limit }: { factors: Factor[]; limit?: numb
             <li key={f.text} className="factor-list__item">
               <Icon aria-hidden className="factor-list__icon" />
               <span className="factor-list__text">{f.text}</span>
-              <span className="factor-list__bar" aria-hidden />
             </li>
           ))}
         </ul>

@@ -4,7 +4,6 @@ import { Button } from '@alfalab/core-components-button'
 import { Input } from '@alfalab/core-components-input'
 import { Status } from '@alfalab/core-components-status'
 import { Radio } from '@alfalab/core-components-radio'
-import { Typography } from '@alfalab/core-components-typography'
 import { ChevronLeftMIcon } from '@alfalab/icons-glyph/ChevronLeftMIcon'
 import {
   applicationCommands,
@@ -123,80 +122,111 @@ export function ClientProductPage() {
         </Card>
       )}
 
-      <div className="client-product__grid" role="radiogroup" aria-label="Продукт">
-        {productOrder.map((id) => {
-          const p = products[id]
-          const isSelected = selected === id
-          return (
-            <div
-              key={id}
-              className={isSelected ? `client-product__card client-product__selected` : 'client-product__card'}
-              data-testid="product-card"
-              onClick={() => {
-                setPicked(id)
-                setShowError(false)
-              }}
-            >
-              <div className={`row-between client-product__top`}>
-                <Radio
-                  name="product"
-                  size={24}
-                  checked={isSelected}
-                  onChange={() => {
-                    setPicked(id)
-                    setShowError(false)
-                  }}
-                  label={
-                    <Typography.Text view="primary-large" weight="bold">
-                      {p.name}
-                    </Typography.Text>
-                  }
-                />
-                {demoProduct === id && (
-                  <Status view="muted-alt" color="blue" uppercase={false} className="client-product__scenarioTag">
-                    Для сценария
-                  </Status>
-                )}
-                {hinted === id && (
-                  <Status view="muted-alt" color="green" uppercase={false} className="cabinet-status-green">
-                    Подходит под описание
-                  </Status>
-                )}
+      <div className="client-product__layout">
+        <div className="client-product__grid" role="radiogroup" aria-label="Продукт">
+          {productOrder.map((id) => {
+            const p = products[id]
+            const isSelected = selected === id
+            return (
+              <div
+                key={id}
+                className={isSelected ? `client-product__card client-product__selected` : 'client-product__card'}
+                data-testid="product-card"
+                onClick={() => {
+                  setPicked(id)
+                  setShowError(false)
+                }}
+              >
+                <div className="client-product__body">
+                  <div className="client-product__top">
+                    <Radio
+                      name="product"
+                      size={24}
+                      checked={isSelected}
+                      onChange={() => {
+                        setPicked(id)
+                        setShowError(false)
+                      }}
+                      label={<span className="client-product__name">{p.name}</span>}
+                    />
+                    {demoProduct === id && (
+                      <Status view="muted-alt" color="blue" uppercase={false} className="client-product__scenarioTag">
+                        Для сценария
+                      </Status>
+                    )}
+                    {hinted === id && (
+                      <Status view="muted-alt" color="green" uppercase={false} className="cabinet-status-green">
+                        Подходит под описание
+                      </Status>
+                    )}
+                  </div>
+                  <span className="client-product__for">{p.forText}</span>
+                  <span className="sr-only">Сумма {p.amountText}. Срок {p.termText}. Ставка для расчёта {ratePercent(p.rate)} годовых. Документы: {p.docsText}.</span>
+                  <ul className="client-product__chips" aria-hidden>
+                    <li className="client-product__chip">Сумма {rubShort(p.min)} – {rubShort(p.max)}</li>
+                    <li className="client-product__chip">Срок {p.termText}</li>
+                    {p.requiredDocuments.map((key) => <li key={key} className="client-product__chip client-product__chip_doc">{documentCatalog[key].short}</li>)}
+                  </ul>
+                </div>
+                <div className="client-product__rate" aria-hidden>
+                  <b>{ratePercent(p.rate)}</b>
+                  <span>ставка для расчёта</span>
+                </div>
               </div>
-              <Typography.Text view="primary-medium" color="secondary" className="client-product__for">
-                {p.forText}
-              </Typography.Text>
-              {/* Главное — максимальная сумма крупно; срок, ставка и документы — чипами, а не строками таблицы. */}
-              <div className="client-product__headline">
-                <span className="client-product__upTo">до</span>
-                <b>{rubShort(p.max)}</b>
-                <span className="sr-only">Сумма {p.amountText}. Срок {p.termText}. Ставка для расчёта {ratePercent(p.rate)} годовых. Документы: {p.docsText}.</span>
-              </div>
-              <Typography.Text view="primary-small" color="secondary" aria-hidden>от {rubShort(p.min)}</Typography.Text>
-              <ul className="client-product__chips" aria-hidden>
-                <li className="client-product__chip client-product__chip_term">{p.termText}</li>
-                <li className="client-product__chip client-product__chip_rate">{ratePercent(p.rate)} годовых</li>
-              </ul>
-              <div className="client-product__docs" aria-hidden>
-                <span>Нужно:</span>
-                <ul className="client-product__chips">
-                  {p.requiredDocuments.map((key) => <li key={key} className="client-product__chip">{documentCatalog[key].short}</li>)}
-                </ul>
-              </div>
-            </div>
-          )
-        })}
+            )
+          })}
+        </div>
+        <ProductRanges selected={selected} onPick={(id) => { setPicked(id); setShowError(false) }} />
       </div>
 
       <Hint>Ставки для расчёта; итоговые условия — после проверки.</Hint>
       {showError && <FieldError>Выберите продукт, чтобы продолжить</FieldError>}
       <FieldError>{change.error ?? undefined}</FieldError>
       {/* На телефоне после выбора «Продолжить» закреплена внизу экрана. */}
-      <div className={selected ? 'row-wrap client-product__actions client-product__actions_sticky' : 'row-wrap client-product__actions'}>
-        <Button view="accent" size={56} loading={change.pending} onClick={next}>
+      <div className={selected ? 'client-product__actions client-product__actions_sticky' : 'client-product__actions'}>
+        <Button view="secondary" size={48} {...link(draftId ? `/client/applications/${draftId}/edit` : '/client')}>
+          Отмена
+        </Button>
+        <Button view="accent" size={48} loading={change.pending} onClick={next}>
           Продолжить
         </Button>
       </div>
     </Page>
+  )
+}
+
+/** Диапазоны продуктов: сумма × срок по справочнику банка. Дублирует выбор мышью, поэтому скрыт от скринридера. */
+function ProductRanges({ selected, onPick }: { selected: ProductId | null; onPick: (id: ProductId) => void }) {
+  const maxAmount = Math.max(...productOrder.map((id) => products[id].max))
+  const maxTerm = Math.max(...productOrder.map((id) => products[id].termMax))
+  return (
+    <aside className="client-product__ranges" aria-label="Диапазоны продуктов">
+      <div className="client-product__rangesHead">Диапазоны продуктов</div>
+      <div className="client-product__plot" aria-hidden>
+        {productOrder.map((id) => {
+          const p = products[id]
+          return (
+            <div
+              key={id}
+              className={selected === id ? 'client-product__area client-product__area_on' : 'client-product__area'}
+              title={p.name}
+              style={{
+                left: `${(p.termMin / maxTerm) * 100}%`,
+                width: `${((p.termMax - p.termMin) / maxTerm) * 100}%`,
+                bottom: `${(p.min / maxAmount) * 100}%`,
+                height: `${Math.max(2, ((p.max - p.min) / maxAmount) * 100)}%`,
+              }}
+              onClick={() => onPick(id)}
+            />
+          )
+        })}
+        <span className="client-product__axis client-product__axis_top">{rubShort(maxAmount)}</span>
+        <span className="client-product__axis client-product__axis_zero">0</span>
+        <span className="client-product__axis client-product__axis_right">{maxTerm} мес.</span>
+      </div>
+      <p className="client-product__rangesNote">
+        По горизонтали — срок, по вертикали — сумма. Нажмите на область, чтобы выбрать продукт.
+      </p>
+    </aside>
   )
 }

@@ -47,6 +47,7 @@ const decision = (todo: string): ScenarioStep => ({
 export const scenarios: Scenario[] = [
   {
     id: 'approved',
+    outcome: 'кредит выдан',
     result: 'Одобрение по правилам, кредит выдан',
     letter: 'A',
     title: 'Успешное получение кредита',
@@ -89,6 +90,7 @@ export const scenarios: Scenario[] = [
   },
   {
     id: 'declined',
+    outcome: 'отказ с причиной',
     result: 'Отказ по стоп-фактору с понятной причиной',
     letter: 'B',
     title: 'Отказ с объяснением причин',
@@ -123,6 +125,7 @@ export const scenarios: Scenario[] = [
   },
   {
     id: 'alternatives',
+    outcome: 'кредит выдан',
     result: 'Ручная проверка, проверенные варианты, предложение сотрудника, выдача',
     letter: 'C',
     title: 'Альтернативные условия',
@@ -180,6 +183,7 @@ export const scenarios: Scenario[] = [
   },
   {
     id: 'client-declines',
+    outcome: 'причина у сотрудника',
     result: 'Ответ «ни один не подходит» с причиной виден сотруднику',
     letter: 'D',
     title: 'Отказ клиента от предложения',
@@ -213,6 +217,7 @@ export const scenarios: Scenario[] = [
   },
   {
     id: 'staff',
+    outcome: 'следующий статус',
     result: 'Решение сотрудника и переход заявки в следующий статус',
     letter: 'E',
     title: 'Работа сотрудника банка',
@@ -261,6 +266,7 @@ export const scenarios: Scenario[] = [
   },
   {
     id: 'counter-offer',
+    outcome: 'кредит выдан',
     result: 'Банк предлагает другие условия сразу, кредит выдан после принятия',
     letter: 'F',
     title: 'Другие условия по правилам',

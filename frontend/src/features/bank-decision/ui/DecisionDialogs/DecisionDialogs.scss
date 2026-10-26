@@ -1,0 +1,38 @@
+@use 'tokens' as *;
+
+// Содержимое диалогов решения в стиле v6 (рамку и шапку окна задаёт общий Modal).
+.decision-dialog__intro { font-size: 14px; line-height: 20px; }
+
+// Источники условий (выбор клиента / рекомендация системы / черновик): строки с цветной полосой слева, как «Ответ клиента» в макете.
+.decision-dialog__sources { display: flex; flex-direction: column; border: 1px solid var(--cabinet-rule); background: var(--cabinet-surface-alt); }
+.decision-dialog__source {
+  padding: 10px 14px; font-size: 14px; line-height: 20px; border-left: 3px solid var(--cabinet-rule-strong);
+  + .decision-dialog__source { border-top: 1px solid var(--cabinet-rule-soft); }
+  b { font-weight: 600; }
+  i { font-style: normal; color: var(--cabinet-status-text-green); font-weight: 500; }
+  [class*='button__component'] { min-height: 0; height: auto; padding: 0; vertical-align: baseline; }
+  &_client { border-left-color: var(--cabinet-graphic-positive); }
+  &_draft { border-left-color: var(--cabinet-ink); }
+}
+
+// Строка показателей: mono-подпись, значение Manrope, пояснение.
+.decision-dialog__facts {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); margin: 0;
+  border: 1px solid var(--cabinet-rule); background: var(--cabinet-surface-alt);
+}
+.decision-dialog__fact {
+  min-width: 0; padding: 12px 14px; border-right: 1px solid var(--cabinet-rule-soft);
+  &:last-child { border-right: 0; }
+  dt { font-family: var(--cabinet-font-mono); font-size: 11px; line-height: 16px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--cabinet-text-secondary); }
+  dd { margin: 4px 0 0; display: flex; flex-direction: column; gap: 2px; }
+}
+.decision-dialog__factValue { font-family: var(--cabinet-font-display); font-size: 18px; line-height: 24px; font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.decision-dialog__factSub { font-size: 12px; line-height: 16px; color: var(--cabinet-text-secondary); }
+.decision-dialog__calc { display: flex; flex-direction: column; gap: $space-sm; }
+
+// Чекбоксы причин/документов: строки с разделителями, как списки в макете.
+.decision-dialog__choices {
+  legend { margin-bottom: 6px; font-size: 14px; line-height: 20px; font-weight: 600; }
+  > [class*='checkbox__component'] { padding: 8px 0; border-top: 1px solid var(--cabinet-rule-soft); }
+}
+.decision-dialog__warn { padding: 10px 14px; border-left: 3px solid var(--cabinet-graphic-attention); background: var(--cabinet-surface-alt); }

@@ -14,7 +14,7 @@ export function CreditPath({ onCheck }: { onCheck: (scenarioLetter: string) => v
             <li aria-hidden />
             {processStages.map((s, i) => (
               <li key={s.name}>
-                <button type="button" className={`credit-path__stage${i === active ? ' credit-path__stage_on' : ''}`} aria-pressed={i === active} onClick={() => setActive(i)}>
+                <button type="button" className={`credit-path__stage${i === active ? ' credit-path__stage_on' : ''}${i > active ? ' credit-path__stage_next' : ''}`} aria-pressed={i === active} onClick={() => setActive(i)}>
                   <span className="credit-path__n" aria-hidden>0{i + 1}</span>
                   <span className="credit-path__name">{s.name}</span>
                 </button>
@@ -26,7 +26,7 @@ export function CreditPath({ onCheck }: { onCheck: (scenarioLetter: string) => v
               <span className="credit-path__laneName">{lane}</span>
               {processStages.map((s, i) => (
                 <div key={s.name} className="credit-path__cell">
-                  <i className={i < active ? 'is-past' : i === active ? 'is-now' : undefined} style={{ width: s.lane === l ? '78%' : '0' }} />
+                  <i className={i < active ? 'is-past' : i === active ? 'is-now' : undefined} style={{ width: s.lane !== l ? '0' : i === active ? '100%' : '28px' }} />
                 </div>
               ))}
             </div>

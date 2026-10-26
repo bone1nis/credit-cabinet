@@ -1,41 +1,45 @@
 @use 'tokens' as *;
 
 .app-shell__shell { min-height: 100vh; background: var(--color-light-base-bg-secondary); }
-// Плавающая шапка-карточка в стиле экрана «Демо»: бренд, меню, переключатель роли и «кто вошёл» в одной строке.
+// Метка тестовых данных: тонкая чернильная полоса mono над шапкой.
 .app-shell__note { margin: 0; padding: 6px $space-md; text-align: center; background: var(--cabinet-ink); color: #fff; font-family: var(--cabinet-font-mono); letter-spacing: 0.02em; font-size: 12px; line-height: 16px; }
-.app-shell__top { position: sticky; top: 0; z-index: 50; background: rgba(255, 255, 255, 0.94); border-bottom: 1px solid var(--cabinet-rule); }
-@supports (backdrop-filter: blur(1px)) { .app-shell__top { backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); } }
+
+// Шапка v6: фон страницы, чернильная линия снизу, 60px. Бренд, меню, переключатель роли, «Как проверить» и «кто вошёл» в одной строке.
+.app-shell__top { position: sticky; top: 0; z-index: 50; background: var(--cabinet-page-bg); border-bottom: 1px solid var(--cabinet-ink); }
 .app-shell__topIn {
-  max-width: $content-max; margin: 0 auto; min-height: $header-height; display: flex; align-items: center; gap: $space-xs $space-lg; padding: 0 $space-2xl;
-  @include below($bp-mobile) { flex-wrap: wrap; padding: $space-xs $space-md; gap: $space-xs $space-sm; }
-  .main-nav { min-width: 0; align-self: stretch; @include below($bp-mobile) { order: 4; flex: 1 1 100%; } }
+  max-width: $content-max; margin: 0 auto; height: $header-height; display: flex; align-items: center; gap: $space-xs $space-lg; padding: 0 $space-2xl;
+  @media (max-width: 980px) { gap: $space-xs $space-sm; padding: 0 $space-md; }
+  @include below($bp-mobile) { height: auto; flex-wrap: wrap; padding: $space-xs $space-md 0; gap: $space-xs; }
+  .main-nav { min-width: 0; align-self: stretch; @include below($bp-mobile) { order: 4; flex: 1 1 auto; } }
 }
 .app-shell__brand {
-  display: inline-flex; align-items: center; gap: $space-sm; color: inherit; text-decoration: none; cursor: pointer; white-space: nowrap;
+  display: inline-flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; cursor: pointer; white-space: nowrap;
+  // Подпись Core Typography → 17px/700 как в v6
+  > :last-child { font-family: var(--cabinet-font-text); font-size: 17px; line-height: 24px; font-weight: 700; letter-spacing: -0.01em; }
+  &:hover { color: inherit; }
   &:hover .app-shell__logo { transform: rotate(-8deg) scale(1.06); }
-  &:focus-visible { outline: 2px solid var(--color-light-accent-secondary); outline-offset: 2px; }
-  @include below($bp-mobile) { order: 1; }
+  &:focus-visible { outline: 2px solid var(--cabinet-brand); outline-offset: 2px; }
+  @include below($bp-mobile) { order: 1; min-height: 40px; }
 }
 .app-shell__logo {
-  display: grid; place-items: center; width: 32px; height: 32px; background: var(--cabinet-accent-bg); color: #fff; font-family: var(--cabinet-font-display); font-weight: 800;
+  display: grid; place-items: center; width: 26px; height: 26px; background: var(--cabinet-accent-bg); color: #fff; font-family: var(--cabinet-font-display); font-weight: 800; font-size: 14px;
   @include transition(transform);
 }
 .app-shell__spacer { flex: 1 1 auto; @include below($bp-mobile) { display: none; } }
 .app-shell__demobar { @include below($bp-mobile) { order: 3; flex: 1 1 100%; } }
-.app-shell__how { @include below($bp-mobile) { order: 2; margin-left: auto; min-width: 0 !important; padding-left: 14px !important; padding-right: 14px !important; } }
-.app-shell__how { flex: none; min-width: 0 !important; padding-left: 16px !important; padding-right: 16px !important; width: auto !important; }
+.app-shell__how { flex: none; min-width: 0 !important; padding-left: 14px !important; padding-right: 14px !important; width: auto !important; @include below($bp-mobile) { order: 2; margin-left: auto; } }
 .app-shell__short { display: inline; }
 .app-shell__long { display: none; }
-// Подпись «Как проверить» — только когда в шапке достаточно места.
-@media (min-width: 1500px) { .app-shell__long { display: inline; } .app-shell__short { display: none; } }
+// Подпись «Как проверить» — когда в шапке достаточно места.
+@media (min-width: 1280px) { .app-shell__long { display: inline; } .app-shell__short { display: none; } }
 .app-shell__who {
-  display: flex; flex-direction: column; align-items: flex-end; text-align: right; padding: 0 $space-xs; min-width: 0;
+  display: flex; flex-direction: column; align-items: flex-end; text-align: right; padding: 0; min-width: 0;
   > * { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
   flex: 0 1 190px;
   @include below($bp-tablet) { > :last-child { display: none; } }
-  // Телефон: «кто вошёл» одной строкой, длинное — с многоточием.
+  // Телефон: «кто вошёл» одной строкой справа от меню, длинное — с многоточием.
   @include below($bp-mobile) {
-    order: 5; flex-direction: row; gap: $space-xs; align-items: baseline; text-align: left; flex: 1 1 100%; padding: 0 $space-xs;
+    order: 5; flex: 1 1 100%; flex-direction: row; gap: $space-xs; align-items: baseline; text-align: left; padding: 6px 0 $space-xs; border-top: 1px solid var(--cabinet-rule);
     > :last-child { display: block; min-width: 0; }
     > :first-child { flex: none; max-width: 60%; }
   }

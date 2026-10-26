@@ -1,8 +1,6 @@
 import { LoadingSkeleton } from '@/shared/ui'
 import { Button } from '@alfalab/core-components-button'
 import { Plate } from '@alfalab/core-components-plate'
-import { Typography } from '@alfalab/core-components-typography'
-import { ExclamationCircleMIcon } from '@alfalab/icons-glyph/ExclamationCircleMIcon'
 import { DocumentMIcon } from '@alfalab/icons-glyph/DocumentMIcon'
 import {
   StatusBadge,
@@ -11,13 +9,14 @@ import {
   isInProgress,
   needsClientAction,
   products,
+  productOrder,
   formSteps,
   stepProgress,
   useApplications,
   type Application,
 } from '@/entities/application'
 import { useDemoCompany } from '@/entities/demo'
-import { dateShort, dateTime, months, rub, time } from '@/shared/lib'
+import { dateShort, dateTime, months, ratePercent, rub, rubShort, time } from '@/shared/lib'
 import { Card, Page, PageHead, SectionTitle, Hint, useLinkProps } from '@/shared/ui'
 import './ClientApplicationsPage.scss'
 
@@ -88,7 +87,7 @@ export function ClientApplicationsPage() {
   const attention = items.find(needsClientAction)
 
   const newButton = (
-    <Button view="accent" size={56} {...link('/client/new')}>
+    <Button view={items.length > 0 ? 'secondary' : 'accent'} size={items.length > 0 ? 48 : 56} {...link('/client/new')}>
       Подать заявку
     </Button>
   )
@@ -111,27 +110,7 @@ export function ClientApplicationsPage() {
         <LoadingSkeleton variant="list" label="Загружаем заявки" heading={false} />
       )}
 
-      {attention && (
-        <div className="client-applications__attn">
-          <Plate
-            view="attention"
-            rounded
-            leftAddons={<ExclamationCircleMIcon aria-hidden />}
-            title={`${attention.status === 'need_docs' ? 'Банк запросил документы' : attention.status === 'signing' ? 'Подпишите договор' : attention.status === 'approved' ? 'Банк одобрил заявку' : 'Банк предложил другие условия'} по заявке ${attention.number}`}
-            buttons={[
-              <Button key="open" view="primary" size={40} {...link(`/client/applications/${attention.id}`)}>
-                {actionLabel[attention.status]}
-              </Button>,
-            ]}
-          >
-            {attention.status === 'signing'
-              ? 'Условия приняты. Осталось подписать договор.'
-              : attention.status === 'need_docs'
-              ? 'Загрузите документы, чтобы специалист закончил рассмотрение'
-              : `Посмотрите условия — ответить нужно до ${dateShort(attention.offer?.validUntil ?? attention.updatedAt)}`}
-          </Plate>
-        </div>
-      )}
+      {attention && <ActiveCard application={attention} />}
 
       {status === 'ready' && items.length === 0 && (
         <Card>
@@ -150,9 +129,112 @@ export function ClientApplicationsPage() {
         </Card>
       )}
 
-      {current.length > 0 && <AppSection title="Текущие" items={current} />}
-      {done.length > 0 && <AppSection title="Завершённые" items={done} />}
+      {items.length > 0 && (
+        <div className="client-applications__layout">
+          <div className="client-applications__lists">
+            {current.length > 0 && <AppSection title="Текущие" items={current} />}
+            {done.length > 0 && <AppSection title="Завершённые" items={done} />}
+          </div>
+          <ProductsAside />
+        </div>
+      )}
     </Page>
+  )
+}
+
+/** Этапы заявки для полоски в карточке активной заявки (как в v6: пройдено — тёмная, сейчас — красная). */
+const stageNames = ['Заявка', 'Проверка', 'Данные компании', 'Оценка риска', 'Решение', 'Подписание', 'Выдача']
+const stageOf: Partial<Record<Application['status'], number>> = {
+  submitted: 1, completeness: 1, enrichment: 2, scoring: 3, decision: 4,
+  manual_review: 4, need_docs: 4, counter_offer: 4, approved: 4, signing: 5, issued: 7,
+}
+
+const attentionTitle = (a: Application) =>
+  a.status === 'need_docs' ? 'Банк запросил документы'
+    : a.status === 'signing' ? 'Подпишите договор'
+      : a.status === 'approved' ? 'Банк одобрил заявку'
+        : 'Банк предложил другие условия'
+
+const attentionText = (a: Application) =>
+  a.status === 'signing'
+    ? 'Условия приняты. Осталось подписать договор.'
+    : a.status === 'need_docs'
+      ? 'Загрузите документы, чтобы специалист закончил рассмотрение'
+      : `Посмотрите условия — ответить нужно до ${dateShort(a.offer?.validUntil ?? a.updatedAt)}`
+
+/** Активная заявка, где нужен ответ клиента: параметры, ход по этапам и одно главное действие. */
+function ActiveCard({ application: a }: { application: Application }) {
+  const link = useLinkProps()
+  const offer = a.status === 'signing' ? a.offer : undefined
+  const amount = offer?.amount ?? a.form.amount
+  const term = offer?.term ?? a.form.term
+  const current = stageOf[a.status] ?? 0
+  return (
+    <section className="client-applications__active" aria-labelledby="active-title">
+      <div className="client-applications__activeHead">
+        <div className="client-applications__activeName">
+          <div className="client-applications__activeTitle">
+            <h2 id="active-title" className="client-applications__activeH">{products[a.product].name}</h2>
+            <StatusBadge status={a.status} />
+          </div>
+          <span className="client-applications__muted">Активная заявка · {a.number}</span>
+        </div>
+        <dl className="client-applications__kv">
+          <div><dt>Сумма</dt><dd>{amount ? rub(amount) : '—'}</dd></div>
+          <div><dt>Срок</dt><dd>{term ? months(term) : '—'}</dd></div>
+          {a.offer?.rate != null && <div><dt>Ставка</dt><dd>{ratePercent(a.offer.rate)}</dd></div>}
+        </dl>
+      </div>
+      <ol className="client-applications__stages" aria-label="Ход заявки">
+        {stageNames.map((name, i) => {
+          const state = i < current ? 'done' : i === current ? 'current' : 'todo'
+          return (
+            <li key={name} data-stage={state}>
+              <span aria-hidden className="client-applications__stageBar" />
+              <span>{name}</span>
+              <span className="sr-only">{state === 'done' ? ', пройдено' : state === 'current' ? ', сейчас' : ', впереди'}</span>
+            </li>
+          )
+        })}
+      </ol>
+      <div className="client-applications__next">
+        <span className="client-applications__nextIcon" aria-hidden>!</span>
+        <div className="client-applications__nextText">
+          <b>{attentionTitle(a)} по заявке {a.number}</b>
+          <span>{attentionText(a)}</span>
+        </div>
+        <Button view="accent" size={48} {...link(`/client/applications/${a.id}`)}>
+          {actionLabel[a.status]}
+        </Button>
+      </div>
+    </section>
+  )
+}
+
+/** Справочник продуктов (данные backend) — справа от списка, как в v6. */
+function ProductsAside() {
+  const link = useLinkProps()
+  return (
+    <aside className="client-applications__aside" aria-labelledby="products-title">
+      <div className="client-applications__cardHead">
+        <h2 id="products-title" className="client-applications__cardTitle">Продукты</h2>
+      </div>
+      <ul className="client-applications__products">
+        {productOrder.map((id) => {
+          const p = products[id]
+          return (
+            <li key={id}>
+              <span className="client-applications__productName">{p.name}</span>
+              <span className="client-applications__productRate">{ratePercent(p.rate)}</span>
+              <span className="client-applications__muted client-applications__productMeta">{rubShort(p.min)} – {rubShort(p.max)} · {p.termText}</span>
+            </li>
+          )
+        })}
+      </ul>
+      <div className="client-applications__asideFoot">
+        <a className="client-applications__more" {...link('/client/new')}>Выбрать продукт →</a>
+      </div>
+    </aside>
   )
 }
 
@@ -161,9 +243,13 @@ function AppSection({ title, items }: { title: string; items: Application[] }) {
   const headingId = `section-${title}`
   return (
     <section aria-labelledby={headingId} className="client-applications__section">
-      <Typography.Title tag="h2" view="xsmall" font="system" id={headingId}>
-        {title}
-      </Typography.Title>
+      <div className="client-applications__cardHead">
+        <h2 id={headingId} className="client-applications__cardTitle">{title}</h2>
+        <span className="client-applications__muted">{items.length}</span>
+      </div>
+      <div className="client-applications__cols" aria-hidden>
+        <span>Продукт</span><span>Сумма и срок</span><span>Статус</span><span />
+      </div>
       <ul className="client-applications__list">
         {items.map((a) => {
           const label = actionLabel[a.status]
@@ -175,36 +261,22 @@ function AppSection({ title, items }: { title: string; items: Application[] }) {
           return (
             <li key={a.id} className="client-applications__row" data-testid="application-row" data-attention={primary ? '' : undefined}>
               <div className="client-applications__main">
-                <Typography.Text view="primary-large" weight="bold" tag="div">
-                  {products[a.product].name}
-                </Typography.Text>
-                <Typography.Text view="primary-medium" color="secondary">
-                  {a.number} · {dateLine(a)}
-                </Typography.Text>
+                <span className="client-applications__name">{products[a.product].name}</span>
+                <span className="client-applications__muted">{a.number} · {dateLine(a)}</span>
               </div>
               <div className="client-applications__amount">
-                <Typography.Text view="primary-medium" weight="bold" tag="div">
-                  {amount ? rub(amount) : 'Сумма не указана'}
-                </Typography.Text>
-                {term && (
-                  <Typography.Text view="primary-medium" color="secondary">
-                    {months(term)}
-                  </Typography.Text>
-                )}
+                <span className="client-applications__sum">{amount ? rub(amount) : 'Сумма не указана'}</span>
+                {term && <span className="client-applications__muted">{months(term)}</span>}
               </div>
               <div className="client-applications__status">
                 <StatusBadge status={a.status} />
-                {hint && (
-                  <Typography.Text view="primary-small" color="secondary">
-                    {hint}
-                  </Typography.Text>
-                )}
+                {hint && <span className="client-applications__muted">{hint}</span>}
               </div>
               <div className="client-applications__action">
                 {label && (
                   <Button
                     size={40}
-                    view={primary ? 'primary' : 'secondary'}
+                    view={primary ? 'accent' : 'secondary'}
                     {...link(a.status === 'draft' ? `/client/applications/${a.id}/edit` : `/client/applications/${a.id}`)}
                     aria-label={`${label}: заявка ${a.number}`}
                   >

@@ -3,4 +3,21 @@
 .company-lookup__inn { display: flex; flex-wrap: wrap; gap: $space-sm; align-items: flex-start; }
 .company-lookup__field { flex: 1 1 280px; }
 .company-lookup__skeleton { height: 88px; border-radius: $radius-xs; }
-.company-lookup__card { display: flex; flex-direction: column; gap: $space-md; padding: $space-lg; border-radius: $radius-sm; background: var(--color-light-base-bg-secondary); }
+
+// Карточка из ЕГРЮЛ по v6: белая, рамка, строки «поле — значение» через линию; источник — внизу на светлой подложке.
+.company-lookup__card {
+  display: flex; flex-direction: column; gap: 0; background: var(--cabinet-surface); border: 1px solid var(--cabinet-rule-soft);
+  @include enter(6px, 340ms);
+  > .row-between { padding: 14px $space-md; }
+  > .row-between:first-child { border-bottom: 1px solid var(--cabinet-rule-soft); align-items: flex-start; }
+  > .row-between:last-child { padding-top: $space-2xs; padding-bottom: $space-2xs; background: var(--cabinet-surface-alt); border-top: 1px solid var(--cabinet-rule-soft); }
+  &[aria-busy] { gap: $space-sm; padding: $space-md; }
+  .layout__deflist {
+    display: flex; flex-direction: column; gap: 0;
+    > div { display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: $space-2xs $space-md; padding: $space-sm $space-md; border-bottom: 1px solid var(--cabinet-rule-soft); }
+    > div:last-child { border-bottom: 0; }
+    dt { font-size: 13px; line-height: 20px; }
+    dd { margin: 0; font-size: 14px; line-height: 20px; font-weight: 500; }
+    @include below($bp-phone) { > div { grid-template-columns: minmax(0, 1fr); } }
+  }
+}

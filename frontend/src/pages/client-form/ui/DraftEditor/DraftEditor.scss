@@ -1,10 +1,6 @@
 @use 'tokens' as *;
 
 .client-form__tools { display: flex; flex-wrap: wrap; align-items: center; gap: $space-xs $space-md; }
-// Индикатор шагов
-.client-form__steps {
-  margin-bottom: $space-xl; padding: $space-md $space-lg; border-radius: $radius-md; background: var(--cabinet-surface); border: 1px solid var(--cabinet-rule);
-}
 .client-form__stepCaption { display: none; }
 @include below($bp-steps) {
   .client-form__steps {
@@ -44,4 +40,82 @@
   display: none; @include text($text-sm); color: var(--cabinet-text-secondary);
   @include transition(opacity);
   @include below($bp-mobile) { display: block; }
+}
+
+// ── Раскладка v6 (03b): шаги слева, форма, справа расчёт ──
+.client-form__layout {
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: $space-md; align-items: start;
+  @media (min-width: 1024px) {
+    grid-template-columns: 220px minmax(0, 1fr);
+    .client-form__aside { grid-column: 2; }
+  }
+  @media (min-width: 1180px) {
+    grid-template-columns: 220px minmax(0, 1fr) 300px;
+    .client-form__aside { grid-column: auto; }
+  }
+}
+.client-form__aside { min-width: 0; display: flex; flex-direction: column; gap: $space-md; }
+
+// Индикатор шагов: карточка; на узком экране — горизонтальная шкала Core Steps, на широком — столбец.
+.client-form__steps {
+  min-width: 0; padding: $space-sm $space-xs; background: var(--cabinet-surface); border: 1px solid var(--cabinet-rule); box-shadow: var(--cabinet-shadow-card);
+  --steps-option-svg-color: var(--cabinet-ink);
+  --steps-dash-border: 2px solid var(--cabinet-ink);
+  [class*='steps__option'] {
+    min-width: 22px; width: 22px; height: 22px; box-sizing: border-box; border-radius: $radius-round;
+    font-size: 11px; line-height: 1; font-weight: 600;
+    background: var(--cabinet-surface); color: var(--cabinet-text-secondary); box-shadow: inset 0 0 0 1.5px var(--cabinet-rule-strong);
+  }
+  // Иконки Core (отметка/предупреждение/ошибка) занимают кружок целиком — без рамки.
+  [class*='steps__option']:has(svg) { background: transparent; box-shadow: none; }
+  [class*='steps__option'] > [class*='status-badge__component'] { width: 22px; height: 22px; min-width: 22px; }
+  // Пройденный шаг в v6 — тёмный кружок с галочкой.
+  [class*='status-badge__positive'] { background: var(--cabinet-ink); color: var(--cabinet-on-accent); }
+  [class*='steps__selected'] [class*='steps__option'] { background: var(--cabinet-accent-bg); color: var(--cabinet-on-accent); box-shadow: none; }
+  [class*='steps__dash'] { border-top-color: var(--cabinet-rule-soft); }
+  [class*='steps__text'] { font-size: 14px; line-height: 20px; font-weight: 500; }
+  [class*='steps__disabled'] [class*='steps__text'] { color: var(--cabinet-text-secondary); }
+  [class*='steps__selected'] [class*='steps__text'] { font-weight: 600; }
+}
+.client-form__steps_vertical {
+  padding: $space-xs;
+  [class*='steps__component'] { align-items: stretch; gap: 2px; }
+  [role='button'] {
+    width: 100%; box-sizing: border-box; align-items: center; gap: 10px; padding: 10px $space-sm;
+    @include transition(background-color, $duration: $motion-base);
+  }
+  [role='button']:not([class*='steps__disabled']):hover { background: var(--cabinet-surface-alt); }
+  [role='button'][class*='steps__selected'], [role='button'][class*='steps__selected']:hover { background: var(--cabinet-page-bg); }
+  [class*='steps__indicator'] { margin: 0; flex-direction: row; }
+  [class*='steps__option'] { margin: 0; }
+  [class*='steps__dash'] { display: none; }
+  [class*='steps__textWrapper'] { min-height: 0; margin: 0; }
+  [class*='steps__text'] { padding: 0; background: transparent !important; }
+}
+
+// Карточка шага: полоска прогресса сверху (width .35s), «Шаг N из 5», тело, нижняя панель кнопок.
+.client-form__card { min-width: 0; background: var(--cabinet-surface); border: 1px solid var(--cabinet-rule); box-shadow: var(--cabinet-shadow-card); }
+.client-form__progress {
+  height: 3px; background: var(--cabinet-rule-soft); overflow: hidden;
+  > span { display: block; height: 100%; background: var(--cabinet-brand); transition: width 0.35s $ease-out; @include reduced-motion { transition: none; } }
+}
+.client-form__cardBody {
+  display: flex; flex-direction: column; gap: $space-md; padding: $space-xl 28px;
+  > * { min-width: 0; }
+  @include below($bp-mobile) { padding: $space-lg $space-md; }
+}
+.client-form__stepNo { margin: 0 0 (-$space-xs); font-size: 13px; line-height: 18px; color: var(--cabinet-text-secondary);
+  // На узком экране номер шага уже есть в подписи шкалы над формой.
+  @include below($bp-steps) { display: none; } }
+.client-form__foot {
+  margin: 0; padding: $space-md 28px; border-top-color: var(--cabinet-rule-soft);
+  @include below($bp-mobile) { padding: $space-md; }
+}
+.client-form__note { padding: 0 28px $space-md; @include below($bp-mobile) { padding: 0 $space-md $space-md; } }
+
+// Индикатор сохранения с точкой состояния, как в v6.
+.client-form__saved {
+  display: inline-flex; align-items: center; gap: 6px; font-size: 13px;
+  &::before { content: ''; flex: none; width: 6px; height: 6px; border-radius: $radius-round; background: var(--cabinet-graphic-attention); @include transition(background-color, $duration: 300ms); }
+  &[data-saved]::before { background: var(--cabinet-graphic-positive); }
 }

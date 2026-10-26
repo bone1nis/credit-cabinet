@@ -38,6 +38,8 @@ export interface Scenario {
   shows: string[]
   /** Какой результат увидит пользователь. */
   result: string
+  /** Короткий итог для подписи в конце маршрута на схеме процесса. */
+  outcome: string
   /** Компания сценария: на ней воспроизводится описанный исход. */
   companyInn: string
   roles: DemoRole[]

@@ -3,7 +3,7 @@
 // Автозаполнение из выписки
 .client-form__autofill {
   display: flex; flex-wrap: wrap; align-items: center; gap: $space-sm $space-md; padding: $space-md $space-lg;
-  border-radius: $radius-sm; background: var(--color-light-base-bg-secondary);
+  background: var(--cabinet-surface-alt); border: 1px solid var(--cabinet-rule-soft);
 }
 .client-form__autofillReview {
   flex-direction: column; align-items: stretch; padding: $space-lg;
@@ -15,14 +15,14 @@
   display: flex; align-items: center; justify-content: center; flex-shrink: 0;
 }
 .client-form__autofillTable {
-  width: 100%; border-collapse: collapse; background: var(--color-light-base-bg-primary); border-radius: $radius-sm; @include text($text-sm);
-  th { text-align: left; font-weight: 500; color: var(--cabinet-text-secondary); padding: 10px $space-md; }
-  td { padding: 10px $space-md; border-top: 1px solid var(--color-light-border-primary); vertical-align: middle; }
+  width: 100%; border-collapse: collapse; background: var(--cabinet-surface); border: 1px solid var(--cabinet-rule-soft); border-radius: $radius-sm; @include text($text-sm);
+  th { text-align: left; font-weight: 500; font-size: 12px; color: var(--cabinet-text-secondary); padding: 10px $space-md; background: var(--cabinet-surface-alt); }
+  td { padding: 10px $space-md; border-top: 1px solid var(--cabinet-rule-soft); vertical-align: middle; }
 
   @include below($bp-mobile) {
     thead { @include visually-hidden; }
     &, tbody { display: block; }
-    tr { display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: $space-xs; padding: $space-sm; border-top: 1px solid var(--color-light-border-primary); }
+    tr { display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: $space-xs; padding: $space-sm; border-top: 1px solid var(--cabinet-rule-soft); }
     td { padding: 0; border: 0; min-width: 0; }
     td:first-child { grid-column: 1; grid-row: 1; }
     td:nth-child(2) { grid-column: 2; }

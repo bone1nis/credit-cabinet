@@ -1,3 +1,22 @@
 @use 'tokens' as *;
 
-.app-shell__demobar { display: flex; align-items: center; min-width: 0; flex: none; }
+// Переключатель роли — сегменты v6: квадратные, рамка, выбранный — чернильный.
+.app-shell__demobar {
+  display: flex; align-items: center; min-width: 0; flex: none;
+  [role='tablist'] { gap: 0 !important; }
+  [role='tab'][aria-selected] {
+    height: 32px; min-height: 32px; padding: 0 12px; margin: 0; border: 1px solid var(--cabinet-rule-strong); border-radius: 0; box-shadow: none;
+    background: var(--cabinet-surface); color: var(--cabinet-ink); font-family: var(--cabinet-font-text); font-size: 13px; line-height: 18px; font-weight: 500;
+    @include transition(background-color, color, border-color);
+    &:hover { background: var(--cabinet-surface-muted); }
+    &:focus-visible { outline: 2px solid var(--cabinet-brand); outline-offset: 2px; }
+  }
+  [role='tab'] + [role='tab'] { margin-left: -1px !important; }
+  [role='tab'][aria-selected='true'] { background: var(--cabinet-ink); border-color: var(--cabinet-ink); color: #fff; &:hover { background: var(--cabinet-ink); } }
+  @include below($bp-mobile) {
+    > *, [class*='tabs__container'], [class*='tabs__component'] { width: 100%; }
+    [class*='tabs__component'] { display: flex; }
+    [role='tab'][aria-selected] { flex: 1 1 50%; min-width: 0; padding: 0 8px; }
+    [class*='tag__content'] { padding: 0; }
+  }
+}

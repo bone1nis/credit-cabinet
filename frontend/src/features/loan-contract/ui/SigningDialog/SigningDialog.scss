@@ -1,0 +1,20 @@
+@use 'tokens' as *;
+
+// Договор в окне — на сером фоне, как лист в просмотрщике документов; прокручивается отдельно от кнопок.
+.signing-dialog__paper {
+  max-height: min(60vh, 640px); overflow: auto; padding: $space-md; border-radius: 0;
+  background: var(--cabinet-surface-muted); border: 1px solid var(--cabinet-rule);
+  &:focus-visible { outline: 2px solid var(--cabinet-brand); outline-offset: 2px; }
+  @include below($bp-mobile) { padding: $space-2xs; }
+}
+
+// Подставленный из уведомления код коротко подсвечивается, как автозаполнение одноразового кода.
+.signing-dialog__codeFilled input { animation: signing-dialog-filled 1.2s ease-out; }
+@keyframes signing-dialog-filled {
+  from { background-color: var(--cabinet-status-bg-green); }
+  to { background-color: transparent; }
+}
+
+// Шаг с кодом (v6): поле кода крупными моноширинными цифрами, как одноразовый код.
+.signing-dialog__code input { font-family: var(--cabinet-font-mono); font-size: 22px; letter-spacing: 0.3em; font-variant-numeric: tabular-nums; }
+.signing-dialog__codeFilled input { box-shadow: inset 3px 0 0 var(--cabinet-graphic-positive); }

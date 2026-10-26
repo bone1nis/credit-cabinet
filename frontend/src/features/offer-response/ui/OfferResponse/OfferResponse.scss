@@ -1,0 +1,22 @@
+@use 'tokens' as *;
+
+// Полоса ответа клиента (v6 «решение»): светлая подложка, текст слева, «Отказаться» и «Принять» справа.
+.offer-response__bar {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: $space-md;
+  margin: $space-xs (-$space-xl) (-$space-xl); padding: 18px $space-xl;
+  background: var(--cabinet-surface-alt); border-top: 1px solid var(--cabinet-rule-soft);
+  @include below($bp-mobile) { margin: $space-xs (-$space-md) (-$space-lg); padding: $space-md; }
+}
+.offer-response__text {
+  flex: 1 1 280px; min-width: 0; display: flex; flex-direction: column; gap: 2px;
+  b { font-size: 15px; line-height: 20px; font-weight: 600; }
+  span { font-size: 14px; line-height: 20px; color: var(--cabinet-text-secondary); }
+}
+.offer-response__actions {
+  display: flex; flex-wrap: wrap; gap: $space-xs;
+  @include below($bp-phone) { width: 100%; > * { flex: 1 1 100%; } }
+}
+
+// Окна подтверждения: сводка условий — плотные строки в рамке, без серой заливки.
+.offer-response__dialog .layout__note { background: var(--cabinet-surface-alt); border-color: var(--cabinet-rule); padding: $space-sm $space-md; }
+.offer-response__dialog .layout__rows dd { font-family: var(--cabinet-font-display); font-weight: 700; font-variant-numeric: tabular-nums; }

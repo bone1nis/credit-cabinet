@@ -1,21 +1,22 @@
 @use 'tokens' as *;
 
-// Плавающая шапка-карточка: стекло, мягкая тень, живые состояния. Остаётся сверху при прокрутке.
-.site-header { position: sticky; top: 0; z-index: 50; background: rgba(255, 255, 255, 0.94); border-bottom: 1px solid var(--cabinet-rule); }
-@supports (backdrop-filter: blur(1px)) { .site-header { backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); } }
+// Шапка v6: фон страницы, чернильная линия снизу, высота 60px; остаётся сверху при прокрутке.
+.site-header { position: sticky; top: 0; z-index: 50; background: var(--cabinet-page-bg); border-bottom: 1px solid var(--cabinet-ink); }
 .site-header__in {
-  max-width: $content-max-wide; margin: 0 auto; min-height: $header-height; display: flex; align-items: center; gap: $space-xs $space-lg; padding: 0 $space-2xl;
-  @include below($bp-mobile) { flex-wrap: wrap; padding: $space-xs $space-md; gap: $space-xs $space-sm; }
-  .main-nav { flex: 1 1 auto; align-self: stretch; @include below($bp-mobile) { order: 4; flex: 1 1 100%; } }
+  max-width: $content-max-wide; margin: 0 auto; height: $header-height; display: flex; align-items: center; gap: $space-xs $space-2xl; padding: 0 $space-2xl;
+  @media (max-width: 980px) { gap: $space-xs $space-sm; padding: 0 $space-md; }
+  @include below($bp-mobile) { height: auto; flex-wrap: wrap; padding: $space-xs $space-md 0; }
+  .main-nav { flex: 1 1 auto; align-self: stretch; @include below($bp-mobile) { order: 4; flex: 1 1 100%; margin: 0 (-$space-md); } }
 }
 .site-header__brand {
-  display: inline-flex; align-items: center; gap: $space-sm; color: inherit; text-decoration: none; font-family: var(--cabinet-font-display); font-weight: 800; font-size: 18px; white-space: nowrap; letter-spacing: -0.01em;
+  display: inline-flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; font-family: var(--cabinet-font-text); font-weight: 700; font-size: 17px; line-height: 24px; white-space: nowrap; letter-spacing: -0.01em;
+  &:hover { color: inherit; }
   &:hover .site-header__logo { transform: rotate(-8deg) scale(1.06); }
-  &:focus-visible { outline: 2px solid var(--color-light-accent-secondary); outline-offset: 2px; }
-  @include below($bp-mobile) { order: 1; }
+  &:focus-visible { outline: 2px solid var(--cabinet-brand); outline-offset: 2px; }
+  @include below($bp-mobile) { order: 1; min-height: 40px; }
 }
 .site-header__logo {
-  display: grid; place-items: center; width: 32px; height: 32px; background: var(--cabinet-accent-bg); color: #fff; font-family: var(--cabinet-font-display); font-weight: 800;
+  display: grid; place-items: center; width: 26px; height: 26px; background: var(--cabinet-accent-bg); color: #fff; font-family: var(--cabinet-font-display); font-weight: 800; font-size: 14px;
   @include transition(transform);
 }
 .site-header__short { display: none; }
@@ -24,7 +25,8 @@
 .site-header__how { @include below($bp-mobile) { order: 2; margin-left: auto; } }
 .site-header__cta { @include below($bp-mobile) { order: 2; } }
 
-// На телефоне кнопки Core DS сжимаются до содержимого, чтобы бренд и обе кнопки помещались в одну строку.
+// Кнопки шапки компактнее (как в v6: 10px 16px, 14px), ширина — по содержимому.
+.site-header__how, .site-header__cta { flex: none; min-width: 0 !important; width: auto !important; padding-left: 16px !important; padding-right: 16px !important; }
 @include below($bp-mobile) {
-  .site-header__how, .site-header__cta { min-width: 0 !important; padding-left: 14px !important; padding-right: 14px !important; width: auto !important; flex: none; }
+  .site-header__how, .site-header__cta { padding-left: 14px !important; padding-right: 14px !important; }
 }

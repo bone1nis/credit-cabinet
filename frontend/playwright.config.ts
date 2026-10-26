@@ -1,6 +1,7 @@
 import { defineConfig } from '@playwright/test'
 
-const PORT = 5189
+// E2E_PORT — для параллельных прогонов (у каждого свой Vite); по умолчанию 5189.
+const PORT = Number(process.env.E2E_PORT ?? 5189)
 export default defineConfig({
   testDir: 'e2e', fullyParallel: false, workers: 1, reporter: 'list',
   // Без движения по умолчанию: axe и ожидания не попадают на середину анимации. Анимации проверяет motion-http.spec.ts.
