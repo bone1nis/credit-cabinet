@@ -27,7 +27,7 @@ ollama pull qwen2.5:1.5b
 ollama serve
 ```
 
-Если Ollama уже работает, второй экземпляр запускать не нужно. Проверена именно **Qwen2.5-1.5B-Instruct Q4_K_M через llama.cpp CPU**, не сам Ollama. Реально использованный файл, хэши и замеры — в [VERIFICATION.md](VERIFICATION.md). Для llama.cpp можно запустить скачанный CPU runtime так:
+Если Ollama уже работает, второй экземпляр запускать не нужно. Адрес для сервиса в Docker — `http://host.docker.internal:11434/v1` (так заданы умолчания в `docker-compose.yml`); окно контекста для Ollama задайте `OLLAMA_CONTEXT_LENGTH=8192`, на Linux запускайте Ollama с `OLLAMA_HOST=0.0.0.0` (иначе контейнер его не увидит) и не публикуйте порт наружу. Проверена именно **Qwen2.5-1.5B-Instruct Q4_K_M через llama.cpp CPU**, не сам Ollama. Реально использованный файл, хэши и замеры — в [VERIFICATION.md](VERIFICATION.md). Для llama.cpp можно запустить скачанный CPU runtime так:
 
 ```sh
 llama-server -m /path/to/qwen2.5-1.5b-instruct-q4_k_m.gguf --host 127.0.0.1 --port 18083 --alias qwen2.5:1.5b -c 8192 -t 4 -np 1 --no-webui

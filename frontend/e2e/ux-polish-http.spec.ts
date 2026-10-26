@@ -210,5 +210,9 @@ test('Б5: на узком экране «Решение по заявке» с�
   await expect(decision).toBeVisible()
   expect((await decision.boundingBox())!.y).toBeLessThan((await stages.boundingBox())!.y)
   await page.setViewportSize({ width: 1280, height: 900 })
-  await expect.poll(async () => (await decision.boundingBox())!.x).toBeGreaterThan((await stages.boundingBox())!.x + 100)
+  // После смены ширины раскладка перестраивается: пока блок пересоздаётся, boundingBox() может быть null — опрос повторяет, а не падает.
+  await expect.poll(async () => {
+    const [d, st] = await Promise.all([decision.boundingBox(), stages.boundingBox()])
+    return d && st ? d.x - st.x : -1
+  }).toBeGreaterThan(100)
 })
