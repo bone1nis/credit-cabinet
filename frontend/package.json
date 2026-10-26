@@ -44,6 +44,7 @@
     "@alfalab/core-components-universal-date-input": "^4.0.22",
     "@alfalab/core-components-vars": "^11.4.1",
     "@alfalab/icons-glyph": "^2.293.0",
+    "@fontsource-variable/inter": "^5.3.0",
     "@tanstack/react-query": "^5.104.5",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

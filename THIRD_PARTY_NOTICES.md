@@ -27,8 +27,9 @@
 | Vite, Vitest, ESLint, typescript-eslint, Sass (`sass`, SCSS-модули) | MIT |
 | TypeScript, Playwright | Apache-2.0 |
 | `@axe-core/playwright`, axe-core (проверка доступности в e2e; только разработка, в сборку не входит) | MPL-2.0 |
+| Шрифт [Inter](https://rsms.me/inter/) © The Inter Project Authors, пакет `@fontsource-variable/inter` (вариативный, кириллица; файлы woff2 входят в сборку) | SIL OFL 1.1 |
 
-Шрифты не поставляются: интерфейс использует системный шрифт (права на фирменные шрифты не подтверждены).
+Фирменные шрифты Альфа-Банка (Styrene UI, Alfa Interface Sans) не поставляются — права не подтверждены; переменные Core DS `--font-family-system` и `--font-family-styrene` указывают на Inter с системным запасным вариантом.
 
 ## Инфраструктура
 
